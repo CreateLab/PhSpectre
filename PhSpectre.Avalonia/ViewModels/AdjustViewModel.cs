@@ -1,0 +1,123 @@
+using System;
+using System.Runtime.CompilerServices;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using PhSpectre.Rendering;
+
+namespace PhSpectre.Avalonia.ViewModels;
+
+// One change of the adjustments. `Commit` makes it an undo step of its own; without it a dragged slider settles first.
+public readonly record struct AdjustChange(bool Commit, bool Geometry);
+
+// The sliders of Edit over one PhotoAdjust record: history, export and per-photo edits take the record whole.
+public sealed partial class AdjustViewModel : ObservableObject
+{
+    /// <summary>As set by the controls, not normalised.</summary>
+    public PhotoAdjust Value { get; private set; } = new();
+
+    /// <summary>A control changed the value. Not raised by <see cref="Load"/> or <see cref="Place"/>.</summary>
+    public event Action<AdjustChange>? Changed;
+
+    public double MaxStraighten => PhotoAdjust.MaxStraighten;
+    public double MaxExposure => PhotoAdjust.MaxExposure;
+    public double MaxZoom => PhotoAdjust.MaxZoom;
+
+    // Geometry. A turn starts the crop from the middle again.
+    public int Quarter { get => Value.Quarter; set => Set(Value with { Quarter = value, PanX = 0, PanY = 0 }, commit: true, geometry: true); }
+    public double Straighten { get => Value.Straighten; set => Set(Value with { Straighten = (float)value }, geometry: true); }
+    public double Zoom { get => Value.Zoom; set => Set(Value with { Zoom = (float)value }, geometry: true); }
+    public double PanX { get => Value.PanX; set => Set(Value with { PanX = (float)value }, geometry: true); }
+    public double PanY { get => Value.PanY; set => Set(Value with { PanY = (float)value }, geometry: true); }
+    public int CropIndex
+    {
+        get => Math.Max(0, Array.FindIndex(PhotoAdjust.CropChoices, c => c.Ratio == Value.Aspect));
+        // A list without a selection reports -1.
+        set { if (value >= 0 && value < PhotoAdjust.CropChoices.Length) Set(Value with { Aspect = PhotoAdjust.CropChoices[value].Ratio }, commit: true, geometry: true); }
+    }
+
+    // Light
+    public double Exposure { get => Value.Exposure; set => Set(Value with { Exposure = (float)value }); }
+    public double Contrast { get => Value.Contrast; set => Set(Value with { Contrast = (float)value }); }
+    public double Highlights { get => Value.Highlights; set => Set(Value with { Highlights = (float)value }); }
+    public double Shadows { get => Value.Shadows; set => Set(Value with { Shadows = (float)value }); }
+    public double Whites { get => Value.Whites; set => Set(Value with { Whites = (float)value }); }
+    public double Blacks { get => Value.Blacks; set => Set(Value with { Blacks = (float)value }); }
+
+    // Colour
+    public double Saturation { get => Value.Saturation; set => Set(Value with { Saturation = (float)value }); }
+    public double Vibrance { get => Value.Vibrance; set => Set(Value with { Vibrance = (float)value }); }
+    public double Temperature { get => Value.Temperature; set => Set(Value with { Temperature = (float)value }); }
+    public double Tint { get => Value.Tint; set => Set(Value with { Tint = (float)value }); }
+
+    // Effects
+    public double Sharpness { get => Value.Sharpness; set => Set(Value with { Sharpness = (float)value }); }
+    public double Vignette { get => Value.Vignette; set => Set(Value with { Vignette = (float)value }); }
+    public double Grain { get => Value.Grain; set => Set(Value with { Grain = (float)value }); }
+    public double Glow { get => Value.Glow; set => Set(Value with { Glow = (float)value }); }
+    public double Halation { get => Value.Halation; set => Set(Value with { Halation = (float)value }); }
+    public double NoiseLuma { get => Value.NoiseLuma; set => Set(Value with { NoiseLuma = (float)value }); }
+    public double NoiseColor { get => Value.NoiseColor; set => Set(Value with { NoiseColor = (float)value }); }
+    public double SkinSmoothing { get => Value.SkinSmoothing; set => Set(Value with { SkinSmoothing = (float)value }); }
+
+    // Behind the people
+    public double BackgroundBlur { get => Value.BackgroundBlur; set => Set(Value with { BackgroundBlur = (float)value }); }
+    public double BackgroundLight { get => Value.BackgroundLight; set => Set(Value with { BackgroundLight = (float)value }); }
+    public double BackgroundSaturation { get => Value.BackgroundSaturation; set => Set(Value with { BackgroundSaturation = (float)value }); }
+
+    public bool HasGeometry => Value.Normalized().HasGeometry;
+    public bool HasLight => Value.Normalized().HasLight;
+    public bool HasColor => Value.Normalized().HasColor;
+    public bool HasEffects => Value.Normalized().HasEffects;
+
+    [RelayCommand] private void RotateLeft() => Quarter = (Quarter + 3) % 4;
+    [RelayCommand] private void RotateRight() => Quarter = (Quarter + 1) % 4;
+
+    [RelayCommand]
+    private void ResetGeometry() => Apply(Value with { Quarter = 0, Straighten = 0, Zoom = 1, Aspect = null, PanX = 0, PanY = 0 }, geometry: true);
+
+    [RelayCommand]
+    private void ResetLight() => Apply(Value with { Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0 });
+
+    [RelayCommand]
+    private void ResetColor() => Apply(Value with { Saturation = 0, Vibrance = 0, Temperature = 0, Tint = 0 });
+
+    [RelayCommand]
+    private void ResetEffects() => Apply(Value with
+    {
+        Sharpness = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, NoiseLuma = 0, NoiseColor = 0, SkinSmoothing = 0,
+        BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0
+    });
+
+    /// <summary>Several values at once, as one undo step.</summary>
+    public void Apply(PhotoAdjust value, bool geometry = false) => Set(value, commit: true, geometry, all: true);
+
+    /// <summary>Replaces the value without reporting a change: undo, another photo.</summary>
+    public void Load(PhotoAdjust value)
+    {
+        Value = value;
+        OnPropertyChanged(string.Empty);
+    }
+
+    /// <summary>Moves the crop without reporting a change: dragging and keeping it inside the picture.</summary>
+    public void Place(float x, float y)
+    {
+        if (Value.PanX == x && Value.PanY == y) return;
+        Value = Value with { PanX = x, PanY = y };
+        OnPropertyChanged(nameof(PanX)); OnPropertyChanged(nameof(PanY)); OnPropertyChanged(nameof(HasGeometry));
+    }
+
+    private void Set(PhotoAdjust next, bool commit = false, bool geometry = false, bool all = false,
+        [CallerMemberName] string name = "")
+    {
+        if (next == Value) return;
+        Value = next;
+        if (all || name == nameof(Quarter)) OnPropertyChanged(string.Empty);
+        else
+        {
+            OnPropertyChanged(name);
+            OnPropertyChanged(nameof(HasGeometry)); OnPropertyChanged(nameof(HasLight));
+            OnPropertyChanged(nameof(HasColor)); OnPropertyChanged(nameof(HasEffects));
+        }
+        Changed?.Invoke(new AdjustChange(commit, geometry));
+    }
+}

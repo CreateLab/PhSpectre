@@ -71,10 +71,10 @@ public partial class ProcessViewModel
         });
         if (!ReferenceEquals(src, _source)) return;
         CommitNow(); // a slider moved just before stays its own undo step
-        ApplyGroup(() =>
+        Adjust.Apply(Adjust.Value with
         {
-            Exposure = auto.Exposure; Contrast = auto.Contrast; Highlights = auto.Highlights;
-            Shadows = auto.Shadows; Whites = auto.Whites; Blacks = auto.Blacks;
+            Exposure = auto.Exposure, Contrast = auto.Contrast, Highlights = auto.Highlights,
+            Shadows = auto.Shadows, Whites = auto.Whites, Blacks = auto.Blacks,
         });
     }
 }

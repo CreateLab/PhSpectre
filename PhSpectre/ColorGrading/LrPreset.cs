@@ -28,6 +28,10 @@ public sealed class LrPreset
         Name = name; Monochrome = mono; Values = values; Curves = curves; Skipped = skipped;
     }
 
+    // A preset made of the app's own controls.
+    internal static LrPreset FromSettings(Dictionary<string, float> values, Dictionary<string, (float, float)[]> curves) =>
+        new(null, false, values, curves, []);
+
     public float Get(string key) => Values.TryGetValue(key, out var v) ? v : 0f;
 
     public static LrPreset Load(string path) => Parse(File.ReadAllText(path));

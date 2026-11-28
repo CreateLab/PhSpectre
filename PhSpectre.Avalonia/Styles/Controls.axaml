@@ -114,11 +114,12 @@
     <!-- Slider: Slider.v2 -->
     <Style Selector="Slider.v2">
         <Setter Property="MinHeight" Value="28"/>
+        <Setter Property="Background" Value="{DynamicResource SwitchOffBrush}"/>
         <Setter Property="Template">
             <ControlTemplate>
                 <Grid Height="28" Background="Transparent" Margin="10,0">
-                    <Border Height="4" CornerRadius="2" VerticalAlignment="Center"
-                            Background="{DynamicResource SwitchOffBrush}"/>
+                    <Border Name="PART_Rail" VerticalAlignment="Center"
+                            Background="{TemplateBinding Background}"/>
                     <Track Name="PART_Track" Orientation="Horizontal"
                            Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
                            Value="{TemplateBinding Value, Mode=TwoWay}"
@@ -155,6 +156,19 @@
                 </Grid>
             </ControlTemplate>
         </Setter>
+    </Style>
+
+    <Style Selector="Slider.v2 /template/ Border#PART_Rail">
+        <Setter Property="Height" Value="4"/>
+        <Setter Property="CornerRadius" Value="2"/>
+    </Style>
+    <!-- A slider over colour: the track shows the colours it moves between, so no filled part covers them. -->
+    <Style Selector="Slider.v2.tinted /template/ Border#PART_Rail">
+        <Setter Property="Height" Value="6"/>
+        <Setter Property="CornerRadius" Value="3"/>
+    </Style>
+    <Style Selector="Slider.v2.tinted /template/ RepeatButton#PART_DecreaseButton">
+        <Setter Property="Opacity" Value="0"/>
     </Style>
 
     <!-- Fields -->

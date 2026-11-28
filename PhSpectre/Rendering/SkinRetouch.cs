@@ -177,7 +177,7 @@ public static class SkinRetouch
     }
 
     // Box mean with running sums, edge values repeated.
-    private static float[] Box(float[] source, int w, int h, int radius)
+    internal static float[] Box(float[] source, int w, int h, int radius)
     {
         var across = new float[source.Length];
         var result = new float[source.Length];

@@ -201,7 +201,7 @@
                         </StackPanel>
 
                     <StackPanel VerticalAlignment="Top" HorizontalAlignment="Center" Spacing="10" Margin="12,12,12,0">
-                        <views:ErrorCard IsVisible="{Binding HasError}" Message="{Binding ErrorMessage}"
+                        <views:ErrorCard IsVisible="{Binding HasError}" Message="{Binding ErrorMessage}" Details="{Binding ErrorDetails}"
                                          TryAgainCommand="{Binding RetryRenderCommand}"
                                          DismissCommand="{Binding DismissErrorCommand}"/>
                         <!-- Recipe mode without a recipe in the photo -->
@@ -372,17 +372,6 @@
 
         <!-- Camera dialogs (setup, write) -->
         <views:CameraOverlay DataContext="{Binding Settings}"/>
-
-        <!-- Performance overlay (MainViewModel.DebugPerfText) -->
-        <Border IsVisible="{Binding ShowDebugPerfOverlay}"
-                VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
-                MaxHeight="320"
-                Background="#EE000000" Padding="10">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <TextBlock Text="{Binding DebugPerfText}" Foreground="#7CFC7C" FontFamily="monospace" FontSize="11"
-                           TextWrapping="Wrap"/>
-            </ScrollViewer>
-        </Border>
 
     </Panel>
 </UserControl>

@@ -34,17 +34,12 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private Bitmap? _paletteBitmap;
     [ObservableProperty] private bool    _isGenerating;
     [ObservableProperty] private string? _errorMessage;
+    [ObservableProperty] private string? _errorDetails;
     [ObservableProperty] private string? _fileInfoText;
     [ObservableProperty] private string? _outputSizeText;
     [ObservableProperty] private bool    _isSettingsOpen;
     [ObservableProperty] private bool    _isSaved;
     [ObservableProperty] private bool    _isRegenerateAvailable;
-
-    // On-screen performance overlay; set to true to show it.
-    private const bool DebugPerfOverlayEnabled = false;
-    [ObservableProperty] private string? _debugPerfText;
-    public bool ShowDebugPerfOverlay => DebugPerfOverlayEnabled && !string.IsNullOrEmpty(DebugPerfText);
-    partial void OnDebugPerfTextChanged(string? value) => OnPropertyChanged(nameof(ShowDebugPerfOverlay));
 
     // Collage tray of temp copies. Order is the packing order; the first item supplies the EXIF.
     [ObservableProperty] private bool _isCollageMode;
@@ -75,16 +70,8 @@ public partial class MainViewModel : ViewModelBase
     public Func<Task<IReadOnlyList<(Stream Stream, string FileName)>>>? PickImagesAsync { get; set; }
     public Func<string, string, Task<bool>>?                            SavePngAsync    { get; set; }
 
-    private string?                  _lastTempPng;
     private string?                  _lastFileName;
-    private string                   _lastExtension = ".png";
-    private CancellationTokenSource? _renderCts;
-
-    // The last render is reused while photo, tray and settings are unchanged.
-    private CardRenderKey?                                         _lastSingleRenderKey;
-    private string?                                        _cachedSingleRenderOutput;
-    private CardRenderKey?                                         _lastCollageRenderKey;
-    private string?                                          _cachedCollageRenderOutput;
+    private readonly CardRenderController _cards = new();
 
     private string? _currentSourcePath;
     private string? _collageExifSourcePath;
@@ -96,6 +83,7 @@ public partial class MainViewModel : ViewModelBase
 
     public MainViewModel()
     {
+        PhotoTempFiles.CleanEarlierRuns();
         // No photo and no tray: every export mode chip is shown.
         Settings.SelectedPhotoCount = 0;
         Settings.Process.PhoneStage = true;
@@ -189,6 +177,16 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void CloseSheet() => IsSheetOpen = false;
 
+    /// <summary>The system Back button: closes the top layer. False on the main screen, where it leaves the app.</summary>
+    public bool GoBack()
+    {
+        if (Settings.CloseCameraOverlay()) return true;
+        if (ShowSheet) { IsSheetOpen = false; return true; }
+        if (Settings.IsEditMode && Settings.Process.IsDetailActive) { Settings.Process.DetailView = false; return true; }
+        if (Settings.TopModeIndex != 0) { Settings.TopModeSelection = 0; return true; }
+        return false;
+    }
+
     public int CompareIndex
     {
         get => IsComparingToOriginal ? 1 : 0;
@@ -249,7 +247,7 @@ public partial class MainViewModel : ViewModelBase
 
         // A full render is stale once the tray changes.
         PaletteBitmap  = null;
-        _lastTempPng   = null;
+        _cards.Forget();
         OutputSizeText = null;
         SavePngCommand.NotifyCanExecuteChanged();
 
@@ -303,11 +301,7 @@ public partial class MainViewModel : ViewModelBase
 
     private const int LiveRenderDebounceMs = 300;
 
-    private bool IsPreviewCurrent(string path)
-    {
-        return PaletteBitmap != null && _cachedSingleRenderOutput != null
-            && _lastSingleRenderKey == CardRenderKey.From(path, Settings);
-    }
+    private bool IsPreviewCurrent(string path) => PaletteBitmap != null && _cards.IsSingleCurrent(path, Settings);
     private CancellationTokenSource? _liveDebounceCts;
 
     private async void ScheduleLiveRender()
@@ -409,6 +403,9 @@ public partial class MainViewModel : ViewModelBase
         RegenerateCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(ShowRegenerate)); OnPropertyChanged(nameof(ShowPill));
     }
+    partial void OnOriginalBitmapChanged(Bitmap? oldValue, Bitmap? newValue) => Bitmaps.Retire(oldValue);
+    partial void OnPaletteBitmapChanged(Bitmap? oldValue, Bitmap? newValue) => Bitmaps.Retire(oldValue);
+    partial void OnCollagePreviewBitmapChanged(Bitmap? oldValue, Bitmap? newValue) => Bitmaps.Retire(oldValue);
     partial void OnPaletteBitmapChanged(Bitmap? value)
     {
         RaiseUpdatingStateChanged();
@@ -446,6 +443,7 @@ public partial class MainViewModel : ViewModelBase
     }
     partial void OnErrorMessageChanged(string? value)
     {
+        ErrorDetails = null;
         OnPropertyChanged(nameof(HasError));
         OnPropertyChanged(nameof(ShowPlaceholder));
         OnPropertyChanged(nameof(ShowEmptyBrowserGrid));
@@ -525,7 +523,7 @@ public partial class MainViewModel : ViewModelBase
         {
             foreach (var (stream, fileName) in picked)
             {
-                var tempPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}_{fileName}");
+                var tempPath = PhotoTempFiles.New(fileName);
                 await using (var fs = File.Create(tempPath))
                     await stream.CopyToAsync(fs);
                 await stream.DisposeAsync();
@@ -581,7 +579,7 @@ public partial class MainViewModel : ViewModelBase
 
             OriginalBitmap = null;
             PaletteBitmap  = null;
-            _lastTempPng   = null;
+            _cards.Forget();
             OutputSizeText = null;
             _collageExifSourcePath = null;
             _currentSourcePath = null;
@@ -618,7 +616,7 @@ public partial class MainViewModel : ViewModelBase
             ErrorMessage   = null;
             FileInfoText   = null;
             OutputSizeText = null;
-            _lastTempPng   = null;
+            _cards.Forget();
             IsRegenerateAvailable = false;
             SavePngCommand.NotifyCanExecuteChanged();
 
@@ -653,11 +651,10 @@ public partial class MainViewModel : ViewModelBase
         if (i >= 0 && i < CollageItems.Count - 1) CollageItems.Move(i, i + 1);
     }
 
+    // Layout-only preview, run on every tray edit. The newest of it and the full render wins.
     private async Task RenderCollagePreviewAsync()
     {
-        _renderCts?.Cancel();
-        _renderCts = new CancellationTokenSource();
-        var token = _renderCts.Token;
+        var token = _cards.Begin();
 
         // A cancelled render leaves IsGenerating set, so clear it here.
         IsGenerating = false;
@@ -666,16 +663,8 @@ public partial class MainViewModel : ViewModelBase
 
         try
         {
-            var sourcePaths = CollageItems.Select(i => i.FullPath).ToList();
-            var exportSettings = PaletteExportSettings.SnapshotFrom(Settings);
-            using var composed = await PaletteExportService.ComposeCollagePreviewAsync(sourcePaths, exportSettings, token);
-
-            token.ThrowIfCancellationRequested();
-
-            using var ms = new MemoryStream();
-            composed.SaveAsPng(ms);
-            ms.Position = 0;
-            CollagePreviewBitmap = new Bitmap(ms);
+            var sources = CollageItems.Select(i => i.FullPath).ToList();
+            CollagePreviewBitmap = await _cards.PreviewCollageAsync(sources, Settings, token);
         }
         catch (OperationCanceledException) { }
         catch { /* best-effort live preview — Generate will surface a real error if something's actually wrong */ }
@@ -683,14 +672,12 @@ public partial class MainViewModel : ViewModelBase
 
     private async Task GenerateCollagePaletteAsync()
     {
-        _renderCts?.Cancel();
-        _renderCts = new CancellationTokenSource();
-        var token = _renderCts.Token;
+        var token = _cards.Begin();
 
         // A collage has no original; the previews are kept so the screen does not blank.
         OriginalBitmap = null;
         ErrorMessage   = null;
-        _lastTempPng   = null;
+        _cards.Forget();
         _saveConfirmTimer?.Stop();
         IsSaved = false;
         SavePngCommand.NotifyCanExecuteChanged();
@@ -700,41 +687,16 @@ public partial class MainViewModel : ViewModelBase
         IsGenerating = true;
         try
         {
-            var sourcePaths = CollageItems.Select(i => i.FullPath).ToList();
-            FileInfoText = Loc.N(sourcePaths.Count, "Collage · {0} photo", "Collage · {0} photos");
-
-            _lastExtension = Settings.FileExtension;
-            var cacheKey = CardRenderKey.From(string.Join("\n", sourcePaths), Settings) with { Look = "" };
-            var exportSettings = cacheKey.Settings;
-
-            if (_lastCollageRenderKey == cacheKey && _cachedCollageRenderOutput != null && File.Exists(_cachedCollageRenderOutput))
-            {
-                _lastTempPng   = _cachedCollageRenderOutput;
-                var cachedSize = new FileInfo(_lastTempPng).Length;
-                var cachedFmt  = exportSettings.Format == OutputFormat.Jpeg ? "JPG" : "PNG";
-                OutputSizeText = $"{cachedSize / 1_048_576.0:F1} MB {cachedFmt}";
-                PaletteBitmap  = new Bitmap(_lastTempPng);
-                return;
-            }
-
-            var tmpOut = NewTempCard();
-            await PaletteExportService.ExportCollageAsync(sourcePaths, tmpOut, exportSettings, token,
-                metadataOverride: cacheKey.Metadata, recipe: cacheKey.Recipe);
-
-            token.ThrowIfCancellationRequested();
-
-            _lastTempPng               = tmpOut;
-            _lastCollageRenderKey      = cacheKey;
-            _cachedCollageRenderOutput = tmpOut;
-            var sizeBytes   = new FileInfo(tmpOut).Length;
-            var formatLabel = exportSettings.Format == OutputFormat.Jpeg ? "JPG" : "PNG";
-            OutputSizeText  = $"{sizeBytes / 1_048_576.0:F1} MB {formatLabel}";
-            PaletteBitmap   = new Bitmap(tmpOut);
+            var sources = CollageItems.Select(i => i.FullPath).ToList();
+            FileInfoText = Loc.N(sources.Count, "Collage · {0} photo", "Collage · {0} photos");
+            var card = await _cards.RenderCollageAsync(sources, Settings, token);
+            OutputSizeText = card.SizeText;
+            PaletteBitmap  = new Bitmap(card.Path);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            ErrorMessage = ex.ToString();
+            ShowError("Collage generation failed", ex);
         }
         finally
         {
@@ -746,30 +708,35 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    private string NewTempCard() =>
-        CardTempFiles.New(_lastExtension, _lastTempPng, _cachedSingleRenderOutput, _cachedCollageRenderOutput);
+    private void ShowError(string what, Exception ex)
+    {
+        AppLogger.LogError(what, ex);
+        ErrorMessage = ErrorDescription.Of(ex);
+        ErrorDetails = ex.ToString(); // after the message: a new message clears the details
+    }
+
 
     // _lastTempPng is what is on screen, so the file matches the preview.
     [RelayCommand(CanExecute = nameof(CanSavePng))]
     private async Task SavePng()
     {
         // Not generated yet: build the file on demand.
-        if (IsCollageMode && CollageItems.Count > 0 && (_lastTempPng == null || IsRegenerateAvailable))
+        if (IsCollageMode && CollageItems.Count > 0 && (_cards.CurrentPath == null || IsRegenerateAvailable))
         {
             await GenerateCollagePaletteAsync();
             IsRegenerateAvailable = false;
         }
-        if (SavePngAsync == null || _lastTempPng == null) return;
+        if (SavePngAsync == null || _cards.CurrentPath is not { } rendered) return;
         string suggested;
         if (IsCollageMode)
         {
-            suggested = SuggestedFileName.BuildCollage(_lastExtension);
+            suggested = SuggestedFileName.BuildCollage(_cards.Extension);
         }
         else
         {
-            suggested = SuggestedFileName.Build(_lastFileName, Settings.ExportMode, _lastExtension);
+            suggested = SuggestedFileName.Build(_lastFileName, Settings.ExportMode, _cards.Extension);
         }
-        var ok = await SavePngAsync(suggested, _lastTempPng);
+        var ok = await SavePngAsync(suggested, rendered);
         if (!ok) return;
 
         _saveConfirmTimer?.Stop();
@@ -790,7 +757,7 @@ public partial class MainViewModel : ViewModelBase
     // The temp copy survives for re-rendering; the previous one stays while RecentPhotos refers to it.
     private async Task IngestNewPhotoAsync(Stream sourceStream, string fileName)
     {
-        var newSourcePath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}_{fileName}");
+        var newSourcePath = PhotoTempFiles.New(fileName);
         await using (var fs = File.Create(newSourcePath))
             await sourceStream.CopyToAsync(fs);
         await sourceStream.DisposeAsync();
@@ -820,7 +787,7 @@ public partial class MainViewModel : ViewModelBase
 
     private async Task IngestFromStablePathAsync(string path, string fileName, bool addToRecent)
     {
-        _renderCts?.Cancel();
+        _cards.Cancel();
 
         _currentSourcePath = path;
         Settings.HasPhoto = true;
@@ -888,9 +855,7 @@ public partial class MainViewModel : ViewModelBase
         var sourcePath = _currentSourcePath;
 
         if (!keepPrevious) _liveDebounceCts?.Cancel();
-        _renderCts?.Cancel();
-        _renderCts = new CancellationTokenSource();
-        var token = _renderCts.Token;
+        var token = _cards.Begin();
 
         ErrorMessage   = null;
         if (!keepPrevious)
@@ -899,7 +864,7 @@ public partial class MainViewModel : ViewModelBase
             PaletteBitmap  = null;
             FileInfoText   = null;
             OutputSizeText = null;
-            _lastTempPng   = null;
+            _cards.Forget();
             IsComparingToOriginal = false;
         }
         _saveConfirmTimer?.Stop();
@@ -907,152 +872,28 @@ public partial class MainViewModel : ViewModelBase
         SavePngCommand.NotifyCanExecuteChanged();
 
         IsGenerating = true;
-        Image<Rgb24>? working = null;
-        var stageSw = Stopwatch.StartNew();
-        var totalSw = Stopwatch.StartNew();
-        var perfLog = new System.Text.StringBuilder();
-        DebugPerfText = null;
-        void LogStage(string stage)
-        {
-            var ms = stageSw.ElapsedMilliseconds;
-            AppLogger.LogInfo($"[perf] {stage}: {ms} ms");
-            perfLog.AppendLine($"{stage}: {ms} ms");
-            DebugPerfText = perfLog.ToString();
-            stageSw.Restart();
-        }
-        // May be called from a pool thread. Unhook only if a newer render has not replaced it.
-        Action<string, long> perfHook = (label, ms) =>
-        {
-            AppLogger.LogInfo($"[perf] {label}: {ms} ms");
-            Dispatcher.UIThread.Post(() =>
-            {
-                perfLog.AppendLine($"{label}: {ms} ms");
-                DebugPerfText = perfLog.ToString();
-            });
-        };
-        PhSpectre.Rendering.RenderPerfLog.OnStage = perfHook;
         try
         {
-            working = await Task.Run(() => ImageLoader.LoadWorkingCopy(sourcePath, MaxWorkingDimension), token);
-            token.ThrowIfCancellationRequested();
-            LogStage($"decode+downscale to {MaxWorkingDimension}px cap ({working.Width}x{working.Height})");
+            var clock = Stopwatch.StartNew();
+            var working = await Task.Run(() => ImageLoader.LoadWorkingCopy(sourcePath, MaxWorkingDimension), token);
+            if (token.IsCancellationRequested) { working.Dispose(); return; }
+            AppLogger.LogInfo($"[perf] decode to {working.Width}x{working.Height}: {clock.ElapsedMilliseconds} ms");
 
-            using var previewMs = await Task.Run(() => ImageLoader.ToJpegStream(working), token);
-            token.ThrowIfCancellationRequested();
-            OriginalBitmap = new Bitmap(previewMs);
-            LogStage("preview JPEG re-encode + Avalonia Bitmap decode");
+            OriginalBitmap = Bitmaps.From(working);
+            FileInfoText = $"{_lastFileName}  ·  {working.Width}×{working.Height}";
 
-            var ps = OriginalBitmap.PixelSize;
-            FileInfoText = $"{_lastFileName}  ·  {ps.Width}×{ps.Height}";
-
-            _lastExtension = Settings.FileExtension;
-            var cacheKey = CardRenderKey.From(sourcePath, Settings);
-            var exportSettings = cacheKey.Settings;
-            var recipeForRender = Settings.ExportMode == ExportMode.Recipe ? cacheKey.Recipe : null;
-
-            if (_lastSingleRenderKey == cacheKey && _cachedSingleRenderOutput != null && File.Exists(_cachedSingleRenderOutput))
-            {
-                _lastTempPng   = _cachedSingleRenderOutput;
-                var cachedSize = new FileInfo(_lastTempPng).Length;
-                var cachedFmt  = exportSettings.Format == OutputFormat.Jpeg ? "JPG" : "PNG";
-                OutputSizeText = $"{cachedSize / 1_048_576.0:F1} MB {cachedFmt}";
-                PaletteBitmap  = new Bitmap(_lastTempPng);
-                return;
-            }
-
-            // Frame → Card is built from the cropped and graded photo.
-            var cardAdjust = Settings.CardAdjust;
-            var cardLook = Settings.CardLook;
-            var source = working;
-            var prepared = await Task.Run(() => PaletteExportService.Prepare(source, cardAdjust, cardLook));
-            if (!ReferenceEquals(prepared, working)) { working.Dispose(); working = prepared; }
-            token.ThrowIfCancellationRequested();
-
-            var tmpOut = NewTempCard();
-
-            stageSw.Restart();
-            if (recipeForRender != null)
-            {
-                // Same composite as Save recipe card.
-                var recipeMetadataOverride = cacheKey.Metadata;
-                var recipeQr = exportSettings.BuildQrRenderOptions(recipeMetadataOverride, recipeForRender);
-                await Task.Run(() => RecipeCardRenderer.Render(working, recipeForRender, tmpOut,
-                    theme: exportSettings.Theme, format: exportSettings.Format, customBackground: exportSettings.CustomBackground,
-                    metaVerbosity: exportSettings.MetaVerbosity, metadataOverride: recipeMetadataOverride,
-                    labelScale: exportSettings.LabelScale, useBlurredBackground: exportSettings.UseBlurredBackground, qr: recipeQr,
-                    showRecipeCard: exportSettings.ShowRecipeCard,
-                    compositionGuide: exportSettings.CompositionGuide,
-                    hiddenRecipeFields: exportSettings.HiddenRecipeFields, metaStyle: exportSettings.MetaStyle), token);
-                LogStage($"RecipeCardRenderer.Render ({exportSettings.Format})");
-            }
-            else
-            {
-                // InfoOnly skips k-means.
-                PhSpectre.Models.ColorPalette palette;
-                if (exportSettings.ComputeColors)
-                {
-                    var sampled = working;
-                    palette = await Task.Run(() => new PaletteExtractor().ExtractAsync(sampled, exportSettings.Colors,
-                        exportSettings.SamplingMode, token), token);
-                    token.ThrowIfCancellationRequested();
-                    LogStage("PaletteExtractor.ExtractAsync (k-means)");
-                }
-                else
-                {
-                    palette = new PhSpectre.Models.ColorPalette([new PhSpectre.Models.ColorSwatch("#000000", (0, 0, 0), 1f)]);
-                }
-
-                var metadataOverride = cacheKey.Metadata;
-                var qr = exportSettings.BuildQrRenderOptions(metadataOverride, cacheKey.Recipe);
-                await Task.Run(() => PaletteImageRenderer.Render(
-                    working, palette, tmpOut,
-                    showHex:          exportSettings.ShowHex,
-                    metaVerbosity:    exportSettings.MetaVerbosity,
-                    metaStyle:        exportSettings.MetaStyle,
-                    theme:            exportSettings.Theme,
-                    hexBelow:         exportSettings.HexBelow,
-                    showSwatches:     exportSettings.ComputeColors,
-                    downscale:        1,
-                    format:           exportSettings.Format,
-                    exportPreset:     exportSettings.ExportPreset,
-                    metadataOverride: metadataOverride,
-                    labelScale:       exportSettings.LabelScale,
-                    swatchScale:      exportSettings.SwatchScale,
-                    showPercent:      exportSettings.ShowPercent,
-                    swatchShape:      exportSettings.SwatchShape,
-                    sortOrder:        exportSettings.SortOrder,
-                    customBackground: exportSettings.CustomBackground,
-                    compositionGuide: exportSettings.CompositionGuide,
-                    useBlurredBackground: exportSettings.UseBlurredBackground,
-                    qr:               qr), token);
-                LogStage($"PaletteImageRenderer.Render ({exportSettings.Format})");
-            }
-
-            token.ThrowIfCancellationRequested();
-
-            _lastTempPng              = tmpOut;
-            _lastSingleRenderKey      = cacheKey;
-            _cachedSingleRenderOutput = tmpOut;
-            var sizeBytes  = new FileInfo(tmpOut).Length;
-            var formatLabel = exportSettings.Format == OutputFormat.Jpeg ? "JPG" : "PNG";
-            OutputSizeText = $"{sizeBytes / 1_048_576.0:F1} MB {formatLabel}";
-            PaletteBitmap  = new Bitmap(tmpOut);
-            LogStage("output Bitmap decode for display");
-            var totalLine = $"TOTAL ({Settings.ExportMode}): {totalSw.ElapsedMilliseconds} ms, output={sizeBytes / 1024.0:F0} KB";
-            AppLogger.LogInfo($"[perf] {totalLine}");
-            perfLog.AppendLine(totalLine);
-            DebugPerfText = perfLog.ToString();
+            // The working copy is already small: the phone never halves it again.
+            var card = await _cards.RenderSingleAsync(working, sourcePath, Settings, halfSize: false, token);
+            OutputSizeText = card.SizeText;
+            PaletteBitmap  = new Bitmap(card.Path);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            ErrorMessage = ex.ToString();
+            ShowError("Card rendering failed", ex);
         }
         finally
         {
-            if (ReferenceEquals(PhSpectre.Rendering.RenderPerfLog.OnStage, perfHook))
-                PhSpectre.Rendering.RenderPerfLog.OnStage = null;
-            working?.Dispose();
             if (!token.IsCancellationRequested)
             {
                 IsGenerating = false;

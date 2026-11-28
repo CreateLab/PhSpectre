@@ -265,7 +265,7 @@
                     </StackPanel>
                     <!-- Banners; the last result stays visible -->
                     <StackPanel VerticalAlignment="Top" HorizontalAlignment="Center" Spacing="10" Margin="16,16,16,0">
-                        <views:ErrorCard IsVisible="{Binding HasError}" Message="{Binding ErrorMessage}"
+                        <views:ErrorCard IsVisible="{Binding HasError}" Message="{Binding ErrorMessage}" Details="{Binding ErrorDetails}"
                                          TryAgainCommand="{Binding RetryRenderCommand}"
                                          DismissCommand="{Binding DismissErrorCommand}"/>
                         <!-- Recipe mode without a recipe in the photo -->

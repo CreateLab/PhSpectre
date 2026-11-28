@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using PhSpectre.Rendering;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Advanced;
@@ -14,10 +15,32 @@ public static class LrPresetApplier
     private static readonly string[] BandNames = ["Red", "Orange", "Yellow", "Green", "Aqua", "Blue", "Purple", "Magenta"];
     private static readonly float[] BandHue = [0f, 30f, 60f, 120f, 180f, 240f, 270f, 300f];
 
+    // A preset never changes, and building its LUT costs more than applying it to a preview.
+    private static readonly ConditionalWeakTable<LrPreset, CubeLut> Baked = new();
+
+    // The preset has noise reduction or skin smoothing.
+    public static bool Cleans(LrPreset preset) =>
+        preset.Get("LuminanceSmoothing") > 0f || preset.Get("ColorNoiseReduction") > 0f || preset.Get("SkinSmoothing") > 0f;
+
+    // Noise reduction and skin smoothing of the preset, in place.
+    public static void Clean(Image<Rgb24> image, LrPreset preset, float strength = 1f,
+        NoiseReduction.NoiseProfile? noise = null, SkinMask? skin = null)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        ArgumentNullException.ThrowIfNull(preset);
+        strength = Math.Clamp(strength, 0f, 1f);
+        if (strength == 0f) return;
+        ReduceNoise(image, preset, strength, noise);
+        // PhSpectre's own setting; other programs ignore it.
+        SkinRetouch.Apply(image, preset.Get("SkinSmoothing") / 100f * strength, skin);
+    }
+
     // `strength` scales everything. For a piece of a photo pass vignetteAndGrain = false with the long side, noise
-    // profile and skin mask. detail = false skips what a thumbnail cannot show.
+    // profile and skin mask. detail = false skips what a thumbnail cannot show; clean = false leaves out noise
+    // reduction and skin smoothing, for a picture that has had them already.
     public static void Apply(Image<Rgb24> image, LrPreset preset, float strength = 1f, bool vignetteAndGrain = true,
-        bool detail = true, int photoLongSide = 0, NoiseReduction.NoiseProfile? noise = null, SkinMask? skin = null)
+        bool detail = true, int photoLongSide = 0, NoiseReduction.NoiseProfile? noise = null, SkinMask? skin = null,
+        bool clean = true)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(preset);
@@ -25,10 +48,8 @@ public static class LrPresetApplier
         if (strength == 0f) return;
 
         if (photoLongSide <= 0) photoLongSide = Math.Max(image.Width, image.Height);
-        if (detail) ReduceNoise(image, preset, strength, noise);
-        // PhSpectre's own setting; other programs ignore it.
-        if (detail) SkinRetouch.Apply(image, preset.Get("SkinSmoothing") / 100f * strength, skin);
-        LutApplier.Apply(image, Bake(preset), strength);
+        if (detail && clean) Clean(image, preset, strength, noise, skin);
+        LutApplier.Apply(image, Baked.GetValue(preset, Bake), strength);
         // The sharpening amount in presets goes to 150.
         float sharpen = Math.Clamp(preset.Get("Sharpness") / 150f, 0f, 1f) * strength;
         if (detail && sharpen > 0f) PhotoAdjust.Sharpen(image, sharpen, photoLongSide);
@@ -44,6 +65,46 @@ public static class LrPresetApplier
         for (int y = 0; y < image.Height; y++)
             cleaned.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span
                 .CopyTo(image.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span);
+    }
+
+    // 256 outputs (0..1) of a monotone cubic (Fritsch-Carlson) through at least two points in 0..255, in order of X.
+    public static float[] CurveTable((float X, float Y)[] pts)
+    {
+        int n = pts.Length;
+        var d = new float[n - 1];
+        var m = new float[n];
+        for (int i = 0; i < n - 1; i++)
+        {
+            float dx = pts[i + 1].X - pts[i].X;
+            d[i] = dx > 0 ? (pts[i + 1].Y - pts[i].Y) / dx : 0f;
+        }
+        m[0] = d[0]; m[n - 1] = d[n - 2];
+        for (int i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0f : (d[i - 1] + d[i]) / 2f;
+        for (int i = 0; i < n - 1; i++)
+        {
+            if (d[i] == 0) { m[i] = 0; m[i + 1] = 0; continue; }
+            float a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+            if (s > 9f) { float tau = 3f / MathF.Sqrt(s); m[i] = tau * a * d[i]; m[i + 1] = tau * b * d[i]; }
+        }
+
+        var table = new float[256];
+        int seg = 0;
+        for (int x = 0; x < 256; x++)
+        {
+            while (seg < n - 2 && x > pts[seg + 1].X) seg++;
+            float x0 = pts[seg].X, x1 = pts[seg + 1].X, h = x1 - x0;
+            float y;
+            if (x <= pts[0].X) y = pts[0].Y;
+            else if (x >= pts[n - 1].X) y = pts[n - 1].Y;
+            else
+            {
+                float t = (x - x0) / h, t2 = t * t, t3 = t2 * t;
+                y = (2 * t3 - 3 * t2 + 1) * pts[seg].Y + (t3 - 2 * t2 + t) * h * m[seg]
+                    + (-2 * t3 + 3 * t2) * pts[seg + 1].Y + (t3 - t2) * h * m[seg + 1];
+            }
+            table[x] = Math.Clamp(y / 255f, 0f, 1f);
+        }
+        return table;
     }
 
     // The colour and tone part as a LUT.
@@ -286,47 +347,11 @@ public static class LrPresetApplier
             return v <= 0.0031308f ? v * 12.92f : 1.055f * MathF.Pow(v, 1f / 2.4f) - 0.055f;
         }
 
-        // 256-entry sampled monotone cubic (Fritsch-Carlson) through the control points; null if identity.
         private static float[]? BuildCurve(LrPreset p, string name)
         {
             if (!p.Curves.TryGetValue(name, out var pts)) return null;
             if (pts.All(q => MathF.Abs(q.X - q.Y) < 1e-3f)) return null;
-
-            int n = pts.Length;
-            var d = new float[n - 1];
-            var m = new float[n];
-            for (int i = 0; i < n - 1; i++)
-            {
-                float dx = pts[i + 1].X - pts[i].X;
-                d[i] = dx > 0 ? (pts[i + 1].Y - pts[i].Y) / dx : 0f;
-            }
-            m[0] = d[0]; m[n - 1] = d[n - 2];
-            for (int i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0f : (d[i - 1] + d[i]) / 2f;
-            for (int i = 0; i < n - 1; i++)
-            {
-                if (d[i] == 0) { m[i] = 0; m[i + 1] = 0; continue; }
-                float a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
-                if (s > 9f) { float tau = 3f / MathF.Sqrt(s); m[i] = tau * a * d[i]; m[i + 1] = tau * b * d[i]; }
-            }
-
-            var table = new float[256];
-            int seg = 0;
-            for (int x = 0; x < 256; x++)
-            {
-                while (seg < n - 2 && x > pts[seg + 1].X) seg++;
-                float x0 = pts[seg].X, x1 = pts[seg + 1].X, h = x1 - x0;
-                float y;
-                if (x <= pts[0].X) y = pts[0].Y;
-                else if (x >= pts[n - 1].X) y = pts[n - 1].Y;
-                else
-                {
-                    float t = (x - x0) / h, t2 = t * t, t3 = t2 * t;
-                    y = (2 * t3 - 3 * t2 + 1) * pts[seg].Y + (t3 - 2 * t2 + t) * h * m[seg]
-                        + (-2 * t3 + 3 * t2) * pts[seg + 1].Y + (t3 - t2) * h * m[seg + 1];
-                }
-                table[x] = Math.Clamp(y / 255f, 0f, 1f);
-            }
-            return table;
+            return CurveTable(pts);
         }
 
         private static float Look(float[] table, float v)

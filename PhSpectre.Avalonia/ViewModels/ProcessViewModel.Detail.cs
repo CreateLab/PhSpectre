@@ -56,6 +56,8 @@ public partial class ProcessViewModel
         DetailStateChanged();
     }
 
+    partial void OnDetailChanged(Bitmap? oldValue, Bitmap? newValue) => Services.Bitmaps.Retire(oldValue);
+
     partial void OnDetailChanged(Bitmap? value)
     {
         OnPropertyChanged(nameof(DetailHint));
@@ -103,7 +105,7 @@ public partial class ProcessViewModel
     {
         if (_fullSize.Width <= 0 || _fullSize.Height <= 0) return;
         // The view is turned with the photo; the position is kept on the unturned one.
-        (dx, dy) = Quarter switch { 1 => (dy, -dx), 2 => (-dx, -dy), 3 => (-dy, dx), _ => (dx, dy) };
+        (dx, dy) = Adjust.Quarter switch { 1 => (dy, -dx), 2 => (-dx, -dy), 3 => (-dy, dx), _ => (dx, dy) };
         _detailX = Math.Clamp(_detailX - dx / _fullSize.Width, 0, 1);
         _detailY = Math.Clamp(_detailY - dy / _fullSize.Height, 0, 1);
         ScheduleDetail();
@@ -119,7 +121,7 @@ public partial class ProcessViewModel
         // "Original" shows the piece untouched.
         var adjust = ShowOriginal ? new PhotoAdjust() : CurrentAdjustSettings();
         var look = ShowOriginal ? new GradeStack() : BuildStack();
-        int quarter = Quarter;
+        int quarter = Adjust.Quarter;
         double x = _detailX, y = _detailY;
         IsRendering = true;
         int epoch = _renderEpoch;
@@ -129,6 +131,7 @@ public partial class ProcessViewModel
             {
                 var shown = await Task.Run(() => RenderDetail(source, adjust, look, quarter, x, y, vw, vh));
                 if (shown != null && epoch == _renderEpoch && ReferenceEquals(source, _detailSource)) Detail = shown;
+                else shown?.Dispose();
             }
             catch (Exception ex)
             {
@@ -163,20 +166,22 @@ public partial class ProcessViewModel
 
             var noise = source.Noise ??= NoiseReduction.Measure(photo);
             // Segmented on the whole photo: a piece alone would be judged differently.
-            if (smoothsSkin) source.Skin ??= SkinRetouch.Segmenter?.Segment(photo);
-            var skin = smoothsSkin ? source.Skin?.Piece(rect, photo.Width, photo.Height) : null;
+            bool needsMask = smoothsSkin || adjust.HasBackground;
+            if (needsMask) source.Skin ??= SkinRetouch.Segmenter?.Segment(photo);
+            var skin = needsMask ? source.Skin?.Piece(rect, photo.Width, photo.Height) : null;
             // The export sizes sharpening by the cropped picture.
             var output = adjust.OutputSize(photo.Width, photo.Height);
             int longSide = Math.Max(output.Width, output.Height);
-            using var result = adjust.RenderDetail(piece, longSide, noise, skin);
+            using var result = adjust.RenderDetail(piece, longSide, noise, skin,
+                look.Cleans ? i => look.Clean(i, noise, skin) : null);
             if (!look.IsEmpty)
-                look.Apply(result, wholeFrameEffects: false, photoLongSide: longSide, noise: noise, skin: skin);
+                look.Apply(result, wholeFrameEffects: false, photoLongSide: longSide, noise: noise, skin: skin, clean: false);
             result.Mutate(c =>
             {
                 c.Crop(new Rectangle(left - x0, top - y0, w, h));
                 if (quarter != 0) c.Rotate(quarter switch { 1 => RotateMode.Rotate90, 2 => RotateMode.Rotate180, _ => RotateMode.Rotate270 });
             });
-            return ToWriteable(result);
+            return Services.Bitmaps.From(result);
         }
     }
 }

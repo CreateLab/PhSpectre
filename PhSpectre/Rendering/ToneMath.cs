@@ -3,7 +3,7 @@ using System.Numerics;
 namespace PhSpectre.Rendering;
 
 // Per-pixel maths of the Edit sliders, with the same curves as the preset grader.
-internal static class ToneMath
+internal static partial class ToneMath
 {
     public static readonly float[] Decode = BuildDecode();
     private static readonly float[] EncodeTable = BuildEncode();

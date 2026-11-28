@@ -7,10 +7,10 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace PhSpectre.Skin;
 
-// Skin segmentation with MediaPipe's selfie model on ONNX Runtime. The model is loaded on first use.
+// Skin and person segmentation with MediaPipe's selfie model on ONNX Runtime. The model is loaded on first use.
 public sealed class OnnxSkinSegmenter : ISkinSegmenter
 {
-    private const int Size = 256, Classes = 6, BodySkin = 2, FaceSkin = 3;
+    private const int Size = 256, Classes = 6, Background = 0, BodySkin = 2, FaceSkin = 3;
 
     private readonly Lazy<InferenceSession?> _session;
     private readonly Action<Exception>? _onError;
@@ -100,6 +100,7 @@ public sealed class OnnxSkinSegmenter : ISkinSegmenter
             var logits = results.First().AsTensor<float>().ToArray();
 
             var skin = new float[Size * Size];
+            var person = new float[Size * Size];
             Span<float> score = stackalloc float[Classes];
             for (int n = 0; n < skin.Length; n++)
             {
@@ -107,8 +108,9 @@ public sealed class OnnxSkinSegmenter : ISkinSegmenter
                 for (int c = 0; c < Classes; c++) max = Math.Max(max, logits[n * Classes + c]);
                 for (int c = 0; c < Classes; c++) sum += score[c] = MathF.Exp(logits[n * Classes + c] - max);
                 skin[n] = (score[BodySkin] + score[FaceSkin]) / sum;
+                person[n] = 1f - score[Background] / sum;
             }
-            return new SkinMask(skin, Size, Size);
+            return new SkinMask(skin, Size, Size).WithPeople(person, photo);
         }
         catch (OnnxRuntimeException ex)
         {

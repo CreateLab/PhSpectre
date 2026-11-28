@@ -1,4 +1,6 @@
 using PhSpectre.Localization;
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -19,12 +21,69 @@ public static class EditActions
         {
             Title = Loc.T("Import LUTs and presets"),
             AllowMultiple = true,
-            FileTypeFilter = [new FilePickerFileType(Loc.T("LUTs, presets, archives")) { Patterns = ["*.cube", "*.xmp", "*.zip"] }]
+            FileTypeFilter = [new FilePickerFileType(Loc.T("LUTs, presets, archives")) { Patterns = ["*.cube", "*.xmp", "*.phlook", "*.zip"] }]
         });
-        // Mobile pickers hand back content URIs without a filesystem path; those are skipped here.
-        var paths = files.Select(f => f.TryGetLocalPath()).Where(p => p != null).Cast<string>().ToList();
-        if (paths.Count > 0) vm.Import(paths);
-        else if (files.Count > 0) vm.ImportStatus = Loc.T("This platform can't import from that location yet.");
+        if (files.Count == 0) return;
+        // Mobile pickers hand back content addresses without a file path: those are copied to a temporary folder.
+        var temporary = Path.Combine(Path.GetTempPath(), "phspectre-import", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var paths = new List<string>();
+            foreach (var file in files)
+            {
+                if (file.TryGetLocalPath() is { } local) { paths.Add(local); continue; }
+                Directory.CreateDirectory(temporary);
+                var copy = PhSpectre.Services.SafeFiles.Unused(temporary, Path.GetFileName(file.Name));
+                await using (var from = await file.OpenReadAsync())
+                await using (var to = File.Create(copy))
+                    await CopyLimitedAsync(from, to, PhSpectre.ColorGrading.GradeLibrary.MaxFileBytes + 1);
+                paths.Add(copy);
+            }
+            vm.Import(paths);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            vm.ImportStatus = Loc.F("Couldn't read the file: {0}", e.Message);
+        }
+        finally
+        {
+            if (Directory.Exists(temporary)) Directory.Delete(temporary, recursive: true);
+        }
+    }
+
+    // Stops after `limit` bytes: the library then refuses the file as too large.
+    private static async Task CopyLimitedAsync(Stream from, Stream to, long limit)
+    {
+        var buffer = new byte[81920];
+        long copied = 0;
+        int n;
+        while (copied < limit && (n = await from.ReadAsync(buffer)) > 0)
+        {
+            await to.WriteAsync(buffer.AsMemory(0, n));
+            copied += n;
+        }
+    }
+
+    public static async Task SaveLookAsync(TopLevel? top, ProcessViewModel vm, GradeItemViewModel item)
+    {
+        if (top == null || vm.LookFile(item) is not { } data) return;
+        var name = string.Join("_", item.Name.Split(Path.GetInvalidFileNameChars()));
+        var target = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = Loc.T("Save to file…"),
+            SuggestedFileName = name + PhSpectre.ColorGrading.SavedLook.Extension,
+            FileTypeChoices = [new FilePickerFileType("PhSpectre look") { Patterns = ["*.phlook"] }]
+        });
+        if (target == null) return;
+        try
+        {
+            await using var stream = await target.OpenWriteAsync();
+            await stream.WriteAsync(data);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            vm.ImportStatus = Loc.F("Couldn't save: {0}", e.Message);
+        }
     }
 
     public static async Task ExportAllAsync(TopLevel? top, ProcessViewModel vm)

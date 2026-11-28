@@ -38,6 +38,27 @@ internal static class FastDecode
         ushort orientation = 1;
         if (info.Metadata.ExifProfile is { } exif && exif.TryGetValue(ExifTag.Orientation, out var o)) orientation = o.Value;
 
+        var img = Decode(path);
+        if (img == null) return null;
+        try
+        {
+            // Swapped sides mean Skia already applied the EXIF rotation.
+            bool swapped = (img.Width != info.Width || img.Height != info.Height) && img.Width == info.Height && img.Height == info.Width;
+            if (!swapped && orientation > 1) ApplyOrientation(img, orientation);
+            return img;
+        }
+        catch
+        {
+            img.Dispose();
+            throw;
+        }
+    }
+
+    // Rows are copied out in strips: a second full-size buffer would not fit well into a phone's memory. The Skia
+    // bitmap is gone before the picture is turned.
+    private static Image<Rgb24>? Decode(string path)
+    {
+        const int Strip = 256;
         using var stream = File.OpenRead(path);
         using var bmp = new Bitmap(stream);
         int w = bmp.PixelSize.Width, h = bmp.PixelSize.Height;
@@ -47,29 +68,33 @@ internal static class FastDecode
         bool bgra = bmp.Format is { } f && f == PixelFormat.Bgra8888;
         if (!bgra && !(bmp.Format is { } f2 && f2 == PixelFormat.Rgba8888)) return null;
         int stride = w * 4;
-        var buf = new byte[(long)stride * h];
+        var buf = new byte[stride * Math.Min(Strip, h)];
         var handle = System.Runtime.InteropServices.GCHandle.Alloc(buf, System.Runtime.InteropServices.GCHandleType.Pinned);
-        Image<Rgb24> img;
+        var img = new Image<Rgb24>(w, h);
         try
         {
-            bmp.CopyPixels(new PixelRect(0, 0, w, h), handle.AddrOfPinnedObject(), buf.Length, stride);
-            img = new Image<Rgb24>(w, h);
             int ri = bgra ? 2 : 0, bi = bgra ? 0 : 2;
-            Parallel.For(0, h, y =>
+            for (int top = 0; top < h; top += Strip)
             {
-                var row = img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
-                int o = y * stride;
-                for (int x = 0; x < row.Length; x++, o += 4)
-                    row[x] = new Rgb24(buf[o + ri], buf[o + 1], buf[o + bi]);
-            });
-        }
-        finally { handle.Free(); }
-        {
-            // Swapped sides mean Skia already applied the EXIF rotation.
-            bool swapped = (w != info.Width || h != info.Height) && w == info.Height && h == info.Width;
-            if (!swapped && orientation > 1) ApplyOrientation(img, orientation);
+                int rows = Math.Min(Strip, h - top);
+                bmp.CopyPixels(new PixelRect(0, top, w, rows), handle.AddrOfPinnedObject(), buf.Length, stride);
+                int first = top;
+                Parallel.For(0, rows, y =>
+                {
+                    var row = img.Frames.RootFrame.DangerousGetPixelRowMemory(first + y).Span;
+                    int o = y * stride;
+                    for (int x = 0; x < row.Length; x++, o += 4)
+                        row[x] = new Rgb24(buf[o + ri], buf[o + 1], buf[o + bi]);
+                });
+            }
             return img;
         }
+        catch
+        {
+            img.Dispose();
+            throw;
+        }
+        finally { handle.Free(); }
     }
 
     private static void ApplyOrientation(Image<Rgb24> img, ushort o)

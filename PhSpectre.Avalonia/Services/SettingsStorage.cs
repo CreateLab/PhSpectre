@@ -187,6 +187,7 @@ internal static class SettingsStorage
         catch (Exception ex)
         {
             AppLogger.LogError("Failed to load settings", ex);
+            PhSpectre.Services.SafeFiles.KeepUnreadable(FilePath);
             return new PersistedSettings();
         }
     }
@@ -197,7 +198,10 @@ internal static class SettingsStorage
         {
             var dir = Path.GetDirectoryName(FilePath)!;
             Directory.CreateDirectory(dir);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(settings));
+            // Written beside and moved over: a crash half way must not leave a broken file.
+            var temp = FilePath + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(settings));
+            File.Move(temp, FilePath, overwrite: true);
         }
         catch (Exception ex)
         {

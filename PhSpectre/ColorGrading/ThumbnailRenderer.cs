@@ -16,7 +16,8 @@ public static class ThumbnailRenderer
         {
             case LrPreset p: stack.Preset = p; break;
             case CubeLut l: stack.Lut = l; break;
-            default: throw new ArgumentException("Expected an LrPreset or a CubeLut.", nameof(grade));
+            case SavedLook s: stack.Saved = s; break;
+            default: throw new ArgumentException("Expected a preset, a LUT or a saved look.", nameof(grade));
         }
         using var img = smallSource.Clone();
         stack.Apply(img, detail: false);

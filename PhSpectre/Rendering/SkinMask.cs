@@ -3,7 +3,7 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace PhSpectre.Rendering;
 
-/// <summary>Finds skin in a photo. The app registers an implementation in <see cref="SkinRetouch"/>.</summary>
+/// <summary>Finds skin and people in a photo. The app registers an implementation in <see cref="SkinRetouch"/>.</summary>
 public interface ISkinSegmenter
 {
     /// <summary>Null when the model failed to load.</summary>
@@ -24,6 +24,8 @@ public sealed class SkinMask
     public double Top { get; private init; }
     public double Across { get; private init; } = 1;
     public double Down { get; private init; } = 1;
+    // The people in the photo, for background blur; null when the segmenter only found skin.
+    internal BackgroundBlur.Subject? Subject { get; private init; }
 
     public SkinMask(float[] values, int width, int height)
     {
@@ -41,6 +43,16 @@ public sealed class SkinMask
     {
         _values = whole._values;
         Width = whole.Width; Height = whole.Height; Coverage = whole.Coverage;
+        Subject = whole.Subject;
+    }
+
+    /// <summary>The same mask knowing where the people are: probabilities on the same grid, and the whole photo.</summary>
+    public SkinMask WithPeople(float[] person, Image<Rgb24> photo)
+    {
+        ArgumentNullException.ThrowIfNull(person);
+        ArgumentNullException.ThrowIfNull(photo);
+        if (person.Length != _values.Length) throw new ArgumentException("The mask does not match its size.", nameof(person));
+        return new SkinMask(this) { Subject = new BackgroundBlur.Subject(person, Width, Height, photo) };
     }
 
     /// <summary>The mask for a rectangle cut out of a photo of the given size.</summary>

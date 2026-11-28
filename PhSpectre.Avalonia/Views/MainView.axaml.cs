@@ -2,6 +2,7 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
+using Avalonia.Interactivity;
 using PhSpectre.Avalonia.Services;
 using PhSpectre.Avalonia.ViewModels;
 
@@ -13,7 +14,22 @@ public partial class MainView : UserControl
     {
         InitializeComponent();
         DataContextChanged += (_, _) => WireViewModel();
-        AttachedToVisualTree += (_, _) => WireSafeArea();
+        AttachedToVisualTree += (_, _) => { WireSafeArea(); WireBack(true); };
+        DetachedFromVisualTree += (_, _) => WireBack(false);
+    }
+
+    private TopLevel? _backSource;
+
+    private void WireBack(bool on)
+    {
+        if (_backSource != null) _backSource.BackRequested -= OnBackRequested;
+        _backSource = on ? TopLevel.GetTopLevel(this) : null;
+        if (_backSource != null) _backSource.BackRequested += OnBackRequested;
+    }
+
+    private void OnBackRequested(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && vm.GoBack()) e.Handled = true;
     }
 
     // Pad by the system's safe area.

@@ -52,43 +52,52 @@
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsVisible="{Binding Settings.EditIsLook}"
                           IsEnabled="{Binding Settings.HasPhoto}">
                 <StackPanel Margin="16,12,16,16" Spacing="10">
+                    <!-- Settings of one photo for others -->
+                    <WrapPanel Orientation="Horizontal">
+                        <Button Classes="link" Margin="0,0,16,0" Content="{l:T 'Copy settings'}" Command="{Binding CopySettingsCommand}"
+                                ToolTip.Tip="{l:T 'Look, border and sliders, without crop and rotation'}"/>
+                        <Button Classes="link" Margin="0,0,16,0" Content="{l:T 'Paste'}" IsVisible="{Binding CanPaste}"
+                                Command="{Binding PasteSettingsCommand}"/>
+                        <Button Classes="link" Content="{Binding PasteAllText}" IsVisible="{Binding CanPasteAll}"
+                                Command="{Binding PasteSettingsToAllCommand}"/>
+                    </WrapPanel>
+                    <TextBlock Classes="hint" TextWrapping="Wrap" Text="{Binding CopyStatus}" IsVisible="{Binding HasCopyStatus}"/>
+
                     <!-- Crop -->
                     <StackPanel Spacing="12" IsVisible="{Binding LookIsCrop}">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="{l:T 'Crop and straighten'}" Classes="section-title first"/>
-                            <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" IsVisible="{Binding HasGeometryAdjust}"
-                                    Command="{Binding ResetGeometryCommand}"/>
+                            <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" IsVisible="{Binding Adjust.HasGeometry}"
+                                    Command="{Binding Adjust.ResetGeometryCommand}"/>
                         </Grid>
                         <Grid ColumnDefinitions="72,*">
                             <TextBlock Text="{l:T 'Ratio'}" Classes="hint" VerticalAlignment="Center"/>
-                            <ComboBox Grid.Column="1" ItemsSource="{Binding CropLabels}" SelectedIndex="{Binding CropIndex}"
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding CropLabels}" SelectedIndex="{Binding Adjust.CropIndex}"
                                       HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Crop ratio'}"/>
                         </Grid>
-                        <Grid ColumnDefinitions="72,*,56">
-                            <TextBlock Text="{l:T 'Straighten'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="-15" Maximum="15" Value="{Binding Straighten}"
-                                    AutomationProperties.Name="{l:T 'Straighten'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding StraightenText}" Classes="mono-data"
-                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="72,*,56">
-                            <TextBlock Text="{l:T 'Zoom'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="1" Maximum="4" local:SliderTapToSeek.Default="1" Value="{Binding Zoom}"
-                                    AutomationProperties.Name="{l:T 'Crop zoom'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding ZoomText}" Classes="mono-data"
-                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
+                        <local:SliderRow Label="{l:T 'Straighten'}"
+                                         LabelWidth="72"
+                                         Minimum="-15" Maximum="15"
+                                         Format="+0.0°;-0.0°;0.0°"
+                                         Value="{Binding Adjust.Straighten}"/>
+                        <local:SliderRow Label="{l:T 'Zoom'}"
+                                         Hint="{l:T 'Crop zoom'}"
+                                         LabelWidth="72"
+                                         Minimum="1" Maximum="4"
+                                         Default="1"
+                                         Format="0%"
+                                         Value="{Binding Adjust.Zoom}"/>
                         <Grid ColumnDefinitions="72,*">
                             <TextBlock Text="{l:T 'Rotate'}" Classes="hint" VerticalAlignment="Center"/>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                                <Button Classes="secondary" Height="36" Padding="12,0" Command="{Binding RotateLeftCommand}"
+                                <Button Classes="secondary" Height="36" Padding="12,0" Command="{Binding Adjust.RotateLeftCommand}"
                                         ToolTip.Tip="{l:T 'Rotate 90° left'}" AutomationProperties.Name="{l:T 'Rotate left'}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <materialIcons:MaterialIcon Kind="RotateLeft" Width="16" Height="16" VerticalAlignment="Center"/>
                                         <TextBlock Text="{l:T '90° left'}" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="secondary" Height="36" Padding="12,0" Command="{Binding RotateRightCommand}"
+                                <Button Classes="secondary" Height="36" Padding="12,0" Command="{Binding Adjust.RotateRightCommand}"
                                         ToolTip.Tip="{l:T 'Rotate 90° right'}" AutomationProperties.Name="{l:T 'Rotate right'}">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <materialIcons:MaterialIcon Kind="RotateRight" Width="16" Height="16" VerticalAlignment="Center"/>
@@ -103,7 +112,7 @@
                     <StackPanel Spacing="12" IsVisible="{Binding LookIsLight}">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="{l:T 'Light'}" Classes="section-title first"/>
-                            <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" IsVisible="{Binding HasLightAdjust}" Command="{Binding ResetLightCommand}"/>
+                            <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" IsVisible="{Binding Adjust.HasLight}" Command="{Binding Adjust.ResetLightCommand}"/>
                         </Grid>
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button Classes="secondary" Height="36" Padding="12,0" Command="{Binding AutoLightCommand}"
@@ -125,119 +134,136 @@
                         <CheckBox Content="{l:T '100% view'}" IsChecked="{Binding DetailView}"
                                   ToolTip.Tip="{l:T 'Show a piece of the full-size photo at its real pixels'}"
                                   AutomationProperties.Name="{l:T 'Show the photo at 100 percent'}"/>
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Exposure'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="-3" Maximum="3" Value="{Binding Exposure}" AutomationProperties.Name="{l:T 'Exposure'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding ExposureText}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Contrast'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="-100" Maximum="100" Value="{Binding Contrast}" AutomationProperties.Name="{l:T 'Contrast'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Contrast, StringFormat={}{0:+0;-0;0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Highlights'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="-100" Maximum="100" Value="{Binding Highlights}" AutomationProperties.Name="{l:T 'Highlights'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Highlights, StringFormat={}{0:+0;-0;0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Shadows'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="-100" Maximum="100" Value="{Binding Shadows}" AutomationProperties.Name="{l:T 'Shadows'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Shadows, StringFormat={}{0:+0;-0;0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Whites'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="-100" Maximum="100" Value="{Binding Whites}" AutomationProperties.Name="{l:T 'Whites'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Whites, StringFormat={}{0:+0;-0;0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Blacks'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="-100" Maximum="100" Value="{Binding Blacks}" AutomationProperties.Name="{l:T 'Blacks'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Blacks, StringFormat={}{0:+0;-0;0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
+                        <local:SliderRow Label="{l:T 'Exposure'}"
+                                         Minimum="-3" Maximum="3"
+                                         Format="+0.0 EV;-0.0 EV;0.0 EV"
+                                         Value="{Binding Adjust.Exposure}"/>
+                        <local:SliderRow Label="{l:T 'Contrast'}"
+                                         Minimum="-100" Maximum="100"
+                                         Value="{Binding Adjust.Contrast}"/>
+                        <local:SliderRow Label="{l:T 'Highlights'}"
+                                         Minimum="-100" Maximum="100"
+                                         Value="{Binding Adjust.Highlights}"/>
+                        <local:SliderRow Label="{l:T 'Shadows'}"
+                                         Minimum="-100" Maximum="100"
+                                         Value="{Binding Adjust.Shadows}"/>
+                        <local:SliderRow Label="{l:T 'Whites'}"
+                                         Minimum="-100" Maximum="100"
+                                         Value="{Binding Adjust.Whites}"/>
+                        <local:SliderRow Label="{l:T 'Blacks'}"
+                                         Minimum="-100" Maximum="100"
+                                         Value="{Binding Adjust.Blacks}"/>
                     </StackPanel>
 
                     <StackPanel Spacing="12" IsVisible="{Binding LookIsColor}">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="{l:T 'Color'}" Classes="section-title first"/>
-                            <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" IsVisible="{Binding HasColorAdjust}" Command="{Binding ResetColorCommand}"/>
+                            <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" IsVisible="{Binding Adjust.HasColor}" Command="{Binding Adjust.ResetColorCommand}"/>
                         </Grid>
+                        <local:SegmentedControl Labels="{l:T 'Basic|HSL|Curves'}" SelectedIndex="{Binding Adjust.ColorPage}"/>
                         <CheckBox Content="{l:T '100% view'}" IsChecked="{Binding DetailView}"
                                   ToolTip.Tip="{l:T 'Show a piece of the full-size photo at its real pixels'}"
                                   AutomationProperties.Name="{l:T 'Show the photo at 100 percent'}"/>
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Temperature'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="-100" Maximum="100" Value="{Binding Temperature}" AutomationProperties.Name="{l:T 'Temperature'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Temperature, StringFormat={}{0:+0;-0;0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Tint'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="-100" Maximum="100" Value="{Binding Tint}" AutomationProperties.Name="{l:T 'Tint'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Tint, StringFormat={}{0:+0;-0;0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Vibrance'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="-100" Maximum="100" Value="{Binding Vibrance}" AutomationProperties.Name="{l:T 'Vibrance'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Vibrance, StringFormat={}{0:+0;-0;0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Saturation'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="-100" Maximum="100" Value="{Binding Saturation}" AutomationProperties.Name="{l:T 'Saturation'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Saturation, StringFormat={}{0:+0;-0;0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
+                        <StackPanel Spacing="12" IsVisible="{Binding Adjust.ColorIsBasic}">
+                            <local:SliderRow Label="{l:T 'Temperature'}"
+                                         Minimum="-100" Maximum="100"
+                                         TrackColors="#3D7BE0,#B4B4B4,#EBAE2E" Value="{Binding Adjust.Temperature}"/>
+                        <local:SliderRow Label="{l:T 'Tint'}"
+                                         Minimum="-100" Maximum="100"
+                                         TrackColors="#2FB455,#B4B4B4,#D246C4" Value="{Binding Adjust.Tint}"/>
+                        <local:SliderRow Label="{l:T 'Vibrance'}"
+                                         Minimum="-100" Maximum="100"
+                                         TrackColors="#8C8C8C,#6F9FA8,#22B5D6,#4A6CF0" Value="{Binding Adjust.Vibrance}"/>
+                        <local:SliderRow Label="{l:T 'Saturation'}"
+                                         Minimum="-100" Maximum="100"
+                                         TrackColors="#8C8C8C,#C0705A,#F0352B,#F2A21B" Value="{Binding Adjust.Saturation}"/>
+                        </StackPanel>
+                        <StackPanel Spacing="12" IsVisible="{Binding Adjust.ColorIsHsl}">
+                            <local:SegmentedControl Labels="{l:T 'Hue|Saturation|Luminance'}" SelectedIndex="{Binding Adjust.MixChannel}"/>
+                            <local:SliderRow Label="{l:T 'band::Red'}" Minimum="-100" Maximum="100" TrackColors="{Binding Adjust.Track0}" Value="{Binding Adjust.Band0}"/>
+                            <local:SliderRow Label="{l:T 'band::Orange'}" Minimum="-100" Maximum="100" TrackColors="{Binding Adjust.Track1}" Value="{Binding Adjust.Band1}"/>
+                            <local:SliderRow Label="{l:T 'band::Yellow'}" Minimum="-100" Maximum="100" TrackColors="{Binding Adjust.Track2}" Value="{Binding Adjust.Band2}"/>
+                            <local:SliderRow Label="{l:T 'band::Green'}" Minimum="-100" Maximum="100" TrackColors="{Binding Adjust.Track3}" Value="{Binding Adjust.Band3}"/>
+                            <local:SliderRow Label="{l:T 'band::Aqua'}" Minimum="-100" Maximum="100" TrackColors="{Binding Adjust.Track4}" Value="{Binding Adjust.Band4}"/>
+                            <local:SliderRow Label="{l:T 'band::Blue'}" Minimum="-100" Maximum="100" TrackColors="{Binding Adjust.Track5}" Value="{Binding Adjust.Band5}"/>
+                            <local:SliderRow Label="{l:T 'band::Purple'}" Minimum="-100" Maximum="100" TrackColors="{Binding Adjust.Track6}" Value="{Binding Adjust.Band6}"/>
+                            <local:SliderRow Label="{l:T 'band::Magenta'}" Minimum="-100" Maximum="100" TrackColors="{Binding Adjust.Track7}" Value="{Binding Adjust.Band7}"/>
+                        </StackPanel>
+                        <StackPanel Spacing="12" IsVisible="{Binding Adjust.ColorIsCurves}">
+                            <local:SegmentedControl Labels="{l:T 'All|R|G|B'}" SelectedIndex="{Binding Adjust.CurveChannel}"/>
+                            <local:CurveEditor Points="{Binding Adjust.CurvePoints}" Channel="{Binding Adjust.CurveChannel}"
+                                               HorizontalAlignment="Center" AutomationProperties.Name="{l:T 'Tone curve'}"/>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBlock Classes="hint" TextWrapping="Wrap" Text="{l:T 'Tap to add a point, double tap to remove it.'}"/>
+                                <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset curve'}" Command="{Binding Adjust.ResetCurveCommand}"/>
+                            </Grid>
+                        </StackPanel>
                     </StackPanel>
 
                     <!-- Effects -->
                     <StackPanel Spacing="12" IsVisible="{Binding LookIsEffects}">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="{l:T 'Effects'}" Classes="section-title first"/>
-                            <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" IsVisible="{Binding HasEffectsAdjust}" Command="{Binding ResetEffectsCommand}"/>
+                            <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" IsVisible="{Binding Adjust.HasEffects}" Command="{Binding Adjust.ResetEffectsCommand}"/>
                         </Grid>
                         <CheckBox Content="{l:T '100% view'}" IsChecked="{Binding DetailView}"
                                   ToolTip.Tip="{l:T 'Show a piece of the full-size photo at its real pixels'}"
                                   AutomationProperties.Name="{l:T 'Show the photo at 100 percent'}"/>
                         <!-- Skin smoothing -->
-                        <Grid ColumnDefinitions="96,*,56" IsVisible="{Binding HasSkinSupport}">
-                            <TextBlock Text="{l:T 'Smooth skin'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="0" Maximum="100" Value="{Binding SkinSmoothing}" AutomationProperties.Name="{l:T 'Skin smoothing'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding SkinSmoothing, StringFormat={}{0:0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
+                        <local:SliderRow Label="{l:T 'Smooth skin'}"
+                                         Hint="{l:T 'Skin smoothing'}"
+                                         Minimum="0" Maximum="100"
+                                         Format="0"
+                                         Value="{Binding Adjust.SkinSmoothing}" IsVisible="{Binding HasSkinSupport}"/>
+                        <!-- Behind the people -->
+                        <StackPanel Spacing="12" IsVisible="{Binding HasSkinSupport}">
+                            <TextBlock Text="{l:T 'Background'}" Classes="section-title"/>
+                            <TextBlock Classes="hint" TextWrapping="Wrap" Text="{l:T 'Works on photos with people.'}"/>
+                            <local:SliderRow Label="{l:T 'Blur'}"
+                                             Hint="{l:T 'Background blur'}"
+                                             Minimum="0" Maximum="100"
+                                             Format="0"
+                                             Value="{Binding Adjust.BackgroundBlur}"/>
+                            <local:SliderRow Label="{l:T 'Brightness'}"
+                                             Hint="{l:T 'Background brightness'}"
+                                             Minimum="-100" Maximum="100"
+                                             Format="0"
+                                             Value="{Binding Adjust.BackgroundLight}"/>
+                            <local:SliderRow Label="{l:T 'Saturation'}"
+                                             Hint="{l:T 'Background saturation'}"
+                                             Minimum="-100" Maximum="100"
+                                             Format="0"
+                                             TrackColors="#8C8C8C,#C0705A,#F0352B,#F2A21B" Value="{Binding Adjust.BackgroundSaturation}"/>
+                            <TextBlock Text="{l:T 'Detail and texture'}" Classes="section-title"/>
+                        </StackPanel>
                         <!-- Noise reduction -->
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Luma noise'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="0" Maximum="100" Value="{Binding NoiseLuma}" AutomationProperties.Name="{l:T 'Luminance noise reduction'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding NoiseLuma, StringFormat={}{0:0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Color noise'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="0" Maximum="100" Value="{Binding NoiseColor}" AutomationProperties.Name="{l:T 'Color noise reduction'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding NoiseColor, StringFormat={}{0:0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Sharpness'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="0" Maximum="100" Value="{Binding Sharpness}" AutomationProperties.Name="{l:T 'Sharpness'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Sharpness, StringFormat={}{0:+0;-0;0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Glow'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="0" Maximum="100" Value="{Binding Glow}" AutomationProperties.Name="{l:T 'Glow'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Glow, StringFormat={}{0:0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Halation'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="0" Maximum="100" Value="{Binding Halation}" AutomationProperties.Name="{l:T 'Halation'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Halation, StringFormat={}{0:0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Vignette'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="-100" Maximum="100" Value="{Binding Vignette}" AutomationProperties.Name="{l:T 'Vignette'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Vignette, StringFormat={}{0:+0;-0;0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                        <Grid ColumnDefinitions="96,*,56">
-                            <TextBlock Text="{l:T 'Grain'}" Classes="hint" VerticalAlignment="Center"/>
-                            <Slider Grid.Column="1" Classes="v2" Minimum="0" Maximum="100" Value="{Binding Grain}" AutomationProperties.Name="{l:T 'Grain'}"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Grain, StringFormat={}{0:+0;-0;0}}" Classes="mono-data" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
+                        <local:SliderRow Label="{l:T 'Luma noise'}"
+                                         Hint="{l:T 'Luminance noise reduction'}"
+                                         Minimum="0" Maximum="100"
+                                         Format="0"
+                                         Value="{Binding Adjust.NoiseLuma}"/>
+                        <local:SliderRow Label="{l:T 'Color noise'}"
+                                         Hint="{l:T 'Color noise reduction'}"
+                                         Minimum="0" Maximum="100"
+                                         Format="0"
+                                         Value="{Binding Adjust.NoiseColor}"/>
+                        <local:SliderRow Label="{l:T 'Sharpness'}"
+                                         Minimum="0" Maximum="100"
+                                         Value="{Binding Adjust.Sharpness}"/>
+                        <local:SliderRow Label="{l:T 'Glow'}"
+                                         Minimum="0" Maximum="100"
+                                         Format="0"
+                                         Value="{Binding Adjust.Glow}"/>
+                        <local:SliderRow Label="{l:T 'Halation'}"
+                                         Minimum="0" Maximum="100"
+                                         Format="0"
+                                         Value="{Binding Adjust.Halation}"/>
+                        <local:SliderRow Label="{l:T 'Vignette'}"
+                                         Minimum="-100" Maximum="100"
+                                         Value="{Binding Adjust.Vignette}"/>
+                        <local:SliderRow Label="{l:T 'Grain'}"
+                                         Minimum="0" Maximum="100"
+                                         Value="{Binding Adjust.Grain}"/>
                     </StackPanel>
 
                     <!-- Looks -->
@@ -258,6 +284,14 @@
                                 ClearCommand="{Binding ClearPresetCommand}"/>
                     <local:LayerRow IsVisible="{Binding HasLut}" Kind="{l:T 'LUT'}" IsOn="{Binding LutEnabled}" LayerName="{Binding LutName}"
                                 ClearCommand="{Binding ClearLutCommand}"/>
+                    <local:LayerRow IsVisible="{Binding HasSaved}" Kind="{l:T 'My look'}" IsOn="{Binding SavedEnabled}" LayerName="{Binding SavedName}"
+                                ClearCommand="{Binding ClearSavedCommand}"/>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6" IsVisible="{Binding CanSaveLook}">
+                        <TextBox Text="{Binding NewLookName}" PlaceholderText="{l:T 'Look name'}" MaxLength="60"
+                                 AutomationProperties.Name="{l:T 'Look name'}"/>
+                        <Button Grid.Column="1" Classes="secondary" Height="36" Padding="12,0" Content="{l:T 'Save as look'}"
+                                Command="{Binding SaveLookCommand}"/>
+                    </Grid>
                     <TextBlock Text="{Binding SkippedText}" IsVisible="{Binding HasSkipped}"
                                Foreground="{DynamicResource WarningBrush}" FontSize="12" TextWrapping="Wrap"/>
                     <TextBlock Text="{l:T 'Applying a Look turns off Recipe card.'}" Classes="hint"
@@ -267,7 +301,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                         <TextBox Text="{Binding SearchText}" Watermark="{l:T 'Search looks'}" AutomationProperties.Name="{l:T 'Search looks'}"/>
                         <Button Grid.Column="1" x:Name="ImportButton" Classes="secondary" Height="36" Padding="12,0"
-                                ToolTip.Tip="{l:T 'Import .cube, .xmp or a .zip of them'}" AutomationProperties.Name="{l:T 'Import'}">
+                                ToolTip.Tip="{l:T 'Import .cube, .xmp, .phlook or a .zip of them'}" AutomationProperties.Name="{l:T 'Import'}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <materialIcons:MaterialIcon Kind="Plus" Width="16" Height="16" VerticalAlignment="Center"/>
                                 <TextBlock Text="{l:T 'Import'}" VerticalAlignment="Center"/>
@@ -311,6 +345,7 @@
                                     <Button.ContextMenu>
                                         <ContextMenu>
                                             <MenuItem Header="{Binding FavoriteMenuText}" Command="{Binding Owner.ToggleFavoriteCommand}" CommandParameter="{Binding}"/>
+                                            <MenuItem Header="{l:T 'Save to file…'}" IsVisible="{Binding CanSaveToFile}" Click="SaveLookFile_Click"/>
                                             <MenuItem Header="{l:T 'Delete from library'}" IsVisible="{Binding CanDelete}" Command="{Binding Owner.DeleteItemCommand}" CommandParameter="{Binding}"/>
                                         </ContextMenu>
                                     </Button.ContextMenu>
@@ -622,6 +657,11 @@
                     <!-- Size and folder -->
                     <local:CardExportSection DataContext="{Binding Settings}" x:DataType="vm:SettingsViewModel" Margin="0,-8,0,-20"/>
                     <TextBlock Text="{l:T 'The original file is never changed.'}" Classes="hint" TextWrapping="Wrap"/>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding IsExportingAll}">
+                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding ExportProgress}" MinWidth="0" VerticalAlignment="Center"
+                                     AutomationProperties.Name="{l:T 'Export progress'}"/>
+                        <Button Grid.Column="1" Classes="link" Content="{l:T 'Cancel'}" Command="{Binding CancelExportCommand}"/>
+                    </Grid>
                     <TextBlock Text="{Binding ExportStatus}" IsVisible="{Binding HasExportStatus}" Classes="hint" TextWrapping="Wrap"/>
                     <Button x:Name="ExportButton" Classes="cta" Height="44" HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Center" IsEnabled="{Binding CanExport}"

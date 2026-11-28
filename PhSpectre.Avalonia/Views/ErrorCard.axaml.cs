@@ -11,6 +11,16 @@ public partial class ErrorCard : UserControl
     public static readonly StyledProperty<string?> MessageProperty =
         AvaloniaProperty.Register<ErrorCard, string?>(nameof(Message));
 
+    // What "Copy details" puts on the clipboard; the message itself when empty.
+    public static readonly StyledProperty<string?> DetailsProperty =
+        AvaloniaProperty.Register<ErrorCard, string?>(nameof(Details));
+
+    public string? Details
+    {
+        get => GetValue(DetailsProperty);
+        set => SetValue(DetailsProperty, value);
+    }
+
     public static readonly StyledProperty<ICommand?> TryAgainCommandProperty =
         AvaloniaProperty.Register<ErrorCard, ICommand?>(nameof(TryAgainCommand));
 
@@ -43,7 +53,9 @@ public partial class ErrorCard : UserControl
     private async void CopyDetails_Click(object? sender, RoutedEventArgs e)
     {
         var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
-        if (clipboard != null && !string.IsNullOrEmpty(Message))
-            await clipboard.SetTextAsync(Message);
+        // Errors set as plain text (a failed save) carry no details of their own.
+        var text = !string.IsNullOrEmpty(Details) ? Details : Message;
+        if (clipboard != null && !string.IsNullOrEmpty(text))
+            await clipboard.SetTextAsync(text);
     }
 }

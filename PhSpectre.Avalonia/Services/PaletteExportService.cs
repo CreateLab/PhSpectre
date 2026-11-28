@@ -28,9 +28,7 @@ public static class PaletteExportService
             var img = Image.Load<Rgb24>(fs);
             img.Mutate(ctx => ctx.AutoOrient());
             // The Look is part of the picture the card is built from.
-            var prepared = Prepare(img, adjust, look);
-            if (!ReferenceEquals(prepared, img)) img.Dispose();
-            return prepared;
+            return PhotoPipeline.Develop(img, adjust, look);
         }, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -38,16 +36,6 @@ public static class PaletteExportService
         recipe ??= PhSpectre.Recipes.RecipeReader.Read(original);
 
         await ExportAsync(original, destPath, settings, cancellationToken, metadataOverride, recipe);
-    }
-
-    // Crop, light and Look for a card. Returns the photo itself (graded in place) or a new, cropped one. Slow: keep
-    // it off the UI thread.
-    public static Image<Rgb24> Prepare(Image<Rgb24> photo, PhSpectre.Rendering.PhotoAdjust? adjust,
-        PhSpectre.ColorGrading.GradeStack? look)
-    {
-        var result = adjust is { IsNoOp: false } ? adjust.Render(photo) : photo;
-        look?.Apply(result);
-        return result;
     }
 
     // ExportAsync for an already decoded, oriented image.
@@ -94,6 +82,16 @@ public static class PaletteExportService
             useBlurredBackground: settings.UseBlurredBackground,
             qr:               qr), cancellationToken);
     }
+
+    // The Fujifilm recipe card of a decoded picture.
+    public static void RenderRecipeCard(Image<Rgb24> picture, FilmRecipe recipe, string destPath,
+        PaletteExportSettings s, PaletteImageRenderer.PhotoMetadata? metadataOverride, QrRenderOptions? qr) =>
+        RecipeCardRenderer.Render(picture, recipe, destPath,
+            theme: s.Theme, format: s.Format, customBackground: s.CustomBackground,
+            metaVerbosity: s.MetaVerbosity, metadataOverride: metadataOverride,
+            labelScale: s.LabelScale, useBlurredBackground: s.UseBlurredBackground, qr: qr,
+            showRecipeCard: s.ShowRecipeCard, compositionGuide: s.CompositionGuide,
+            hiddenRecipeFields: s.HiddenRecipeFields, metaStyle: s.MetaStyle);
 
     // ExportAsync for collages. None of the steps are async, so Task.Run keeps them off the UI thread.
     public static Task ExportCollageAsync(

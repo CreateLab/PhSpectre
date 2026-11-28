@@ -5,7 +5,7 @@ using PhSpectre.Services;
 
 namespace PhSpectre.ColorGrading;
 
-public enum GradeKind { Lut, Preset }
+public enum GradeKind { Lut, Preset, Look }
 
 public sealed class GradeEntry
 {
@@ -29,7 +29,7 @@ public sealed record BundledGrade(GradeEntry Entry, Func<byte[]> ReadBytes);
 
 public sealed record GradeImportResult(string Source, GradeEntry? Entry, string? Error);
 
-// The user's .cube and .xmp library in its own folder: luts, presets, index.json. Files are parsed before being
+// The user's .cube, .xmp and .phlook library in its own folder: luts, presets, looks, index.json. Files are parsed before being
 // accepted.
 public sealed class GradeLibrary
 {
@@ -47,6 +47,7 @@ public sealed class GradeLibrary
         _root = root;
         Directory.CreateDirectory(Path.Combine(_root, "luts"));
         Directory.CreateDirectory(Path.Combine(_root, "presets"));
+        Directory.CreateDirectory(Path.Combine(_root, "looks"));
         if (bundled != null)
             foreach (var b in bundled) { b.Entry.Bundled = true; _bundled.Add(b); }
         Load();
@@ -61,7 +62,7 @@ public sealed class GradeLibrary
 
     // Only for user entries; bundled ones live inside the app, use ReadBytes.
     public string PathOf(GradeEntry e) =>
-        Path.Combine(_root, e.Kind == GradeKind.Lut ? "luts" : "presets", e.FileName);
+        Path.Combine(_root, e.Kind switch { GradeKind.Lut => "luts", GradeKind.Preset => "presets", _ => "looks" }, e.FileName);
 
     public byte[] ReadBytes(GradeEntry e)
     {
@@ -78,6 +79,18 @@ public sealed class GradeLibrary
 
     public LrPreset LoadPreset(GradeEntry e) => LrPreset.Parse(ReadText(e));
     public CubeLut LoadLut(GradeEntry e) => CubeLut.Parse(ReadText(e));
+    public SavedLook LoadSaved(GradeEntry e) => SavedLook.Parse(ReadBytes(e));
+
+    // A preset, LUT or saved look, as the entry says.
+    public object Load(GradeEntry e) => e.Kind switch
+    {
+        GradeKind.Preset => LoadPreset(e),
+        GradeKind.Lut => LoadLut(e),
+        _ => LoadSaved(e),
+    };
+
+    // Stores a look made in the app; `file` comes from SavedLook.Pack.
+    public GradeImportResult Add(string name, byte[] file) => ImportBytes(name + SavedLook.Extension, file, "");
 
     private void Load()
     {
@@ -175,7 +188,7 @@ public sealed class GradeLibrary
             foreach (var e in zip.Entries)
             {
                 var ext = Path.GetExtension(e.Name).ToLowerInvariant();
-                if (ext is not (".cube" or ".xmp")) continue;
+                if (ext is not (".cube" or ".xmp" or SavedLook.Extension)) continue;
                 if (++n > MaxZipEntries) { results.Add(new(zipPath, null, Loc.T("The archive holds too many files."))); break; }
                 if (e.Length > MaxFileBytes) { results.Add(new(e.Name, null, Loc.T("The file is too large."))); continue; }
                 using var s = e.Open();
@@ -184,7 +197,7 @@ public sealed class GradeLibrary
                 // Leaf name only, so zip entries cannot escape.
                 results.Add(ImportBytes(e.Name, ms.ToArray(), category));
             }
-            if (n == 0) results.Add(new(zipPath, null, Loc.T("The archive has no .cube or .xmp files.")));
+            if (n == 0) results.Add(new(zipPath, null, Loc.T("The archive has no looks, presets or LUTs.")));
         }
         catch (InvalidDataException)
         {
@@ -200,9 +213,12 @@ public sealed class GradeLibrary
     private GradeImportResult ImportBytes(string fileName, byte[] data, string category)
     {
         var ext = Path.GetExtension(fileName).ToLowerInvariant();
-        string text;
-        try { text = new System.Text.UTF8Encoding(false, true).GetString(data); }
-        catch (System.Text.DecoderFallbackException) { return new(fileName, null, Loc.T("The file is not UTF-8 text.")); }
+        string text = "";
+        if (ext != SavedLook.Extension)
+        {
+            try { text = new System.Text.UTF8Encoding(false, true).GetString(data); }
+            catch (System.Text.DecoderFallbackException) { return new(fileName, null, Loc.T("The file is not UTF-8 text.")); }
+        }
 
         GradeKind kind;
         string name = Path.GetFileNameWithoutExtension(fileName);
@@ -222,7 +238,13 @@ public sealed class GradeLibrary
                 if (!string.IsNullOrWhiteSpace(p.Name)) name = p.Name!.Trim();
                 skipped.AddRange(p.Skipped);
             }
-            else return new(fileName, null, Loc.T("Only .cube and .xmp files are supported."));
+            else if (ext == SavedLook.Extension)
+            {
+                var look = SavedLook.Parse(data);
+                kind = GradeKind.Look;
+                if (look.Name.Length > 0) name = look.Name;
+            }
+            else return new(fileName, null, Loc.T("Only .cube, .xmp and .phlook files are supported."));
         }
         catch (FormatException ex)
         {

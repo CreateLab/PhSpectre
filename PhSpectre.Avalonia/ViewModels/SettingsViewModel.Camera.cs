@@ -21,6 +21,19 @@ public partial class SettingsViewModel
     public RecipeLibraryViewModel Library => _library ??= new RecipeLibraryViewModel(this);
     public CameraDialogViewModel Camera => _camera ??= CreateCamera();
 
+    // Back on a phone: closes what lies on top of the screen. False when there is nothing to close.
+    public bool CloseCameraOverlay()
+    {
+        if (_camera is { SetupOpen: true }) { _camera.CloseSetup(); return true; }
+        // While writing the dialog stays: Back must not interrupt it.
+        if (_camera is { IsOpen: true }) { _camera.CloseCommand.Execute(null); return true; }
+        if (IsRecipeEditorOpen) { CancelRecipeEditorCommand.Execute(null); return true; }
+        if (!IsCameraMode || _library == null) return false;
+        if (_library.ShowSheet) { _library.CloseSheetCommand.Execute(null); return true; }
+        if (_library.IsNarrow && _library.PhoneStep > 0) { _library.ChangeRecipeCommand.Execute(null); return true; }
+        return false;
+    }
+
     private CameraDialogViewModel CreateCamera()
     {
         var camera = new CameraDialogViewModel(this, SetRecipeStatus);

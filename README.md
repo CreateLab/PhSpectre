@@ -23,7 +23,10 @@ The app has three modes: **Edit** (one photo, three tabs: Look · Frame · Expor
 
 - **Look** — 88 bundled looks sorted into categories (Two Tone, Neon, Games, Cinema, Film, Trends, Portrait, B&W, Historic, Alt process, Toy camera): 28 `.xmp` presets and 60 `.cube` LUTs, every tile rendered on *your* photo. A single Amount slider blends the look in; Glow and Halation under Effects add bloom around lights and neon and a film-like warm fringe. Import your own `.xmp` presets, `.cube` LUTs or a `.zip` of them; imports are kept between sessions, and favourites are one click away.
 - **Frame** — None, a plain **Border**, a **Card** (palette swatches, camera info plate, QR), a **Recipe** card or a **Film** edge (sprocket holes with the shot data printed on them). Border, Card and Film are built on the graded photo, so a Look carries through to the export.
-- **Export** — JPEG or PNG, original size, half size or a social preset (square, IG post, story, TG landscape). One Export button for everything, and "Export all" for a whole folder.
+- **Export** — JPEG or PNG, original size, half size or a social preset (square, IG post, story, TG landscape). One Export button for everything, and "Export all" for a whole folder. The exported photo keeps its date, camera and lens; the location is never copied.
+- **Each photo keeps its edits** — also after a restart. Copy the settings and paste them to one photo or to all.
+- **Colour** — hue, saturation and luminance of eight colour ranges, and tone curves. Save the current settings, preset and LUT as a look of your own and share it as a `.phlook` file.
+- **Background** — blur, darken or fade what is behind the people in a photo. The on-device model that finds skin also finds the people; nothing is sent anywhere.
 - **Palette** — dominant colors from any JPEG or HEIF/HEIC photo, k-means++ in HSL space, auto or fixed color count.
 - **Recipe** — auto-detects a Fujifilm JPEG/HEIF's in-camera film simulation recipe straight from the MakerNote (white balance + shift, dynamic range, tone curve, sharpness, grain, color chrome, all of it) and renders it as its own card.
 - **Collage** — combine several photos into one card with a single palette pooled across all of them, weighted by area.

@@ -41,7 +41,7 @@ public partial class EditCanvas : UserControl
         _host.PointerWheelChanged += (_, e) =>
         {
             if (_vm == null) return;
-            _vm.Zoom = Math.Clamp(_vm.Zoom * Math.Pow(1.1, e.Delta.Y), 1, 4);
+            _vm.Adjust.Zoom = Math.Clamp(_vm.Adjust.Zoom * Math.Pow(1.1, e.Delta.Y), 1, 4);
             e.Handled = true;
         };
         _host.GestureRecognizers.Add(new PinchGestureRecognizer());
@@ -49,16 +49,16 @@ public partial class EditCanvas : UserControl
         {
             if (_vm == null) return;
             _last = null; // two fingers: stop single-finger panning
-            _pinchStart ??= _vm.Zoom;
-            _vm.Zoom = Math.Clamp(_pinchStart.Value * e.Scale, 1, 4);
+            _pinchStart ??= _vm.Adjust.Zoom;
+            _vm.Adjust.Zoom = Math.Clamp(_pinchStart.Value * e.Scale, 1, 4);
             e.Handled = true;
         });
         _host.AddHandler(InputElement.PinchEndedEvent, (_, _) => _pinchStart = null);
         DataContextChanged += (_, _) =>
         {
-            if (_vm != null) _vm.PropertyChanged -= OnVmChanged;
+            if (_vm != null) { _vm.PropertyChanged -= OnVmChanged; _vm.Adjust.PropertyChanged -= OnAdjustChanged; }
             _vm = DataContext as ProcessViewModel;
-            if (_vm != null) _vm.PropertyChanged += OnVmChanged;
+            if (_vm != null) { _vm.PropertyChanged += OnVmChanged; _vm.Adjust.PropertyChanged += OnAdjustChanged; }
             Relayout();
             ReportViewport();
         };
@@ -111,9 +111,15 @@ public partial class EditCanvas : UserControl
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(ProcessViewModel.Detail)) SizeDetail();
-        if (e.PropertyName is nameof(ProcessViewModel.Quarter) or nameof(ProcessViewModel.Straighten) or nameof(ProcessViewModel.Zoom)
-            or nameof(ProcessViewModel.CropIndex) or nameof(ProcessViewModel.PanX) or nameof(ProcessViewModel.PanY)
-            or nameof(ProcessViewModel.CropBase) or nameof(ProcessViewModel.ShowCropView))
+        if (e.PropertyName is nameof(ProcessViewModel.CropBase) or nameof(ProcessViewModel.ShowCropView))
+            Relayout();
+    }
+
+    // An empty name means that everything changed.
+    private void OnAdjustChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName is nameof(AdjustViewModel.Straighten) or nameof(AdjustViewModel.Zoom)
+            or nameof(AdjustViewModel.PanX) or nameof(AdjustViewModel.PanY))
             Relayout();
     }
 
@@ -137,8 +143,8 @@ public partial class EditCanvas : UserControl
         {
             Children =
             {
-                new RotateTransform(_vm.Quarter * 90 + _vm.Straighten),
-                new TranslateTransform(-_vm.PanX * _dispW, -_vm.PanY * _dispH),
+                new RotateTransform(_vm.Adjust.Quarter * 90 + _vm.Adjust.Straighten),
+                new TranslateTransform(-_vm.Adjust.PanX * _dispW, -_vm.Adjust.PanY * _dispH),
             }
         };
     }

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Advanced;
 using SixLabors.ImageSharp.PixelFormats;
@@ -42,11 +43,17 @@ public sealed record PhotoAdjust
     public float Grain { get; init; }
     public float Glow { get; init; }
     public float Halation { get; init; }
+    // Colour ranges and curves, after light and colour; null leaves the picture as it is.
+    public ColorMix? Mix { get; init; }
     // Noise reduction 0..100, on the photo before geometry.
     public float NoiseLuma { get; init; }
     public float NoiseColor { get; init; }
     // Skin smoothing 0..100, also before geometry.
     public float SkinSmoothing { get; init; }
+    // Behind the people, also before geometry: blur 0..100, brightness and saturation -100..100.
+    public float BackgroundBlur { get; init; }
+    public float BackgroundLight { get; init; }
+    public float BackgroundSaturation { get; init; }
 
     public static readonly (string Label, double? Ratio)[] CropChoices =
     [
@@ -68,40 +75,52 @@ public sealed record PhotoAdjust
         Vignette = Slider(Vignette), Sharpness = Slider(Sharpness, 0f), Grain = Slider(Grain, 0f),
         Glow = Slider(Glow, 0f), Halation = Slider(Halation, 0f),
         NoiseLuma = Slider(NoiseLuma, 0f), NoiseColor = Slider(NoiseColor, 0f), SkinSmoothing = Slider(SkinSmoothing, 0f),
+        BackgroundBlur = Slider(BackgroundBlur, 0f), BackgroundLight = Slider(BackgroundLight), BackgroundSaturation = Slider(BackgroundSaturation),
+        Mix = ColorMix.Normalize(Mix),
     };
 
     private static float Slider(float v, float min = -100f) => Math.Clamp(float.IsFinite(v) ? v : 0f, min, 100f);
 
-    public bool HasGeometry => Normalized() is { Quarter: not 0 } or { Straighten: not 0f } or { Aspect: not null } or { Zoom: > 1f } or { PanX: not 0f } or { PanY: not 0f };
-    public bool HasExposure => Normalized().Exposure != 0f;
+    [JsonIgnore] public bool HasGeometry => Normalized() is { Quarter: not 0 } or { Straighten: not 0f } or { Aspect: not null } or { Zoom: > 1f } or { PanX: not 0f } or { PanY: not 0f };
+    [JsonIgnore] public bool HasExposure => Normalized().Exposure != 0f;
     // Anything the tone pass does: exposure, light, colour, sharpness, glow, halation, vignette, grain.
-    public bool HasTone => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f }
+    [JsonIgnore] public bool HasTone => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f }
         or { Whites: not 0f } or { Blacks: not 0f } or { Saturation: not 0f } or { Vibrance: not 0f } or { Temperature: not 0f }
         or { Tint: not 0f } or { Sharpness: not 0f } or { Vignette: not 0f } or { Grain: not 0f }
-        or { Glow: not 0f } or { Halation: not 0f };
-    public bool HasLight => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f } or { Whites: not 0f } or { Blacks: not 0f };
-    public bool HasColor => Normalized() is { Saturation: not 0f } or { Vibrance: not 0f } or { Temperature: not 0f } or { Tint: not 0f };
-    public bool HasEffects => Normalized() is { Sharpness: not 0f } or { Vignette: not 0f } or { Grain: not 0f } or { Glow: not 0f } or { Halation: not 0f } or { NoiseLuma: not 0f } or { NoiseColor: not 0f } or { SkinSmoothing: not 0f };
-    public bool HasNoiseReduction => Normalized() is { NoiseLuma: > 0f } or { NoiseColor: > 0f };
-    public bool HasSkinSmoothing => Normalized() is { SkinSmoothing: > 0f };
-    // Cleaning is what happens to the pixels of the photo itself: noise reduction and skin smoothing.
-    public bool HasCleaning => HasNoiseReduction || HasSkinSmoothing;
-    public bool IsNoOp => !HasGeometry && !HasTone && !HasCleaning;
+        or { Glow: not 0f } or { Halation: not 0f } or { Mix.IsNeutral: false };
+    [JsonIgnore] public bool HasLight => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f } or { Whites: not 0f } or { Blacks: not 0f };
+    [JsonIgnore] public bool HasColor => Normalized() is { Saturation: not 0f } or { Vibrance: not 0f } or { Temperature: not 0f } or { Tint: not 0f } or { Mix.IsNeutral: false };
+    [JsonIgnore] public bool HasEffects => Normalized() is { Sharpness: not 0f } or { Vignette: not 0f } or { Grain: not 0f } or { Glow: not 0f } or { Halation: not 0f } or { NoiseLuma: not 0f } or { NoiseColor: not 0f } or { SkinSmoothing: not 0f } || HasBackground;
+    [JsonIgnore] public bool HasNoiseReduction => Normalized() is { NoiseLuma: > 0f } or { NoiseColor: > 0f };
+    [JsonIgnore] public bool HasSkinSmoothing => Normalized() is { SkinSmoothing: > 0f };
+    [JsonIgnore] public bool HasBackground => Normalized() is { BackgroundBlur: > 0f } or { BackgroundLight: not 0f } or { BackgroundSaturation: not 0f };
+    // These work from what the segmentation model finds.
+    [JsonIgnore] public bool NeedsMask => HasSkinSmoothing || HasBackground;
+    // Cleaning is what happens to the pixels of the photo itself: noise reduction, skin smoothing and the background.
+    [JsonIgnore] public bool HasCleaning => HasNoiseReduction || HasSkinSmoothing || HasBackground;
+    [JsonIgnore] public bool IsNoOp => !HasGeometry && !HasTone && !HasCleaning;
 
     // Cleaning is slow and independent of everything else, so a preview can run it once and keep the result.
-    public PhotoAdjust CleaningOnly() => new() { NoiseLuma = NoiseLuma, NoiseColor = NoiseColor, SkinSmoothing = SkinSmoothing };
-    public PhotoAdjust WithoutCleaning() => this with { NoiseLuma = 0, NoiseColor = 0, SkinSmoothing = 0 };
+    public PhotoAdjust CleaningOnly() => new()
+    {
+        NoiseLuma = NoiseLuma, NoiseColor = NoiseColor, SkinSmoothing = SkinSmoothing,
+        BackgroundBlur = BackgroundBlur, BackgroundLight = BackgroundLight, BackgroundSaturation = BackgroundSaturation
+    };
+    public PhotoAdjust WithoutCleaning() => this with
+    {
+        NoiseLuma = 0, NoiseColor = 0, SkinSmoothing = 0, BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0
+    };
 
     // The geometry half and the tone half, so a preview can cache the slow geometry and redo only the tone.
     public PhotoAdjust WithoutTone() => this with
     {
         Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0, Saturation = 0, Vibrance = 0,
-        Temperature = 0, Tint = 0, Sharpness = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0
+        Temperature = 0, Tint = 0, Sharpness = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, Mix = null
     };
     public PhotoAdjust ToneOnly() => new()
     {
         Exposure = Exposure, Contrast = Contrast, Highlights = Highlights, Shadows = Shadows, Whites = Whites, Blacks = Blacks,
-        Saturation = Saturation, Vibrance = Vibrance, Temperature = Temperature, Tint = Tint, Sharpness = Sharpness, Vignette = Vignette, Grain = Grain, Glow = Glow, Halation = Halation
+        Saturation = Saturation, Vibrance = Vibrance, Temperature = Temperature, Tint = Tint, Sharpness = Sharpness, Vignette = Vignette, Grain = Grain, Glow = Glow, Halation = Halation, Mix = Mix
     };
 
     // Size of the cropped result for a photo of the given size (before any resizing).
@@ -155,15 +174,23 @@ public sealed record PhotoAdjust
         return (Math.Min(outW, w), Math.Min(outH, h));
     }
 
-    // Returns a new image; the source is untouched. A preview passes the skin mask it has already found.
-    public Image<Rgb24> Render(Image<Rgb24> photo, SkinMask? skin = null)
+    // Returns a new image; the source is untouched. A preview passes the skin mask it has already found, and
+    // `alsoClean` adds the Look's cleaning, which also comes before geometry and tone.
+    public Image<Rgb24> Render(Image<Rgb24> photo, SkinMask? skin = null, Action<Image<Rgb24>>? alsoClean = null)
     {
         ArgumentNullException.ThrowIfNull(photo);
+        return RenderOwned(photo.Clone(), skin, alsoClean);
+    }
+
+    // Takes over `owned`: works in it where it can and disposes it where it cannot.
+    internal Image<Rgb24> RenderOwned(Image<Rgb24> owned, SkinMask? skin = null, Action<Image<Rgb24>>? alsoClean = null)
+    {
         var a = Normalized();
-        var img = photo.Clone();
+        var img = owned;
         try
         {
             a.Clean(ref img, null, skin);
+            alsoClean?.Invoke(img);
             if (a.HasGeometry)
             {
                 if (a.Quarter != 0)
@@ -206,7 +233,8 @@ public sealed record PhotoAdjust
 
     // A piece shown at 100%, processed like the export. Whole-frame effects and geometry are left out; `profile`,
     // `photoLongSide` and `skin` describe the whole photo.
-    public Image<Rgb24> RenderDetail(Image<Rgb24> piece, int photoLongSide, NoiseReduction.NoiseProfile profile, SkinMask? skin = null)
+    public Image<Rgb24> RenderDetail(Image<Rgb24> piece, int photoLongSide, NoiseReduction.NoiseProfile profile, SkinMask? skin = null,
+        Action<Image<Rgb24>>? alsoClean = null)
     {
         ArgumentNullException.ThrowIfNull(piece);
         var a = Normalized();
@@ -214,10 +242,34 @@ public sealed record PhotoAdjust
         try
         {
             a.Clean(ref img, profile, skin);
+            alsoClean?.Invoke(img);
             ApplyTone(img, a with { Glow = 0, Halation = 0, Vignette = 0, Grain = 0 }, photoLongSide);
             return img;
         }
         catch { img.Dispose(); throw; }
+    }
+
+    // The tone pass alone, in place: a saved Look runs it on a picture that already has its geometry. Whole-frame
+    // effects make no sense on a piece of a photo.
+    internal void ToneInPlace(Image<Rgb24> img, bool wholeFrameEffects, int photoLongSide)
+    {
+        var a = Normalized();
+        if (!wholeFrameEffects) a = a with { Glow = 0, Halation = 0, Vignette = 0, Grain = 0 };
+        ApplyTone(img, a, photoLongSide);
+    }
+
+    // Noise reduction, skin smoothing and the background, in place.
+    internal void CleanInPlace(Image<Rgb24> img, NoiseReduction.NoiseProfile? profile, SkinMask? skin)
+    {
+        var a = Normalized();
+        if (a.HasNoiseReduction)
+        {
+            using var cleaned = NoiseReduction.Apply(img, a.NoiseLuma, a.NoiseColor, profile: profile);
+            for (int y = 0; y < img.Height; y++)
+                cleaned.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span.CopyTo(img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span);
+        }
+        if (a.HasSkinSmoothing) SkinRetouch.Apply(img, a.SkinSmoothing / 100f, skin);
+        if (a.HasBackground) Rendering.BackgroundBlur.Apply(img, a.BackgroundBlur, a.BackgroundLight, a.BackgroundSaturation, skin);
     }
 
     private void Clean(ref Image<Rgb24> img, NoiseReduction.NoiseProfile? profile, SkinMask? skin)
@@ -229,6 +281,7 @@ public sealed record PhotoAdjust
             img = cleaned;
         }
         if (HasSkinSmoothing) SkinRetouch.Apply(img, SkinSmoothing / 100f, skin);
+        if (HasBackground) Rendering.BackgroundBlur.Apply(img, BackgroundBlur, BackgroundLight, BackgroundSaturation, skin);
     }
 
     // Order: exposure and white balance (linear), light, colour, sharpen, glow and halation, vignette and grain.
@@ -244,26 +297,10 @@ public sealed record PhotoAdjust
             bool linear = gain != System.Numerics.Vector3.One;
             float con = a.Contrast / 100f, hi = a.Highlights / 100f, sh = a.Shadows / 100f, wh = a.Whites / 100f, bl = a.Blacks / 100f;
             float sat = a.Saturation / 100f, vib = a.Vibrance / 100f;
-            var dec = ToneMath.Decode;
-            Parallel.For(0, img.Height, y =>
-            {
-                var row = img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
-                for (int x = 0; x < row.Length; x++)
-                {
-                    ref var px = ref row[x];
-                    System.Numerics.Vector3 c;
-                    if (linear)
-                    {
-                        var l = new System.Numerics.Vector3(dec[px.R], dec[px.G], dec[px.B]) * gain;
-                        c = new System.Numerics.Vector3(ToneMath.Encode(l.X), ToneMath.Encode(l.Y), ToneMath.Encode(l.Z));
-                    }
-                    else c = new System.Numerics.Vector3(px.R, px.G, px.B) / 255f;
-                    if (light) c = ToneMath.Tone(c, con, hi, sh, wh, bl);
-                    if (colour) c = ToneMath.VibranceSaturation(c, sat, vib);
-                    px = new Rgb24(ToneMath.ToByte(c.X), ToneMath.ToByte(c.Y), ToneMath.ToByte(c.Z));
-                }
-            });
+            var settings = new ToneMath.ToneSettings(gain, linear, light, colour, con, hi, sh, wh, bl, sat, vib);
+            Parallel.For(0, img.Height, y => ToneMath.ToneRow(img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span, settings));
         }
+        if (a.Mix is { IsNeutral: false } mix) ColorGrading.LutApplier.Apply(img, mix.Lut);
         if (a.Sharpness > 0f) Sharpen(img, a.Sharpness / 100f, photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height));
         LightEffects.Apply(img, a.Glow / 100f, a.Halation / 100f);
         if (a.Vignette != 0f || a.Grain > 0f)
