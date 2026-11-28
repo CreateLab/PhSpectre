@@ -4,20 +4,15 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace PhSpectre.Rendering;
 
-// Smooths fine texture and colour blotches inside the skin mask with a fast guided filter (He et al.): coefficients
-// come from a reduced copy, edges survive. Sizes follow the amount of skin, so preview and export match.
 public static class SkinRetouch
 {
-    /// <summary>Set by the app at start; skin smoothing does nothing without it.</summary>
     public static ISkinSegmenter? Segmenter { get; set; }
     public static bool IsAvailable => Segmenter != null;
 
-    /// <summary>Margin a piece of a photo needs to match the same area of the whole photo.</summary>
     public const int Context = 192;
 
     private const float LumaEps = 0.0022f, ChromaEps = 0.004f, MaskEps = 0.001f, ChromaShare = 0.7f;
 
-    // `strength` is 0..1; changes the image in place.
     public static void Apply(Image<Rgb24> image, float strength, SkinMask? mask = null)
     {
         ArgumentNullException.ThrowIfNull(image);
@@ -30,7 +25,7 @@ public static class SkinRetouch
         double photoW = w / mask.Across, photoH = h / mask.Down;
         int radius = (int)Math.Round(Math.Sqrt(mask.Coverage * photoW * photoH) * 0.025);
         radius = Math.Clamp(radius, 2, Math.Max(2, (int)(Math.Max(photoW, photoH) / 150)));
-        // A power of two, so that pieces cut on the noise reduction's 16-pixel grid reduce the same way.
+        // A power of two, so pieces cut on noise reduction's 16-pixel grid reduce the same way.
         int step = 1;
         while (step < 8 && step * 4 <= radius) step *= 2;
         int small = Math.Max(1, (int)Math.Round((double)radius / step));
@@ -63,7 +58,6 @@ public static class SkinRetouch
             }
         });
 
-        // Snaps the mask to the picture's edges.
         var (maskA, maskB) = Coefficients(y, skin, lw, lh, small * 2, MaskEps);
         var soft = new float[lw * lh];
         float highest = 0f;
@@ -78,7 +72,6 @@ public static class SkinRetouch
         var (ra, rb) = Coefficients(y, cr, lw, lh, small * 2, ChromaEps);
         var (ba, bb) = Coefficients(y, cb, lw, lh, small * 2, ChromaEps);
 
-        // Stretch the coefficient planes: vertically once per row, then horizontally per pixel.
         float[][] planes = [soft, ya, yb, ra, rb, ba, bb];
         var left = new int[w];
         var right = new int[w];
@@ -151,7 +144,6 @@ public static class SkinRetouch
         cb = (b - y) * 0.564f + 0.5f;
     }
 
-    // Guided filter: source = a * guide + b per window; returns the averaged a and b.
     private static (float[] A, float[] B) Coefficients(float[] guide, float[] source, int w, int h, int radius, float eps)
     {
         var product = new float[guide.Length];
@@ -176,7 +168,6 @@ public static class SkinRetouch
         return (Box(a, w, h, radius), Box(b, w, h, radius));
     }
 
-    // Box mean with running sums, edge values repeated.
     internal static float[] Box(float[] source, int w, int h, int radius)
     {
         var across = new float[source.Length];
@@ -195,7 +186,6 @@ public static class SkinRetouch
             }
         });
 
-        // Vertical pass in strips, to keep memory access along rows.
         const int strip = 64;
         Parallel.For(0, (w + strip - 1) / strip, s =>
         {

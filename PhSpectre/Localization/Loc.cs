@@ -5,19 +5,13 @@ namespace PhSpectre.Localization;
 
 public enum AppLanguage { System, English, Russian, Spanish }
 
-/// <summary>
-/// Interface translations. The English text is the key; ru.json and es.json hold the rest.
-/// A "context::" prefix tells apart two uses of one English word and is never shown.
-/// Plural entries are keyed by the English plural and hold the forms separated by '|'.
-/// English until <see cref="Use"/> is called, so the CLI, the API and tests are unaffected.
-/// </summary>
+// The English text is the key. A "context::" prefix is never shown; plural forms are separated by '|'.
 public static class Loc
 {
     private static IReadOnlyDictionary<string, string> _table = new Dictionary<string, string>();
 
     public static string Code { get; private set; } = "en";
 
-    /// <summary>For dates and other text that must match the interface language.</summary>
     public static CultureInfo Culture { get; private set; } = CultureInfo.GetCultureInfo("en-US");
 
     public static void Use(AppLanguage language) => Use(language switch
@@ -47,7 +41,6 @@ public static class Loc
 
     public static string F(string key, params object?[] args) => string.Format(T(key), args);
 
-    /// <summary>Text that depends on a count. {0} is the count, {1} and on are <paramref name="args"/>.</summary>
     public static string N(int count, string one, string other, params object?[] args)
     {
         string format = count == 1 ? one : other;
@@ -59,7 +52,6 @@ public static class Loc
         return string.Format(format, [count, .. args]);
     }
 
-    // Russian has three forms (1, 2-4, 5+); English and Spanish two.
     private static int PluralForm(string code, int count)
     {
         if (code != "ru") return count == 1 ? 0 : 1;

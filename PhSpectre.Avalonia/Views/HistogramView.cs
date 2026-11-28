@@ -7,7 +7,6 @@ using PhSpectre.Rendering;
 
 namespace PhSpectre.Avalonia.Views;
 
-// Red, green and blue areas with a luma outline; a triangle in a top corner lights up when that end clips.
 public sealed class HistogramView : Control
 {
     private const double ClipWarning = 0.005;
@@ -36,7 +35,6 @@ public sealed class HistogramView : Control
         if (Data is not { Total: > 0 } h) return;
         double w = Bounds.Width, height = Bounds.Height;
 
-        // The end bins are left out of the scale: one clipped area would flatten the rest.
         int peak = 1;
         for (int i = 1; i < 255; i++)
             peak = Math.Max(peak, Math.Max(h.Luma[i], Math.Max(h.Red[i], Math.Max(h.Green[i], h.Blue[i]))));

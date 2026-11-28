@@ -8,7 +8,6 @@
              x:DataType="vm:SettingsViewModel"
              IsHitTestVisible="True">
 
-    <!-- Modal layer (DataContext = Settings): camera setup and write dialogs; a bottom sheet on phones. -->
     <Panel>
         <Panel.Styles>
             <Style Selector="Border.dialog">
@@ -31,7 +30,6 @@
             </Style>
         </Panel.Styles>
 
-        <!-- Camera setup -->
         <Panel IsVisible="{Binding Camera.SetupOpen}" Background="{DynamicResource ScrimBrush}">
             <Border Classes="dialog" VerticalAlignment="{Binding Camera.SheetAlignment}" MaxHeight="680">
                 <Grid RowDefinitions="Auto,*,Auto">
@@ -77,11 +75,9 @@
             </Border>
         </Panel>
 
-        <!-- Send to camera -->
         <Panel IsVisible="{Binding Camera.IsOpen}" Background="{DynamicResource ScrimBrush}">
             <Border Classes="dialog" VerticalAlignment="{Binding Camera.SheetAlignment}" MaxHeight="720">
                 <Grid RowDefinitions="Auto,*,Auto">
-                    <!-- Header -->
                     <Grid ColumnDefinitions="*,Auto" Margin="20,16,12,8">
                         <TextBlock Text="{Binding Camera.HeaderTitle}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"
                                    VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
@@ -94,8 +90,6 @@
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                         <Panel Margin="20,4,20,12">
 
-
-                            <!-- Warning -->
                             <StackPanel IsVisible="{Binding Camera.IsWarning}" Spacing="12">
                                 <TextBlock Classes="section-title" IsVisible="{Binding Camera.HasChanges}">
                                     <Run Text="{l:T 'WHAT WILL CHANGE IN'}"/>
@@ -141,7 +135,6 @@
                                 <CheckBox IsChecked="{Binding Camera.Acknowledged}" Content="{l:T 'I understand and want to continue'}"/>
                             </StackPanel>
 
-                            <!-- Writing -->
                             <StackPanel IsVisible="{Binding Camera.IsWriting}" Spacing="10">
                                 <Grid ColumnDefinitions="*,Auto">
                                     <TextBlock Text="{Binding Camera.ProgressTitle}" Classes="hint" TextTrimming="CharacterEllipsis"/>
@@ -166,7 +159,6 @@
                                            Text="{l:T 'Do not unplug the cable or turn the camera off.'}"/>
                             </StackPanel>
 
-                            <!-- Done -->
                             <StackPanel IsVisible="{Binding Camera.IsDone}" Spacing="10">
                                 <materialIcons:MaterialIcon Kind="CheckCircle" Width="56" Height="56" Foreground="{DynamicResource SuccessBrush}"
                                                             HorizontalAlignment="Center"/>
@@ -190,7 +182,6 @@
                                 <TextBlock Classes="hint" TextWrapping="Wrap" Text="{l:T 'On the camera: hold the Q button, then select the slot.'}"/>
                             </StackPanel>
 
-                            <!-- Error -->
                             <StackPanel IsVisible="{Binding Camera.IsError}" Spacing="10">
                                 <TextBlock Text="{Binding Camera.ErrorText}" Classes="row" TextWrapping="Wrap"/>
                                 <TextBlock Classes="hint" TextWrapping="Wrap"
@@ -200,7 +191,6 @@
                         </Panel>
                     </ScrollViewer>
 
-                    <!-- Footer actions -->
                     <Border Grid.Row="2" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="20,12,20,16">
                         <Panel>
                             <Grid ColumnDefinitions="*,8,*" IsVisible="{Binding Camera.IsWarning}">

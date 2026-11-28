@@ -2,7 +2,6 @@ namespace PhSpectre.Services;
 
 public static class SafeFiles
 {
-    // A path for `name` in `folder` that neither exists nor was handed out before: "name (2).jpg" and so on.
     public static string Unused(string folder, string name, ISet<string>? taken = null, bool avoidExisting = true)
     {
         var stem = Path.GetFileNameWithoutExtension(name);
@@ -14,7 +13,6 @@ public static class SafeFiles
         return path;
     }
 
-    // Keeps a copy of a file that could not be read, so the next save does not destroy what is in it.
     public static void KeepUnreadable(string path)
     {
         try
@@ -23,7 +21,6 @@ public static class SafeFiles
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            // Nothing more can be done; the app must still start.
         }
     }
 }

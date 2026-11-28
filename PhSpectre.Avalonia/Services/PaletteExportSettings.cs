@@ -1,4 +1,3 @@
-using PhSpectre;
 using PhSpectre.Models;
 using PhSpectre.Qr;
 using PhSpectre.Rendering;
@@ -7,7 +6,6 @@ using SixLabors.ImageSharp;
 
 namespace PhSpectre.Avalonia.Services;
 
-// Everything a rendered card depends on: the cached render is reused only while all of it is unchanged.
 public sealed record CardRenderKey(string Source, PaletteExportSettings Settings,
     PaletteImageRenderer.PhotoMetadata Metadata, FilmRecipe? Recipe, string Look)
 {
@@ -15,7 +13,6 @@ public sealed record CardRenderKey(string Source, PaletteExportSettings Settings
         PaletteExportSettings.SnapshotFrom(s), s.BuildMetadataOverride(), s.DetectedRecipe, s.CardLookKey);
 }
 
-// Settings frozen at the start of an export, so a batch cannot change midway.
 public sealed record PaletteExportSettings(
     int? Colors,
     SamplingMode SamplingMode,
@@ -53,12 +50,10 @@ public sealed record PaletteExportSettings(
 {
     public string FileExtension => Format == OutputFormat.Jpeg ? ".jpg" : ".png";
 
-    // Resolved per photo, because a preset needs its metadata and recipe. Null when there is nothing to encode.
     public QrRenderOptions? BuildQrRenderOptions(PaletteImageRenderer.PhotoMetadata? metadata, FilmRecipe? recipe)
     {
         if (!ShowQrCode) return null;
 
-        // The caption is independent of the content source.
         string? captionCamera = QrCaption != QrCaption.None ? metadata?.Camera : null;
         string? captionLens = QrCaption == QrCaption.CameraAndLens ? metadata?.Lens : null;
 
@@ -79,25 +74,21 @@ public sealed record PaletteExportSettings(
 
     public bool ComputeColors => Mode is ExportMode.Card or ExportMode.Collage;
 
-    // A collage has no blurred-photo background: there is no single photo to blur.
     public bool UseBlurredBackground =>
         BackgroundMode == BackgroundMode.BlurredPhoto && Mode is not (ExportMode.Collage or ExportMode.CollageInfoOnly);
 
     public static PaletteExportSettings SnapshotFrom(SettingsViewModel s)
     {
         var customBackground = s.BackgroundMode == BackgroundMode.Custom ? ParseHexOrNull(s.CustomBackgroundHex) ?? ParseHexOrNull(s.LastValidCustomHex) : null;
-        // With the camera plate off, MetaVerbosity must be Off too.
         var effectiveVerbosity = s.EffectiveShowCameraInfo ? s.MetaVerbosity : MetaVerbosity.Off;
         return new(
             s.Colors, s.SamplingMode, s.ShowHex, s.HexBelow, effectiveVerbosity, s.MetaStyle,
             s.Theme, s.ComputeColors, s.HalfSize, s.OutputFormat, s.ExportPreset,
             s.LabelScale, s.SwatchScale, s.ShowPercent, s.SwatchShape, s.SortOrder,
             customBackground, s.CompositionGuide,
-            // The collage gutter matches the card background, or the seams show.
             GutterColor: PaletteImageRenderer.GetBackgroundColor(s.Theme, customBackground),
             GutterThickness: s.GutterThickness,
             BackgroundMode: s.BackgroundMode,
-            // Mobile only: the working size sets collage speed and output size.
             CollageSourceMaxDimension: s.IsMobile ? s.WorkingMaxDimension : 2400,
             Mode: s.ExportMode,
             ShowQrCode: s.ShowQrCode,

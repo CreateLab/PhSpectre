@@ -6,12 +6,10 @@ using SixLabors.ImageSharp.Metadata.Profiles.Exif;
 
 namespace PhSpectre.Services;
 
-// Everything the user has set for one photo: the look layers, the border and the adjustments.
 public sealed record PhotoEdit(string? PresetId, double PresetStrength, bool PresetOn,
     string? LutId, double LutStrength, bool LutOn, PhotoFrame? Frame, bool FrameOn, PhotoAdjust Adjust,
     string? SavedId = null, double SavedStrength = 100, bool SavedOn = true)
 {
-    // Copied settings go to other photos without the crop, which belongs to the picture it was made on.
     public PhotoEdit WithGeometryOf(PhotoAdjust? other)
     {
         var own = other ?? new PhotoAdjust();
@@ -26,7 +24,6 @@ public sealed record PhotoEdit(string? PresetId, double PresetStrength, bool Pre
     }
 }
 
-// The edits of photos, kept between sessions in one JSON file.
 public sealed class PhotoEditStore
 {
     public const int MaxPhotos = 2000;
@@ -52,8 +49,6 @@ public sealed class PhotoEditStore
         foreach (var key in _items.Where(i => i.Value?.Edit?.Adjust == null).Select(i => i.Key).ToList()) _items.Remove(key);
     }
 
-    // The same photo under another path (a new temporary copy on a phone) gets the same key: name, size and the time
-    // it was taken.
     public static string KeyFor(string path, string fileName)
     {
         long size = 0;
@@ -68,7 +63,6 @@ public sealed class PhotoEditStore
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ImageFormatException)
         {
-            // The name alone still tells photos apart within a folder.
         }
         return string.Join("|", fileName, size.ToString(CultureInfo.InvariantCulture), taken);
     }
@@ -86,7 +80,6 @@ public sealed class PhotoEditStore
         {
             var now = DateTime.UtcNow;
             foreach (var (key, edit) in edits) _items[key] = new Item(edit, now);
-            // The photos edited longest ago go first.
             if (_items.Count > MaxPhotos)
                 foreach (var key in _items.OrderBy(i => i.Value.SavedUtc).Take(_items.Count - MaxPhotos).Select(i => i.Key).ToList())
                     _items.Remove(key);
@@ -105,7 +98,6 @@ public sealed class PhotoEditStore
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            // Editing goes on; the next change tries again.
         }
     }
 }

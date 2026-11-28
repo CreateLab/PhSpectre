@@ -1,12 +1,9 @@
-# Claude Code local config
 .claude/
 
-# Build output
 bin/
 obj/
 out/
 
-# .NET
 *.user
 *.suo
 *.userosscache
@@ -15,30 +12,25 @@ project.lock.json
 project.fragment.lock.json
 artifacts/
 
-# JetBrains Rider
 .idea/
 *.iml
 *.ipr
 *.iws
 
-# NuGet
 .nuget/
 packages/
 *.nupkg
 *.snupkg
 
-# OS
 .DS_Store
 Thumbs.db
 desktop.ini
 
-# Test results
 TestResults/
 coverage/
 *.trx
 *.coveragexml
 
-# Sample images (not part of source)
 *.jpg
 *.jpeg
 *.png

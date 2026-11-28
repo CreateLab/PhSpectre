@@ -49,7 +49,7 @@ public class PhotoAdjustTests
         using var o = a.Render(src);
         Assert.InRange((double)o.Width / o.Height, ratio - 0.02, ratio + 0.02);
         Assert.True(o.Width <= pw && o.Height <= ph);
-        Assert.True(o.Width == pw || o.Height == ph); // the largest crop of that ratio
+        Assert.True(o.Width == pw || o.Height == ph);
     }
 
     [Fact]
@@ -59,11 +59,11 @@ public class PhotoAdjustTests
         using var src = Photo(300, 200, new Rgb24(200, 100, 50));
         using var o = a.Render(src);
         Assert.True(o.Width < 300 && o.Height < 200);
-        Assert.InRange((double)o.Width / o.Height, 1.49, 1.51); // keeps the photo's shape
+        Assert.InRange((double)o.Width / o.Height, 1.49, 1.51);
         foreach (var (x, y) in new[] { (0, 0), (o.Width - 1, 0), (0, o.Height - 1), (o.Width - 1, o.Height - 1) })
         {
             var p = o[x, y];
-            Assert.True(p.R > 150 && p.G > 70, $"corner {x},{y} is {p}"); // no black fill from the rotation
+            Assert.True(p.R > 150 && p.G > 70, $"corner {x},{y} is {p}");
         }
     }
 
@@ -75,9 +75,9 @@ public class PhotoAdjustTests
         using var centre = new PhotoAdjust { Zoom = 2 }.Render(src);
         using var right = new PhotoAdjust { Zoom = 2, PanX = 0.4f }.Render(src);
         Assert.True(right[0, 0].R > centre[0, 0].R);
-        using var far = new PhotoAdjust { Zoom = 2, PanX = 4f }.Render(src); // far past the edge
+        using var far = new PhotoAdjust { Zoom = 2, PanX = 4f }.Render(src);
         Assert.Equal((200, 100), (far.Width, far.Height));
-        Assert.InRange(far[0, 0].R, 98, 100); // crop sits against the right edge (1px safety margin)
+        Assert.InRange(far[0, 0].R, 98, 100);
     }
 
     [Theory]
@@ -105,7 +105,6 @@ public class PhotoAdjustTests
         for (int y = 0; y < 400; y++) for (int x = 0; x < 600; x++) src[x, y] = new Rgb24((byte)(x / 3), (byte)(y / 2), (byte)((x + y) / 5));
         var a = new PhotoAdjust { Straighten = angle, Zoom = zoom, PanX = px, PanY = py };
         using var fast = a.Render(src);
-        // Reference: rotate the whole picture, then cut the same rectangle.
         var (cw, ch) = a.OutputSize(600, 400);
         var (pxc, pyc) = a.ClampedPan(600, 400);
         using var full = src.Clone(x => x.Rotate(angle));
@@ -242,7 +241,6 @@ public class PhotoAdjustTests
         Assert.True(o[10, 10].R > o[10, 10].B);
     }
 
-    // A bright neon square in the middle of a dark frame.
     private static Image<Rgb24> Lamp(int size, Rgb24 colour)
     {
         var img = Photo(size, size, new Rgb24(10, 10, 10));

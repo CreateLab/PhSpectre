@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 
 namespace PhSpectre.Models;
 
-// System.Text.Json would write the tuple as {} or Item1/Item2; this writes Red and Blue.
 public sealed class WhiteBalanceShiftJsonConverter : JsonConverter<(int Red, int Blue)?>
 {
     public override (int Red, int Blue)? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)

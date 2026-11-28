@@ -7,11 +7,8 @@ namespace PhSpectre.Rendering;
 
 public static partial class NoiseReduction
 {
-    // Tests run the transpose that machines without SSE use.
     internal static bool PortableTranspose;
 
-    // 8x8 DCT on four columns at once; block[2r] and block[2r+1] are the halves of row r. Pass, transpose, pass
-    // leaves transposed coefficients, which thresholding ignores.
     private static class SimdDct
     {
         private static readonly Vector128<float> A = Vector128.Create(0.5f * MathF.Cos(MathF.PI / 4));
@@ -79,8 +76,7 @@ public static partial class NoiseReduction
             }
         }
 
-        // Android's runtime has no ARM shuffles and Vector128.Shuffle is slower than scalar there, so without SSE
-        // floats are swapped one by one: still about 3x faster than scalar.
+        // Vector128.Shuffle is slower than scalar on Android, so without SSE floats are swapped one by one.
         private static void Transpose(ref Vector128<float> v)
         {
             if (!Sse.IsSupported || PortableTranspose) { TransposeSwapping(ref Unsafe.As<Vector128<float>, float>(ref v)); return; }
@@ -119,11 +115,9 @@ public static partial class NoiseReduction
 
     private sealed partial class Workspace
     {
-        // The same work as DenoiseLumaScalar, on four pixels at a time.
         private void DenoiseLumaSimd(NoiseProfile profile, float k)
         {
             int w = _w, h = _h, n = w * h;
-            // Every offset below stays inside the picture: blocks never start past (w - 8, h - 8).
             ref float src = ref MemoryMarshal.GetArrayDataReference(Y);
             ref float sum = ref MemoryMarshal.GetArrayDataReference(_sum);
             ref float total = ref MemoryMarshal.GetArrayDataReference(_weight);
@@ -151,7 +145,6 @@ public static partial class NoiseReduction
                         c &= keep;
                         count += one & keep;
                     }
-                    // The mean is always kept and counted once.
                     float kept = Vector128.Sum(count) + (MathF.Abs(dc) >= t.ToScalar() ? 0f : 1f);
                     v = v.WithElement(0, dc);
                     SimdDct.Inverse(ref v);

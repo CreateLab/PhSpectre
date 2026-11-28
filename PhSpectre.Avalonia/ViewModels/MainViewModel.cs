@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -13,7 +12,6 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
-using PhSpectre;
 using PhSpectre.Avalonia.Models;
 using PhSpectre.Avalonia.Services;
 using PhSpectre.Models;
@@ -21,11 +19,9 @@ using PhSpectre.Recipes;
 using PhSpectre.Rendering;
 using PhSpectre.Services;
 using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
 
 namespace PhSpectre.Avalonia.ViewModels;
 
-/// <summary>The mobile flow: pick photos, edit, save. Settings live in an in-view panel.</summary>
 public partial class MainViewModel : ViewModelBase
 {
     public SettingsViewModel Settings { get; } = new();
@@ -41,16 +37,13 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private bool    _isSaved;
     [ObservableProperty] private bool    _isRegenerateAvailable;
 
-    // Collage tray of temp copies. Order is the packing order; the first item supplies the EXIF.
     [ObservableProperty] private bool _isCollageMode;
     [ObservableProperty] private ObservableCollection<FileEntry> _collageItems = [];
 
-    // Photos picked this session, newest first, capped to bound disk use.
     [ObservableProperty] private ObservableCollection<FileEntry> _recentPhotos = [];
     private const int MaxRecentPhotos = 8;
     public bool HasRecentPhotos => RecentPhotos.Count > 0;
 
-    // Layout-only preview, shown until the full render is ready.
     [ObservableProperty] private Bitmap? _collagePreviewBitmap;
     public Bitmap? DisplayedCollageBitmap => PaletteBitmap ?? CollagePreviewBitmap;
 
@@ -77,14 +70,12 @@ public partial class MainViewModel : ViewModelBase
     private string? _collageExifSourcePath;
     private bool     _suspendTrayNotifications;
 
-    // Overlapping runs would see a stale IsCollageMode and drop the second tap.
     private bool _isSyncingCollageMode;
     private bool _collageSyncPending;
 
     public MainViewModel()
     {
         PhotoTempFiles.CleanEarlierRuns();
-        // No photo and no tray: every export mode chip is shown.
         Settings.SelectedPhotoCount = 0;
         Settings.Process.PhoneStage = true;
 
@@ -100,13 +91,11 @@ public partial class MainViewModel : ViewModelBase
             OnPropertyChanged(nameof(ShowFilmstrip));
         };
 
-        // A settings change only offers Regenerate.
         Settings.PropertyChanged += OnSettingsPropertyChanged;
         Settings.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(SettingsViewModel.ShowCardBody) or nameof(SettingsViewModel.IsEditMode)) OnPropertyChanged(nameof(ShowTabletExport));
         };
-        // Load the saved working quality before the handler is attached.
         Settings.WorkingQuality = SettingsStorage.Load().WorkingQuality;
         Settings.PropertyChanged += (_, e) =>
         {
@@ -123,28 +112,23 @@ public partial class MainViewModel : ViewModelBase
         Settings.OpenPhotosCommand = PickPhotoCommand;
         Settings.CardSaveCommand = SavePngCommand;
 
-        // Tray edits refresh the layout preview; the palette waits for Generate. _suspendTrayNotifications batches
-        // a multi-photo pick.
         _collageItems.CollectionChanged += (_, _) =>
         {
             if (!_suspendTrayNotifications) OnCollageTrayChanged();
         };
     }
 
-    // IsWide (>= 840 dp) is the tablet layout with a side inspector; narrower screens use a bottom sheet.
     [ObservableProperty] private bool _isWide;
     public bool ShowTabletExport => IsWide && (Settings.ShowCardBody || Settings.IsEditMode);
     [ObservableProperty] private bool _isSheetOpen;
 
     public bool IsPhone   => !IsWide;
     public bool ShowSheet => IsSheetOpen && !IsWide;
-    /// <summary>Phone: the photo strip steps aside while the sheet is open, so the sheet gets the room.</summary>
     private void SyncSheetState()
     {
         OnPropertyChanged(nameof(ShowSheet)); OnPropertyChanged(nameof(ShowFilmstrip)); OnPropertyChanged(nameof(ShowPhoneActions));
         Settings.Process.CompareHidden = ShowSheet;
     }
-    // A strip with one photo only takes room on a phone.
     public bool ShowFilmstrip => !IsCollageMode && !ShowSheet && (IsWide || RecentPhotos.Count != 1);
     public bool ShowPhoneActions => IsPhone && !IsSheetOpen;
     public global::Avalonia.Thickness CardStageMargin => IsPhone ? new(6, 6, 6, 52) : new(16, 16, 16, 64);
@@ -177,7 +161,6 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void CloseSheet() => IsSheetOpen = false;
 
-    /// <summary>The system Back button: closes the top layer. False on the main screen, where it leaves the app.</summary>
     public bool GoBack()
     {
         if (Settings.CloseCameraOverlay()) return true;
@@ -214,9 +197,6 @@ public partial class MainViewModel : ViewModelBase
         ? SuggestedFileName.BuildCollage(Settings.FileExtension)
         : SuggestedFileName.Build(_lastFileName, Settings.ExportMode, Settings.FileExtension);
 
-    // Toast after a successful save.
-    public string SavedToastText => Loc.F("Saved · {0}", OutputSizeText);
-
     private void RaiseShellTextsChanged()
     {
         OnPropertyChanged(nameof(PhotosHeaderText));
@@ -233,7 +213,6 @@ public partial class MainViewModel : ViewModelBase
         RegenerateCommand.NotifyCanExecuteChanged();
         if (!IsCollageMode) return;
 
-        // At least 2 in collage mode, so the chips do not flip while the tray holds 0 or 1 photos.
         Settings.SelectedPhotoCount = Math.Max(CollageItems.Count, 2);
 
         var newExifSource = CollageItems.Count > 0 ? CollageItems[0].FullPath : null;
@@ -245,7 +224,6 @@ public partial class MainViewModel : ViewModelBase
                 newExifSource != null ? RecipeReader.Read(newExifSource) : null);
         }
 
-        // A full render is stale once the tray changes.
         PaletteBitmap  = null;
         _cards.Forget();
         OutputSizeText = null;
@@ -287,14 +265,12 @@ public partial class MainViewModel : ViewModelBase
 
         if (IsCollageMode)
         {
-            // Switching tabs changes nothing in the collage.
             if (e.PropertyName == nameof(SettingsViewModel.ShowCardBody)) return;
             ErrorMessage = null;
             if (!IsGenerating) IsRegenerateAvailable = true;
             return;
         }
 
-        // Debounced live preview; the previous result stays visible.
         if (!Settings.ShowCardBody) return;
         ScheduleLiveRender();
     }
@@ -315,7 +291,6 @@ public partial class MainViewModel : ViewModelBase
         catch (OperationCanceledException) { return; }
 
         if (cts.IsCancellationRequested || IsCollageMode || _currentSourcePath == null) return;
-        // Same parameters as the last render.
         if (IsPreviewCurrent(_currentSourcePath)) return;
         await RenderCurrentAsync(keepPrevious: true);
     }
@@ -350,27 +325,21 @@ public partial class MainViewModel : ViewModelBase
     public bool ShowPlaceholder => !IsGenerating && DisplayedCollageBitmap == null && string.IsNullOrEmpty(ErrorMessage);
     public bool HasResult       => DisplayedCollageBitmap != null;
 
-    // The empty box is for first use; with history a thumbnail grid replaces it, except in collage mode.
     public bool ShowEmptyBrowserGrid       => ShowPlaceholder && HasRecentPhotos && !IsCollageMode;
     public bool ShowEmptyDashedPlaceholder => ShowPlaceholder && (!HasRecentPhotos || IsCollageMode);
 
-    // Hidden while the empty-state grid shows the same photos.
     public bool ShowRecentStrip => HasRecentPhotos && !ShowPlaceholder;
 
-    // Compact bar once there is history.
     public bool ShowFullWidthStartButtons => ShowStartButtons && !HasRecentPhotos;
     public bool ShowCompactActionBar      => ShowStartButtons && HasRecentPhotos;
 
     public bool ShowPickPhotoToolbarButton => HasResult && !IsCollageMode;
 
-    // Only before any flow has started.
     public bool ShowStartButtons => !HasResult && !IsCollageMode;
 
-    // Label and action follow IsCollageMode.
     public string EmptyStateText => IsCollageMode ? Loc.T("Add photos to the collage") : Loc.T("No photo selected");
     public string EmptyStageText => IsCollageMode || IsCollageExportMode ? Loc.T("Add photos to start a collage") : Loc.T("Open a photo to start");
 
-    // True for a collage chip even with an empty tray.
     public bool IsCollageExportMode => Settings.ExportMode is ExportMode.Collage or ExportMode.CollageInfoOnly;
     public string MainPhotoButtonLabel => IsCollageExportMode ? Loc.T("Add Photos") : Loc.T("Pick a Photo");
 
@@ -479,9 +448,6 @@ public partial class MainViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void ToggleSettings() => IsSettingsOpen = !IsSettingsOpen;
-
-    [RelayCommand]
     private async Task PickPhotoAsync()
     {
         if (IsCollageMode || PickImageAsync == null) return;
@@ -503,7 +469,7 @@ public partial class MainViewModel : ViewModelBase
             });
             entry.ThumbnailBitmap = bmp;
         }
-        catch { /* thumbnail is best-effort; the tray still works without it */ }
+        catch { }
         return entry;
     }
 
@@ -517,7 +483,6 @@ public partial class MainViewModel : ViewModelBase
         IsCollageMode = true;
         Settings.ShowCollageOptions = true;
 
-        // Suspended, or every add would decode all earlier photos again.
         _suspendTrayNotifications = true;
         try
         {
@@ -539,14 +504,8 @@ public partial class MainViewModel : ViewModelBase
         OnCollageTrayChanged();
     }
 
-    // Switch the chip back to Card; SyncCollageModeWithExportModeAsync does the rest.
-    [RelayCommand]
-    private void ExitCollage() => Settings.ExportMode = ExportMode.Card;
-
-    // Moves content between single and collage mode when the chip changes.
     private async Task SyncCollageModeWithExportModeAsync()
     {
-        // Reentrancy guard: a running pass re-checks ExportMode.
         if (_isSyncingCollageMode)
         {
             _collageSyncPending = true;
@@ -574,7 +533,6 @@ public partial class MainViewModel : ViewModelBase
 
         if (wantsCollage && !IsCollageMode && _currentSourcePath != null && File.Exists(_currentSourcePath))
         {
-            // The selected photo starts the tray.
             var migrated = await BuildCollageEntryAsync(_currentSourcePath, _lastFileName ?? Path.GetFileName(_currentSourcePath));
 
             OriginalBitmap = null;
@@ -594,7 +552,6 @@ public partial class MainViewModel : ViewModelBase
         }
         else if (!wantsCollage && IsCollageMode)
         {
-            // Keep the first photo, delete the other temp copies.
             var first = CollageItems.Count > 0 ? CollageItems[0] : null;
 
             _suspendTrayNotifications = true;
@@ -603,7 +560,7 @@ public partial class MainViewModel : ViewModelBase
                 for (int i = CollageItems.Count - 1; i >= 0; i--)
                 {
                     if (ReferenceEquals(CollageItems[i], first)) continue;
-                    try { File.Delete(CollageItems[i].FullPath); } catch { /* best effort */ }
+                    try { File.Delete(CollageItems[i].FullPath); } catch { }
                     CollageItems.RemoveAt(i);
                 }
             }
@@ -634,7 +591,7 @@ public partial class MainViewModel : ViewModelBase
     private void RemoveFromCollage(FileEntry entry)
     {
         CollageItems.Remove(entry);
-        try { File.Delete(entry.FullPath); } catch { /* best effort */ }
+        try { File.Delete(entry.FullPath); } catch { }
     }
 
     [RelayCommand]
@@ -651,12 +608,10 @@ public partial class MainViewModel : ViewModelBase
         if (i >= 0 && i < CollageItems.Count - 1) CollageItems.Move(i, i + 1);
     }
 
-    // Layout-only preview, run on every tray edit. The newest of it and the full render wins.
     private async Task RenderCollagePreviewAsync()
     {
         var token = _cards.Begin();
 
-        // A cancelled render leaves IsGenerating set, so clear it here.
         IsGenerating = false;
 
         if (CollageItems.Count == 0) return;
@@ -667,14 +622,13 @@ public partial class MainViewModel : ViewModelBase
             CollagePreviewBitmap = await _cards.PreviewCollageAsync(sources, Settings, token);
         }
         catch (OperationCanceledException) { }
-        catch { /* best-effort live preview — Generate will surface a real error if something's actually wrong */ }
+        catch { }
     }
 
     private async Task GenerateCollagePaletteAsync()
     {
         var token = _cards.Begin();
 
-        // A collage has no original; the previews are kept so the screen does not blank.
         OriginalBitmap = null;
         ErrorMessage   = null;
         _cards.Forget();
@@ -712,15 +666,12 @@ public partial class MainViewModel : ViewModelBase
     {
         AppLogger.LogError(what, ex);
         ErrorMessage = ErrorDescription.Of(ex);
-        ErrorDetails = ex.ToString(); // after the message: a new message clears the details
+        ErrorDetails = ex.ToString();
     }
 
-
-    // _lastTempPng is what is on screen, so the file matches the preview.
     [RelayCommand(CanExecute = nameof(CanSavePng))]
     private async Task SavePng()
     {
-        // Not generated yet: build the file on demand.
         if (IsCollageMode && CollageItems.Count > 0 && (_cards.CurrentPath == null || IsRegenerateAvailable))
         {
             await GenerateCollagePaletteAsync();
@@ -754,7 +705,6 @@ public partial class MainViewModel : ViewModelBase
     private bool CanSavePng() =>
         (IsCollageMode ? CollageItems.Count > 0 : PaletteBitmap != null) && !IsGenerating;
 
-    // The temp copy survives for re-rendering; the previous one stays while RecentPhotos refers to it.
     private async Task IngestNewPhotoAsync(Stream sourceStream, string fileName)
     {
         var newSourcePath = PhotoTempFiles.New(fileName);
@@ -765,14 +715,13 @@ public partial class MainViewModel : ViewModelBase
         await IngestFromStablePathAsync(newSourcePath, fileName, addToRecent: true);
     }
 
-    // The temp copy is still on disk.
     [RelayCommand]
     private async Task SelectRecentPhotoAsync(FileEntry entry)
     {
         if (IsCollageMode) return;
         if (!File.Exists(entry.FullPath))
         {
-            RecentPhotos.Remove(entry); // temp file vanished under us (OS cleanup) — drop the dead entry
+            RecentPhotos.Remove(entry);
             return;
         }
         var idx = RecentPhotos.IndexOf(entry);
@@ -797,7 +746,6 @@ public partial class MainViewModel : ViewModelBase
 
         if (addToRecent)
         {
-            // Coming back from Collage re-adds the photo under a new copy: replace the old entry.
             long len = 0;
             try { len = new FileInfo(path).Length; } catch { }
             foreach (var dup in RecentPhotos
@@ -814,23 +762,19 @@ public partial class MainViewModel : ViewModelBase
                 var evicted = RecentPhotos[^1];
                 RecentPhotos.RemoveAt(RecentPhotos.Count - 1);
                 if (evicted.FullPath != _currentSourcePath)
-                    try { File.Delete(evicted.FullPath); } catch { /* best effort */ }
+                    try { File.Delete(evicted.FullPath); } catch { }
             }
         }
 
-        var metaSw = Stopwatch.StartNew();
         var metaPath = _currentSourcePath;
         var (metaRead, recipeRead) = await Task.Run(() => (PaletteImageRenderer.ReadMetadata(metaPath), RecipeReader.Read(metaPath)));
-        if (_currentSourcePath != metaPath) return; // another photo was picked meanwhile
+        if (_currentSourcePath != metaPath) return;
         Settings.LoadMetadataFields(metaRead, recipeRead);
         Settings.NotifyPhotoChanged();
-        // Stage timings go to app.log.
-        AppLogger.LogInfo($"[perf] EXIF/recipe metadata read: {metaSw.ElapsedMilliseconds} ms ({fileName})");
-        IsRegenerateAvailable = false; // Already current.
+        IsRegenerateAvailable = false;
         Settings.SelectedPhotoCount = 1;
         Settings.ExportMode = ExportModeRules.ClosestValidMode(Settings.ExportMode, 1);
 
-        // Only the card layout shows this card.
         if (Settings.ShowCardBody) await RenderCurrentAsync();
         else PaletteBitmap = null;
     }
@@ -846,7 +790,7 @@ public partial class MainViewModel : ViewModelBase
             });
             entry.ThumbnailBitmap = bmp;
         }
-        catch { /* ignore unreadable files — thumbnail just stays blank */ }
+        catch { }
     }
 
     private async Task RenderCurrentAsync(bool keepPrevious = false)
@@ -874,15 +818,12 @@ public partial class MainViewModel : ViewModelBase
         IsGenerating = true;
         try
         {
-            var clock = Stopwatch.StartNew();
             var working = await Task.Run(() => ImageLoader.LoadWorkingCopy(sourcePath, MaxWorkingDimension), token);
             if (token.IsCancellationRequested) { working.Dispose(); return; }
-            AppLogger.LogInfo($"[perf] decode to {working.Width}x{working.Height}: {clock.ElapsedMilliseconds} ms");
 
             OriginalBitmap = Bitmaps.From(working);
             FileInfoText = $"{_lastFileName}  ·  {working.Width}×{working.Height}";
 
-            // The working copy is already small: the phone never halves it again.
             var card = await _cards.RenderSingleAsync(working, sourcePath, Settings, halfSize: false, token);
             OutputSizeText = card.SizeText;
             PaletteBitmap  = new Bitmap(card.Path);

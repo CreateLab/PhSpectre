@@ -5,38 +5,15 @@ using SixLabors.ImageSharp.Processing;
 
 namespace PhSpectre.Rendering;
 
-/// <summary>
-/// An approximate preview of a film recipe on a sample stored flat (log-like). Hand-tuned, not Fujifilm's
-/// processing.
-/// </summary>
 public static class RecipePreview
 {
-    private const double LogK = 12.0;      // strength of the log curve
+    private const double LogK = 12.0;
     private const double FlatSaturation = 0.6;
 
-    // Flat and neutral
-    public static void Flatten(Image<Rgb24> img)
-    {
-        img.Mutate(c => c.ProcessPixelRowsAsVector4((row, _) =>
-        {
-            for (int x = 0; x < row.Length; x++)
-            {
-                var p = row[x];
-                double r = ToLinear(p.X), g = ToLinear(p.Y), b = ToLinear(p.Z);
-                double l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-                r = l + (r - l) * FlatSaturation; g = l + (g - l) * FlatSaturation; b = l + (b - l) * FlatSaturation;
-                row[x] = new System.Numerics.Vector4((float)Log(r), (float)Log(g), (float)Log(b), p.W);
-            }
-        }));
-    }
-
-    private const double Lift = 0.09, Range = 0.62; // blacks sit at ~9%, white at ~71%: the flat, "gray" look
-    private static double Log(double lin) => Lift + Range * Math.Log(1 + LogK * Math.Max(0, lin)) / Math.Log(1 + LogK);
+    private const double Lift = 0.09, Range = 0.62;
     private static double Unlog(double y) => (Math.Exp(Math.Clamp((y - Lift) / Range, 0, 1) * Math.Log(1 + LogK)) - 1) / LogK;
-    private static double ToLinear(double s) => s <= 0.04045 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
     private static double ToSrgb(double l) { l = Math.Clamp(l, 0, 1); return l <= 0.0031308 ? l * 12.92 : 1.055 * Math.Pow(l, 1 / 2.4) - 0.055; }
 
-    // Recipe look
     private readonly record struct Sim(double Contrast, double Saturation, (double R, double G, double B) Shadow,
         (double R, double G, double B) Highlight, bool Mono = false, (double R, double G, double B)? Tone = null);
 
@@ -57,10 +34,9 @@ public static class RecipePreview
         if (f.Contains("reala")) return new(1.0, 0.92, None, None);
         if (f.Contains("pro neg. hi") || f.Contains("neg. hi") || f.Contains("pro neg hi")) return new(1.08, 0.95, None, None);
         if (f.Contains("pro neg")) return new(0.9, 0.88, None, None);
-        return new(1.0, 1.0, None, None); // Provia / Standard / unknown
+        return new(1.0, 1.0, None, None);
     }
 
-    /// <summary>Develops a flat source and applies the recipe. Returns a new image; the source is untouched.</summary>
     public static Image<Rgb24> Render(Image<Rgb24> flat, FilmRecipe recipe)
     {
         var sim = SimFor(recipe.FilmSimulation);
@@ -78,22 +54,18 @@ public static class RecipePreview
         var res = flat.Clone();
         res.Mutate(c => c.ProcessPixelRowsAsVector4((row, point) =>
         {
-
             for (int x = 0; x < row.Length; x++)
             {
                 var p = row[x];
-                // Back to a neutral frame: undo the log curve and the flat saturation.
                 double r = Unlog(p.X), g = Unlog(p.Y), b = Unlog(p.Z);
                 double l0 = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-                r = l0 + (r - l0) / FlatSaturation * 1.0; g = l0 + (g - l0) / FlatSaturation; b = l0 + (b - l0) / FlatSaturation;
+                r = l0 + (r - l0) / FlatSaturation; g = l0 + (g - l0) / FlatSaturation; b = l0 + (b - l0) / FlatSaturation;
                 r *= wbR; b *= wbB;
 
                 double lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-                // Saturation (or monochrome).
                 if (sim.Mono) { r = g = b = lum; if (sim.Tone is { } t) { r *= t.R; g *= t.G; b *= t.B; } }
                 else { r = lum + (r - lum) * sat; g = lum + (g - lum) * sat; b = lum + (b - lum) * sat; }
 
-                // Tone in display space: contrast around mid grey, highlight/shadow sliders, DR compression.
                 double cr = ToSrgb(r), cg = ToSrgb(g), cb = ToSrgb(b);
                 double y = 0.2126 * cr + 0.7152 * cg + 0.0722 * cb;
                 double ty = Math.Clamp((y - 0.5) * contrast + 0.5, 0, 1);
@@ -116,7 +88,6 @@ public static class RecipePreview
         return res;
     }
 
-    // Deterministic, roughly gaussian noise.
     private static double Noise(int x, int y)
     {
         static double H(uint v) { v ^= v >> 16; v *= 0x7feb352d; v ^= v >> 15; v *= 0x846ca68b; v ^= v >> 16; return v / (double)uint.MaxValue; }
@@ -126,7 +97,6 @@ public static class RecipePreview
 
     private static double Smooth(double v) { v = Math.Clamp(v, 0, 1); return v * v * (3 - 2 * v); }
 
-    // Named white balances and Kelvin (relative to 5500 K) as red and blue gains.
     private static (double R, double B) WhiteBalanceGain(FilmRecipe r)
     {
         if (r.ColorTemperature is { } k and > 1500) return KelvinGain(k);
@@ -136,10 +106,9 @@ public static class RecipePreview
         if (wb.Contains("cloud")) return KelvinGain(6500);
         if (wb.Contains("incandescent") || wb.Contains("tungsten")) return KelvinGain(3000);
         if (wb.Contains("fluorescent")) return (1.0, 1.02);
-        return (1, 1); // Auto / Daylight
+        return (1, 1);
     }
 
-    // Warmer than 5500 K -> more red, less blue (the scene is rendered as if lit by that light).
     private static (double R, double B) KelvinGain(double k)
     {
         double t = Math.Clamp((k - 5500) / 3000.0, -1, 1);

@@ -104,7 +104,6 @@ public partial class NumberStepper : UserControl
         UpdateButtons();
     }
 
-    // A rejected entry is reverted on blur.
     private void Input_LostFocus(object? sender, RoutedEventArgs e) => ShowValue();
 
     private void Input_KeyDown(object? sender, KeyEventArgs e)

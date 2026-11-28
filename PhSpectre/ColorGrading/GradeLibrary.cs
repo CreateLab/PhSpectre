@@ -14,23 +14,17 @@ public sealed class GradeEntry
     public GradeKind Kind { get; set; }
     public string Category { get; set; } = "";
     public bool Favorite { get; set; }
-    // File name inside the library folder, so the library can be moved.
     public string FileName { get; set; } = "";
     public DateTime AddedUtc { get; set; }
     public DateTime? LastUsedUtc { get; set; }
-    // Settings that cannot be reproduced.
     public List<string> Skipped { get; set; } = [];
-    // Bundled: only favourite and last-used can change.
     [System.Text.Json.Serialization.JsonIgnore] public bool Bundled { get; set; }
 }
 
-// Bundled looks are read-only with stable ids.
 public sealed record BundledGrade(GradeEntry Entry, Func<byte[]> ReadBytes);
 
 public sealed record GradeImportResult(string Source, GradeEntry? Entry, string? Error);
 
-// The user's .cube, .xmp and .phlook library in its own folder: luts, presets, looks, index.json. Files are parsed before being
-// accepted.
 public sealed class GradeLibrary
 {
     public const long MaxFileBytes = 64L * 1024 * 1024;
@@ -60,7 +54,6 @@ public sealed class GradeLibrary
 
     public IReadOnlyList<GradeEntry> Entries { get { lock (_gate) return All.ToList(); } }
 
-    // Only for user entries; bundled ones live inside the app, use ReadBytes.
     public string PathOf(GradeEntry e) =>
         Path.Combine(_root, e.Kind switch { GradeKind.Lut => "luts", GradeKind.Preset => "presets", _ => "looks" }, e.FileName);
 
@@ -81,7 +74,6 @@ public sealed class GradeLibrary
     public CubeLut LoadLut(GradeEntry e) => CubeLut.Parse(ReadText(e));
     public SavedLook LoadSaved(GradeEntry e) => SavedLook.Parse(ReadBytes(e));
 
-    // A preset, LUT or saved look, as the entry says.
     public object Load(GradeEntry e) => e.Kind switch
     {
         GradeKind.Preset => LoadPreset(e),
@@ -89,7 +81,6 @@ public sealed class GradeLibrary
         _ => LoadSaved(e),
     };
 
-    // Stores a look made in the app; `file` comes from SavedLook.Pack.
     public GradeImportResult Add(string name, byte[] file) => ImportBytes(name + SavedLook.Extension, file, "");
 
     private void Load()
@@ -101,7 +92,7 @@ public sealed class GradeLibrary
         }
         catch (Exception ex) when (ex is JsonException or IOException)
         {
-            _entries = []; // corrupt index: files stay on disk, user can re-import
+            _entries = [];
             SafeFiles.KeepUnreadable(IndexPath);
         }
         _entries.RemoveAll(e => !File.Exists(PathOf(e)));
@@ -118,7 +109,6 @@ public sealed class GradeLibrary
         DropUserCopiesOfBundled();
     }
 
-    // Earlier imports of what is now bundled would show twice: identical copies are folded into the bundled entry.
     private void DropUserCopiesOfBundled()
     {
         if (_bundled.Count == 0 || _entries.Count == 0) return;
@@ -253,12 +243,11 @@ public sealed class GradeLibrary
 
         lock (_gate)
         {
-            // Importing a bundled file returns the bundled look.
             var twin = _bundled.FirstOrDefault(b => b.Entry.Kind == kind && b.ReadBytes().AsSpan().SequenceEqual(data));
             if (twin != null) return new(fileName, twin.Entry, null);
 
             var id = Guid.NewGuid().ToString("N");
-            var stored = id + ext; // generated name: no collisions, no user-controlled path parts
+            var stored = id + ext;
             var entry = new GradeEntry
             {
                 Id = id, Name = name, Kind = kind, Category = category, FileName = stored,
@@ -274,7 +263,6 @@ public sealed class GradeLibrary
     public bool Rename(string id, string name) =>
         !string.IsNullOrWhiteSpace(name) && Mutate(id, e => e.Name = name.Trim(), userOnly: true);
 
-    public bool SetCategory(string id, string category) => Mutate(id, e => e.Category = category.Trim(), userOnly: true);
     public bool SetFavorite(string id, bool fav) => Mutate(id, e => e.Favorite = fav);
     public bool MarkUsed(string id) => Mutate(id, e => e.LastUsedUtc = DateTime.UtcNow);
 
@@ -295,7 +283,7 @@ public sealed class GradeLibrary
         lock (_gate)
         {
             var e = _entries.FirstOrDefault(x => x.Id == id);
-            if (e == null) return false; // bundled Looks are not in _entries, so they cannot be deleted
+            if (e == null) return false;
             try { File.Delete(PathOf(e)); } catch (IOException) { }
             _entries.Remove(e);
             Save();
@@ -315,11 +303,5 @@ public sealed class GradeLibrary
                                 || e.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
                                 || e.Category.Contains(search, StringComparison.OrdinalIgnoreCase)))
                 .OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-    }
-
-    public IReadOnlyList<GradeEntry> Recent(int count = 10)
-    {
-        lock (_gate)
-            return All.Where(e => e.LastUsedUtc != null).OrderByDescending(e => e.LastUsedUtc).Take(count).ToList();
     }
 }

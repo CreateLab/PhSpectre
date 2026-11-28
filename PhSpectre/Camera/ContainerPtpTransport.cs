@@ -2,7 +2,6 @@ using System.Buffers.Binary;
 
 namespace PhSpectre.Camera;
 
-/// <summary>Frames operations as PTP containers over an <see cref="ICameraTransport"/> and tracks transaction ids.</summary>
 public sealed class ContainerPtpTransport : IPtpTransport
 {
     private readonly ICameraTransport _transport;
@@ -15,7 +14,6 @@ public sealed class ContainerPtpTransport : IPtpTransport
 
     public async Task<PtpResponse> ExecuteAsync(ushort operation, uint[] parameters, byte[]? dataOut, bool expectDataIn = false, CancellationToken ct = default)
     {
-        // Only OpenSession uses transaction id 0 (PTP 1.1, 9.3.1).
         uint transactionId;
         if (operation == PtpSession.OperationOpenSession)
             transactionId = _transactionId = 0;

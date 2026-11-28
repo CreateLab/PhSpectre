@@ -1,4 +1,3 @@
-using System;
 using System.Globalization;
 using System.Text;
 using PhSpectre.ColorGrading;
@@ -10,7 +9,6 @@ namespace PhSpecre.Tests;
 
 public class CubeLutTests
 {
-    // Builds .cube text for an N^3 table whose entry at (r,g,b) grid position is f(r/(N-1), g/(N-1), b/(N-1)).
     private static string Cube3D(int n, Func<float, float, float, (float, float, float)> f, string header = "")
     {
         var sb = new StringBuilder();
@@ -55,7 +53,6 @@ public class CubeLutTests
     [Fact]
     public void Parse_AcceptsScientificNotation()
     {
-        // Resolve emits values like 7.62951e-05; culture must not matter.
         var text = "LUT_1D_SIZE 2\n7.62951e-05 0 0\n1 1 1\n";
         var lut = CubeLut.Parse(text);
         Assert.False(lut.Is3D);
@@ -101,7 +98,6 @@ public class CubeLutTests
     [Fact]
     public void Evaluate_LinearFunction_IsReproducedExactly_InEverySixTetrahedra()
     {
-        // Tetrahedral interpolation is exact for linear functions; the probe points cover all six branches.
         static (float, float, float) F(float r, float g, float b) =>
             (0.7f * r + 0.2f * g + 0.1f * b, 0.1f * r + 0.8f * g + 0.1f * b, 0.05f * r + 0.15f * g + 0.8f * b);
 
@@ -145,15 +141,14 @@ public class CubeLutTests
     [Fact]
     public void Evaluate_1D_InterpolatesLinearlyBetweenEntries()
     {
-        var lut = CubeLut.Parse(Cube1D(3, t => t * t)); // entries 0, 0.25, 1
+        var lut = CubeLut.Parse(Cube1D(3, t => t * t));
         Assert.Equal(0.25f, lut.Evaluate(0.5f, 0.5f, 0.5f).X, 5);
-        Assert.Equal(0.625f, lut.Evaluate(0.75f, 0.75f, 0.75f).Y, 5); // halfway between 0.25 and 1
+        Assert.Equal(0.625f, lut.Evaluate(0.75f, 0.75f, 0.75f).Y, 5);
     }
 
     [Fact]
     public void Evaluate_HonorsDomain()
     {
-        // Domain 0..0.5 means image value 0.5 already addresses the last entry.
         var text = "DOMAIN_MIN 0 0 0\nDOMAIN_MAX 0.5 0.5 0.5\n" + Cube1D(2, t => t);
         var lut = CubeLut.Parse(text);
         Assert.Equal(0.5f, lut.Evaluate(0.25f, 0.25f, 0.25f).X, 5);

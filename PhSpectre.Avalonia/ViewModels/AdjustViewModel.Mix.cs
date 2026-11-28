@@ -6,19 +6,16 @@ using global::Avalonia.Media;
 
 namespace PhSpectre.Avalonia.ViewModels;
 
-// The HSL and Curves pages of the Color section.
 public sealed partial class AdjustViewModel
 {
-    // Which page, colour channel and curve are on screen; not part of the picture.
-    [ObservableProperty] private int _colorPage; // 0 Basic, 1 HSL, 2 Curves
-    [ObservableProperty] private int _mixChannel; // 0 Hue, 1 Saturation, 2 Luminance
-    [ObservableProperty] private int _curveChannel; // 0 All, 1 Red, 2 Green, 3 Blue
+    [ObservableProperty] private int _colorPage;
+    [ObservableProperty] private int _mixChannel;
+    [ObservableProperty] private int _curveChannel;
 
     public bool ColorIsBasic => ColorPage == 0;
     public bool ColorIsHsl => ColorPage == 1;
     public bool ColorIsCurves => ColorPage == 2;
 
-    // A list without a selection reports -1.
     partial void OnColorPageChanged(int value)
     {
         OnPropertyChanged(nameof(ColorIsBasic)); OnPropertyChanged(nameof(ColorIsHsl)); OnPropertyChanged(nameof(ColorIsCurves));
@@ -32,7 +29,6 @@ public sealed partial class AdjustViewModel
         OnPropertyChanged(nameof(Track4)); OnPropertyChanged(nameof(Track5)); OnPropertyChanged(nameof(Track6)); OnPropertyChanged(nameof(Track7));
     }
 
-    // The colours each band slider moves between, on the channel shown.
     public string Track0 => Track(0);
     public string Track1 => Track(1);
     public string Track2 => Track(2);
@@ -42,7 +38,6 @@ public sealed partial class AdjustViewModel
     public string Track6 => Track(6);
     public string Track7 => Track(7);
 
-    // Degrees on the colour wheel of red, orange, yellow, green, aqua, blue, purple and magenta.
     private static readonly double[] BandHues = [0, 30, 60, 120, 180, 240, 270, 300];
 
     private string Track(int band)
@@ -50,9 +45,9 @@ public sealed partial class AdjustViewModel
         double hue = BandHues[band];
         return MixChannel switch
         {
-            1 => $"{Hex(hue, 0, 0.6)},{Hex(hue, 0.9, 0.9)}",                                 // grey to full colour
-            2 => $"{Hex(hue, 0.85, 0.25)},{Hex(hue, 0.8, 0.8)},{Hex(hue, 0.25, 1)}",         // dark to light
-            _ => $"{Hex(hue - 30, 0.8, 0.9)},{Hex(hue, 0.8, 0.9)},{Hex(hue + 30, 0.8, 0.9)}", // the slider turns the hue this far
+            1 => $"{Hex(hue, 0, 0.6)},{Hex(hue, 0.9, 0.9)}",
+            2 => $"{Hex(hue, 0.85, 0.25)},{Hex(hue, 0.8, 0.8)},{Hex(hue, 0.25, 1)}",
+            _ => $"{Hex(hue - 30, 0.8, 0.9)},{Hex(hue, 0.8, 0.9)},{Hex(hue + 30, 0.8, 0.9)}",
         };
     }
 
@@ -71,7 +66,6 @@ public sealed partial class AdjustViewModel
     private void SetBand(int band, double value, string name) =>
         Set(Value with { Mix = ColorMix.Normalize(CurrentMix.WithBand(System.Math.Max(0, MixChannel), band, (float)value)) }, name: name);
 
-    // Red, orange, yellow, green, aqua, blue, purple, magenta.
     public double Band0 { get => GetBand(0); set => SetBand(0, value, nameof(Band0)); }
     public double Band1 { get => GetBand(1); set => SetBand(1, value, nameof(Band1)); }
     public double Band2 { get => GetBand(2); set => SetBand(2, value, nameof(Band2)); }

@@ -7,7 +7,6 @@
              x:Class="PhSpectre.Avalonia.Views.RecipeEditorView"
              x:DataType="vm:SettingsViewModel">
 
-    <!-- Manual recipe form (DataContext = Settings): replaces the inspector, or a dialog in the Camera mode. -->
         <Grid x:Name="RecipeEditor" RowDefinitions="Auto,*,Auto"
               Background="{DynamicResource PanelBrush}">
             <Grid.Styles>
@@ -33,7 +32,6 @@
                 </Style>
             </Grid.Styles>
 
-            <!-- Header -->
             <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,6">
                 <Button Classes="link" Width="40" Height="40" Command="{Binding CancelRecipeEditorCommand}"
                         Foreground="{DynamicResource TextPrimaryBrush}" ToolTip.Tip="{l:T 'Back (Esc)'}">
@@ -46,7 +44,6 @@
                         Command="{Binding SaveRecipeEditsCommand}"/>
             </Grid>
 
-            <!-- Body: the only part that scrolls -->
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                           Padding="0,0,12,0">
                 <StackPanel Margin="0,0,0,16">
@@ -130,7 +127,6 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- Footer -->
             <Border Grid.Row="2" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
                 <StackPanel Spacing="8">
                     <Border IsVisible="{Binding ShowDiscardConfirm}" Background="{DynamicResource SurfaceBrush}"

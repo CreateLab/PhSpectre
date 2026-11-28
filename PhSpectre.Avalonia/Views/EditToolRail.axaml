@@ -5,7 +5,6 @@
              xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              x:Class="PhSpectre.Avalonia.Views.EditToolRail"
              x:DataType="vm:ProcessViewModel">
-    <!-- Tool rail for desktop and tablet; DataContext = Settings.Process. -->
     <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,1,0">
         <ListBox Classes="seg" Margin="6,12" Width="52" VerticalAlignment="Top"
                  SelectedIndex="{Binding EditSection}" AutomationProperties.Name="{l:T 'Edit tools'}">

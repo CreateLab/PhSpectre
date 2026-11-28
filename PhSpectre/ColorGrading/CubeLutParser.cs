@@ -3,8 +3,6 @@ using System.Numerics;
 
 namespace PhSpectre.ColorGrading;
 
-// Tolerant of what exporters emit, strict about what would corrupt an image. Failures are FormatException with a
-// line number.
 public static class CubeLutParser
 {
     private const int MaxSize3D = 256;
@@ -27,7 +25,6 @@ public static class CubeLutParser
             var trimmed = line.Trim();
             if (trimmed.Length == 0 || trimmed[0] == '#') continue;
 
-            // Data rows start with a number; everything else is a keyword line.
             char c = trimmed[0];
             if (char.IsDigit(c) || c == '-' || c == '+' || c == '.')
             {
@@ -67,7 +64,6 @@ public static class CubeLutParser
                 case "LUT_1D_INPUT_RANGE":
                 case "LUT_3D_INPUT_RANGE":
                 {
-                    // Adobe's scalar variant of DOMAIN_MIN/MAX.
                     var v = rest.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
                     if (v.Length != 2) throw Error(lineNo, $"{key} needs two values");
                     domainMin = new Vector3(ParseFloat(v[0], lineNo));
@@ -75,7 +71,6 @@ public static class CubeLutParser
                     break;
                 }
                 default:
-                    // Other keywords carry nothing we need.
                     break;
             }
         }

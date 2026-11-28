@@ -1,29 +1,14 @@
-using PhSpectre.Localization;
 using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.IO;
-using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using global::Avalonia.Media.Imaging;
-using global::Avalonia.Threading;
 using PhSpectre.ColorGrading;
 using PhSpectre.Rendering;
 using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Advanced;
-using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
 
 namespace PhSpectre.Avalonia.ViewModels;
 
-// The live preview.
 public partial class ProcessViewModel
 {
-    // Develops the photo, then frames it. Takes over `photo`. `beforeFrame` sees the picture without the frame.
     private static Image<Rgb24> RenderAll(Image<Rgb24> photo, GradeStack stack, PhotoFrame? frame, FilmLayer? film, PhotoAdjust? adjust)
     {
         var developed = PhotoPipeline.Develop(photo, adjust, stack.IsEmpty ? null : stack);
@@ -34,13 +19,9 @@ public partial class ProcessViewModel
                 : frame!.Render(developed);
     }
 
-    // Live preview
     private bool _isRendering;
-    /// <summary>A preview render is in flight (shown as an "Updating…" chip so a slow phone doesn't look frozen).</summary>
     public bool IsRendering { get => _isRendering; private set { if (_isRendering == value) return; _isRendering = value; OnPropertyChanged(); } }
 
-    // One render at a time with only the newest queued, so a dragged slider shows every frame it can. UI thread
-    // only.
     private Func<Task>? _pendingRender;
     private bool _renderPumping;
     private int _renderEpoch;
@@ -70,7 +51,6 @@ public partial class ProcessViewModel
         var adjust = CurrentAdjust();
         if (LookIsCrop)
         {
-            // Crop view: exposure and Look, but no geometry, frame or film.
             var tone = CurrentAdjustSettings().ToneOnly() with { Sharpness = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0 };
             if (stack.IsEmpty && !tone.HasTone) { _renderEpoch++; _pendingRender = null; CropBase = Original; IsRendering = false; return; }
             IsRendering = true;
@@ -92,19 +72,17 @@ public partial class ProcessViewModel
             Action<Image<Rgb24>>? measure = ShowHistogram && !forCrop ? img => measured = ImageHistogram.Compute(img) : null;
             var shown = await Task.Run(() =>
             {
-                // _source is only replaced on the UI thread and stale results are dropped, so reading it here is
-                // safe.
+                // _source is replaced only on the UI thread and stale results are dropped, so reading it here is safe.
                 using var graded = RenderPreview(src, stack, frame, film, adjust, measure);
                 return Services.Bitmaps.From(graded);
             });
             if (epoch != _renderEpoch || !ReferenceEquals(src, _source)) { shown.Dispose(); return; }
             if (forCrop) CropBase = shown; else { _resultHistogram = measured; Graded = shown; }
         }
-        catch (ObjectDisposedException) { } // photo changed mid-render
+        catch (ObjectDisposedException) { }
         finally { if (_pendingRender == null) IsRendering = false; }
     }
 
-    // Cleaning and geometry are slow and rarely change, so each result is cached.
     private readonly object _geomLock = new();
     private string? _geomKey;
     private Image<Rgb24>? _geomImg, _geomSrc;
@@ -113,14 +91,13 @@ public partial class ProcessViewModel
     private SkinMask? _skinMask;
     private Image<Rgb24>? _skinSrc;
 
-    // Segmentation runs once per photo. Call under _geomLock.
+    // Call under _geomLock.
     private SkinMask? PreviewSkin(Image<Rgb24> src)
     {
         if (!ReferenceEquals(_skinSrc, src)) { _skinMask = SkinRetouch.Segmenter?.Segment(src); _skinSrc = src; }
         return _skinMask;
     }
 
-    // Returns a new image of the preview's size.
     private Image<Rgb24> RenderPreview(Image<Rgb24> src, GradeStack stack, PhotoFrame? frame, FilmLayer? film, PhotoAdjust? adjust,
         Action<Image<Rgb24>>? measure)
     {
@@ -133,7 +110,6 @@ public partial class ProcessViewModel
             var basis = src;
             if (!cleaning.IsNoOp || stack.Cleans)
             {
-                // The Look's cleaning does not depend on the sliders below it, so it is cached with theirs.
                 var key = cleaning + "|" + (stack.Cleans ? LookCleaningKey(stack) : "");
                 if (!ReferenceEquals(_cleanSrc, src) || key != _cleanKey)
                 {
@@ -142,7 +118,7 @@ public partial class ProcessViewModel
                     _cleanImg?.Dispose();
                     _cleanImg = cleaned;
                     _cleanKey = key; _cleanSrc = src;
-                    _geomSrc = null; // Cut from the previous cleaned picture.
+                    _geomSrc = null;
                 }
                 basis = _cleanImg!;
             }
@@ -176,7 +152,6 @@ public partial class ProcessViewModel
         }
     }
 
-    // What the Look's cleaning depends on: the preset or the saved look, and how strong it is.
     private static string LookCleaningKey(GradeStack stack) =>
         $"{Id(stack.Preset)}:{stack.PresetStrength}:{stack.PresetEnabled}|{Id(stack.Saved)}:{stack.SavedStrength}:{stack.SavedEnabled}";
 

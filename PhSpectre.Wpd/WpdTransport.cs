@@ -5,10 +5,6 @@ namespace PhSpectre.Wpd;
 
 public sealed record WpdDeviceInfo(string PnpId, string FriendlyName);
 
-/// <summary>
-/// PTP over the Windows MTP driver (WPD vendor extension). Windows owns the session, so OpenSession is usually
-/// answered with SessionAlreadyOpen, which <see cref="PtpSession"/> accepts.
-/// </summary>
 public sealed class WpdTransport : IPtpTransport
 {
     private const uint GenericRead = 0x80000000;
@@ -63,7 +59,6 @@ public sealed class WpdTransport : IPtpTransport
         }
     }
 
-    /// <summary>Opens the first WPD device whose id contains the given USB vendor id (Fujifilm = 04CB).</summary>
     public static WpdTransport Open(string vendorIdHex = "04CB")
     {
         var match = ListDevices().FirstOrDefault(d => d.PnpId.Contains($"vid_{vendorIdHex}", StringComparison.OrdinalIgnoreCase))
@@ -121,7 +116,7 @@ public sealed class WpdTransport : IPtpTransport
 
     public ValueTask DisposeAsync()
     {
-        try { _device.Close(); } catch (COMException) { /* already disconnected */ }
+        try { _device.Close(); } catch (COMException) { }
         Marshal.ReleaseComObject(_device);
         _gate.Dispose();
         return ValueTask.CompletedTask;
@@ -157,7 +152,6 @@ public sealed class WpdTransport : IPtpTransport
             var dataKey = WpdKeys.TransferData;
             step.SetUnsignedIntegerValue(ref toRead, want);
 
-            // WPD requires an output buffer of the requested size supplied by the caller.
             var scratch = Marshal.AllocCoTaskMem((int)want);
             try
             {
@@ -296,7 +290,6 @@ public sealed class WpdTransport : IPtpTransport
         }
         catch (COMException)
         {
-            // No response parameters.
         }
         return new PtpResponse((ushort)code, parameters.ToArray(), data);
     }
@@ -312,7 +305,6 @@ public sealed class WpdTransport : IPtpTransport
         }
         catch (COMException)
         {
-            // No HRESULT here: success.
         }
     }
 

@@ -4,8 +4,6 @@ using SixLabors.ImageSharp.Metadata.Profiles.Exif;
 
 namespace PhSpectre.Recipes;
 
-// Parses the Fujifilm MakerNote IFD (0x927C). Checked against real JPEGs and ExifTool. Long values are addressed
-// from the MakerNote start.
 public sealed class FujiRecipeExtractor : IRecipeExtractor
 {
     public bool CanHandle(ExifProfile exif) =>
@@ -31,7 +29,7 @@ public sealed class FujiRecipeExtractor : IRecipeExtractor
 
             return new FilmRecipe(
                 Source: RecipeSource.AutoDetected,
-                RecipeName: null, // Fuji never stores a user-given preset name in MakerNotes — see FilmRecipe doc.
+                RecipeName: null,
                 CameraMake: make,
                 CameraModel: model,
                 FilmSimulation: DecodeFilmSimulation(entries),
@@ -56,9 +54,6 @@ public sealed class FujiRecipeExtractor : IRecipeExtractor
         }
     }
 
-    // Binary IFD parsing (internal for tests)
-
-    // Bounds-checked; a malformed entry only loses its own field.
     internal static Dictionary<ushort, byte[]>? ParseFujiIfd(byte[] mn)
     {
         if (mn.Length < 12 || !mn.AsSpan(0, 8).SequenceEqual("FUJIFILM"u8))
@@ -74,7 +69,7 @@ public sealed class FujiRecipeExtractor : IRecipeExtractor
         for (int i = 0; i < count; i++)
         {
             int entryOffset = entriesStart + i * 12;
-            if (entryOffset + 12 > mn.Length) break; // truncated entry table — stop, keep what we have
+            if (entryOffset + 12 > mn.Length) break;
 
             if (!TryReadU16LE(mn, entryOffset, out ushort tag)) continue;
             if (!TryReadU16LE(mn, entryOffset + 2, out ushort type)) continue;
@@ -94,7 +89,7 @@ public sealed class FujiRecipeExtractor : IRecipeExtractor
                 if (!TryReadU32LE(mn, entryOffset + 8, out uint valueOffset)) continue;
                 long start = valueOffset;
                 long end = start + totalSize;
-                if (start < 0 || end > mn.Length) continue; // offset/length out of range — skip this field only
+                if (start < 0 || end > mn.Length) continue;
                 value = new byte[totalSize];
                 Array.Copy(mn, (int)start, value, 0, (int)totalSize);
             }
@@ -103,7 +98,6 @@ public sealed class FujiRecipeExtractor : IRecipeExtractor
         return result;
     }
 
-    // TIFF type to element size; unknown types count as 1.
     private static int TypeSize(ushort type) => type switch
     {
         3 or 8 => 2,
@@ -143,7 +137,6 @@ public sealed class FujiRecipeExtractor : IRecipeExtractor
         return map.TryGetValue(r, out var name) ? name : $"Unknown (0x{r:X})";
     }
 
-    // An unrecognised raw value passes through unchanged.
     private static int? DecodeColorLevel(Dictionary<ushort, byte[]> entries) =>
         DecodeLevel(entries, 0x1003, SaturationLevelMap) is >= -4 and <= 4 and var c ? c : null;
 
@@ -154,10 +147,10 @@ public sealed class FujiRecipeExtractor : IRecipeExtractor
         return map.TryGetValue(r, out var v) ? v : r;
     }
 
-    // Tone raw = -dial * 16 (ExifTool). Reala ACE firmware reports half steps (24 = -1.5), hence decimal.
+    // Tone raw = -dial * 16. Reala ACE firmware reports half steps (24 = -1.5).
     private const int ToneScale = 16;
-    private const int ToneGranularity = 8; // finest step width confirmed in real MakerNote data
-    private const decimal ToneMin = -10m; // generous bound around the documented -2..+4 dial range
+    private const int ToneGranularity = 8;
+    private const decimal ToneMin = -10m;
     private const decimal ToneMax = 10m;
 
     private static decimal? DecodeTone(Dictionary<ushort, byte[]> entries, ushort tag)
@@ -183,7 +176,6 @@ public sealed class FujiRecipeExtractor : IRecipeExtractor
         return dial;
     }
 
-    // Shift raw = dial x 20. Odd or out-of-range values are logged and shown as they are.
     private const int WhiteBalanceShiftScale = 20;
     private const int WhiteBalanceShiftMin = -9;
     private const int WhiteBalanceShiftMax = 9;
@@ -240,7 +232,7 @@ public sealed class FujiRecipeExtractor : IRecipeExtractor
         return fine ?? DecodeEnumOrNull(entries, 0x1400, DynamicRangeMap);
     }
 
-    // Monochrome simulations are reported through Saturation (0x1003), which wins over FilmMode (0x1401).
+    // Monochrome simulations come through Saturation (0x1003), which wins over FilmMode (0x1401).
     private static string? DecodeFilmSimulation(Dictionary<ushort, byte[]> entries)
     {
         var satRaw = ReadRawNumber(entries, 0x1003);
@@ -249,7 +241,7 @@ public sealed class FujiRecipeExtractor : IRecipeExtractor
         return DecodeEnumOrNull(entries, 0x1401, FilmSimulationMap);
     }
 
-    // Tag values from exiftool.org, verified against real files
+    // Tag values from exiftool.org, verified against real files.
 
     private static readonly IReadOnlyDictionary<int, string> WhiteBalanceMap = new Dictionary<int, string>
     {
@@ -261,7 +253,6 @@ public sealed class FujiRecipeExtractor : IRecipeExtractor
         [0xff0] = "Kelvin",
     };
 
-    // Colour simulations only.
     private static readonly IReadOnlyDictionary<int, string> FilmSimulationMap = new Dictionary<int, string>
     {
         [0x0] = "Provia/Standard",
@@ -273,7 +264,6 @@ public sealed class FujiRecipeExtractor : IRecipeExtractor
         [0x900] = "Eterna Bleach Bypass", [0xa00] = "Nostalgic Neg", [0xb00] = "Reala ACE",
     };
 
-    // Saturation values that mean a monochrome simulation.
     private static readonly IReadOnlyDictionary<int, string> MonochromeFamilyMap = new Dictionary<int, string>
     {
         [0x300] = "Monochrome", [0x301] = "Monochrome + R Filter",
@@ -283,7 +273,6 @@ public sealed class FujiRecipeExtractor : IRecipeExtractor
         [0x502] = "Acros + Ye Filter", [0x503] = "Acros + G Filter",
     };
 
-    // The -4..+4 Color level.
     private static readonly IReadOnlyDictionary<int, int> SaturationLevelMap = new Dictionary<int, int>
     {
         [0x0] = 0, [0x80] = 1, [0x100] = 2, [0xc0] = 3, [0xe0] = 4,
@@ -297,12 +286,11 @@ public sealed class FujiRecipeExtractor : IRecipeExtractor
 
     private static readonly IReadOnlyDictionary<int, string> DynamicRangeSettingMap = new Dictionary<int, string>
     {
-        [0x0] = "Auto", [0x1] = "Manual", // "Manual" alone is resolved further in DecodeDynamicRange
+        [0x0] = "Auto", [0x1] = "Manual",
         [0x100] = "DR100", [0x200] = "DR200", [0x201] = "DR400",
         [0x8000] = "Film Simulation",
     };
 
-    // The Off / Weak / Strong scale.
     private static readonly IReadOnlyDictionary<int, string> ThreeLevelMap = new Dictionary<int, string>
     {
         [0] = "Off", [32] = "Weak", [64] = "Strong",

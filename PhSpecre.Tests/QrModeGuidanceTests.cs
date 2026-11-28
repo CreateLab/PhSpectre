@@ -1,11 +1,9 @@
-using System;
 using PhSpectre.Models;
 using PhSpectre.Qr;
 using Xunit;
 
 namespace PhSpecre.Tests;
 
-// The recommended preset and the "duplicates" hint must match what each export mode prints as text.
 public class QrModeGuidanceTests
 {
     [Theory]

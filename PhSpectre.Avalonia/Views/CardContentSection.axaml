@@ -38,7 +38,6 @@
                 </Grid>
             </StackPanel>
 
-            <!-- Photo metadata override (Edit / Hide) -->
             <StackPanel IsVisible="{Binding ShowPhotoMetadataSectionUI}">
                 <Grid Classes="row" ColumnDefinitions="*,Auto">
                     <TextBlock Text="{l:T 'Photo metadata'}" Classes="row-dim"/>
@@ -69,7 +68,6 @@
                 </StackPanel>
             </StackPanel>
 
-            <!-- QR CODE -->
             <TextBlock Text="{l:T 'QR CODE'}" Classes="section-title"/>
             <Grid Classes="row" ColumnDefinitions="*,Auto">
                 <TextBlock Text="{l:T 'Show QR'}" Classes="row"/>
@@ -132,7 +130,6 @@
                 </StackPanel>
             </StackPanel>
 
-            <!-- RECIPE -->
             <StackPanel IsVisible="{Binding ShowFilmRecipeSectionUI}">
                 <TextBlock Text="{l:T 'RECIPE'}" Classes="section-title"/>
                 <Grid Classes="row" ColumnDefinitions="*,Auto">
@@ -160,7 +157,6 @@
                                     Command="{Binding OpenRecipeEditorCommand}"/>
                         </Grid>
                     </Border>
-                    <!-- Which parameters the card shows: eye per tile, count, presets -->
                     <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,6">
                         <TextBlock Text="{Binding RecipeVisibilitySummary}" Classes="hint" VerticalAlignment="Center"/>
                         <Button Grid.Column="1" Classes="link" Content="{l:T 'Show all'}" Command="{Binding ApplyRecipePresetCommand}"
@@ -188,7 +184,6 @@
                                             <TextBlock Text="{Binding Label}" Classes="recipe-plate-label" HorizontalAlignment="Center"/>
                                             <TextBlock Text="{Binding Value}" Classes="recipe-plate-value" HorizontalAlignment="Center"/>
                                         </StackPanel>
-                                        <!-- Desktop: small eye in the corner; touch: 44 px target -->
                                         <Button Classes="link" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Top"
                                                 Margin="0,-4,-6,0" IsVisible="{Binding IsDesktop}"
                                                 Command="{Binding ToggleCommand}" CommandParameter="{Binding Key}"

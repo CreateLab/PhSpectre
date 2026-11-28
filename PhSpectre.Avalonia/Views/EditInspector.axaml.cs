@@ -8,7 +8,6 @@ namespace PhSpectre.Avalonia.Views;
 public partial class EditInspector : UserControl
 {
     public static readonly StyledProperty<bool> RailProperty = AvaloniaProperty.Register<EditInspector, bool>(nameof(Rail), true);
-    /// <summary>True: tools in the side rail (desktop, tablet). False: a row on top (phone).</summary>
     public bool Rail { get => GetValue(RailProperty); set => SetValue(RailProperty, value); }
 
     private async void SaveLookFile_Click(object? sender, RoutedEventArgs e)
@@ -27,7 +26,6 @@ public partial class EditInspector : UserControl
         ExportAllButton.Click += async (_, _) =>
         {
             if (DataContext is not ProcessViewModel vm) return;
-            // Card and Recipe card are saved by the card renderer.
             if (vm.Settings.FrameIsCardType) { if (vm.Settings.CardSaveAllCommand?.CanExecute(null) == true) vm.Settings.CardSaveAllCommand.Execute(null); }
             else await EditActions.ExportAllAsync(TopLevel.GetTopLevel(this), vm);
         };

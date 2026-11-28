@@ -10,18 +10,14 @@ public sealed class FujiWriteException : Exception
 
 public enum FujiWritePhase { Writing, Verifying }
 
-/// <summary>One step of an apply: <see cref="Index"/> of <see cref="Total"/> settings has been written or verified.</summary>
 public sealed record FujiWriteProgress(FujiWritePhase Phase, int Index, int Total, string Description);
 
 public sealed record FujiWriteOptions
 {
-    /// <summary>Dry run: only the bank selector is written.</summary>
     public bool DryRun { get; init; } = true;
 
-    /// <summary>Allow replacing a named slot.</summary>
     public bool AllowOverwrite { get; init; }
 
-    /// <summary>Receives a callback after every write and every read-back; null for none.</summary>
     public IProgress<FujiWriteProgress>? Progress { get; init; }
 }
 
@@ -39,10 +35,6 @@ public sealed record FujiWriteReport(
 
 public sealed record FujiRestoreReport(bool Success, IReadOnlyList<string> Problems);
 
-/// <summary>
-/// Writes a <see cref="FilmRecipe"/> into a slot: backup first, every write read back, restore on failure or
-/// cancellation, bank selector put back.
-/// </summary>
 public static class FujiRecipeWriter
 {
     private const ushort UsbModeProperty = 0xD16E;
@@ -90,7 +82,6 @@ public static class FujiRecipeWriter
         }
     }
 
-    /// <summary>Restores a slot from a backup, writing only what differs and reading it back.</summary>
     public static async Task<FujiRestoreReport> RestoreAsync(PtpSession session, int slot,
         IReadOnlyDictionary<ushort, byte[]> backup, CancellationToken ct = default)
     {
@@ -156,7 +147,6 @@ public static class FujiRecipeWriter
         return new FujiRestoreReport(problems.Count == 0, problems);
     }
 
-    /// <summary>What a slot holds now, to save before restoring over it. Only the bank selector is written.</summary>
     public static async Task<FujiSlotBackup> BackupAsync(PtpSession session, int slot, CancellationToken ct = default)
     {
         var info = await session.GetDeviceInfoAsync(ct);
@@ -181,7 +171,6 @@ public static class FujiRecipeWriter
         }
     }
 
-    /// <summary>Reads every slot property of the currently selected bank. The caller owns the bank selector.</summary>
     internal static async Task<Dictionary<ushort, byte[]>> ReadSlotAsync(PtpSession session, FujiCameraProfile profile, CancellationToken ct)
     {
         var slot = new Dictionary<ushort, byte[]>();
@@ -194,7 +183,6 @@ public static class FujiRecipeWriter
             }
             catch (PtpException e)
             {
-                // An incomplete backup cannot be restored.
                 throw new FujiWriteException(Loc.F("Cannot back up slot: property 0x{0:X4} unreadable ({1}).", prop, e.Message));
             }
         }
@@ -216,7 +204,6 @@ public static class FujiRecipeWriter
         }
         catch (Exception e) when (e is PtpException or IOException)
         {
-            // The camera is gone; the caller already has the failure.
         }
     }
 
@@ -268,7 +255,6 @@ public static class FujiRecipeWriter
         }
         catch (Exception e) when (e is PtpException or IOException or TimeoutException or InvalidOperationException)
         {
-            // Cable pulled, camera off or a read-back refused: try to roll back.
             problems.Add(Loc.F("Connection lost: {0}", e.Message));
             return await RollBackAsync(session, profile, slot, encoding, backup, planned, touched, problems);
         }
@@ -282,7 +268,7 @@ public static class FujiRecipeWriter
         SlotEncoding encoding, Dictionary<ushort, byte[]> backup, List<string> planned, List<ushort> touched,
         List<string> problems)
     {
-        // Not the writing order: D-Range Priority goes back last, or the camera refuses the stored DR.
+        // D-Range Priority goes back last, or the camera refuses the stored DR.
         var order = RestoreOrder(touched).ToList();
         var failures = new List<string>();
 
@@ -317,7 +303,7 @@ public static class FujiRecipeWriter
         return new FujiWriteReport(profile.Model, slot, false, false, planned, encoding.Skipped, backup, problems, failures.Count == 0);
     }
 
-    /// <summary>Restore order: name and film simulation first, Kelvin before the shifts, D-Range Priority last.</summary>
+    // Restore order: name and film simulation first, Kelvin before the shifts, D-Range Priority last.
     private static IEnumerable<ushort> RestoreOrder(IEnumerable<ushort> available)
     {
         ushort[] first =
@@ -336,7 +322,7 @@ public static class FujiRecipeWriter
         if (set.Contains(FujiSlotCodec.PropDRangePriority)) yield return FujiSlotCodec.PropDRangePriority;
     }
 
-    /// <summary>Grain 6/7 ("Off, size remembered") is refused on write; writing the size, then Off, reproduces it.</summary>
+    // Grain 6/7 ("Off, size remembered") is refused on write; writing the size, then Off, reproduces it.
     internal static IEnumerable<byte[]> RestoreValues(ushort prop, byte[] original)
     {
         if (prop == FujiSlotCodec.PropGrain && original.Length >= 2 && original[0] is 6 or 7)
@@ -352,7 +338,6 @@ public static class FujiRecipeWriter
 
     private static bool Matches(ushort property, byte[] expected, byte[] actual)
     {
-        // Off with a remembered size reads back as 6/7, never as the 1 that was written.
         if (property == FujiSlotCodec.PropGrain && expected[0] == 1)
             return actual.Length >= 2 && actual[0] is 1 or 6 or 7 && actual[1] == 0;
         return actual.AsSpan().SequenceEqual(expected);

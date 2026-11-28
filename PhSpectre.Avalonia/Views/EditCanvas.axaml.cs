@@ -48,7 +48,7 @@ public partial class EditCanvas : UserControl
         _host.AddHandler(InputElement.PinchEvent, (_, e) =>
         {
             if (_vm == null) return;
-            _last = null; // two fingers: stop single-finger panning
+            _last = null;
             _pinchStart ??= _vm.Adjust.Zoom;
             _vm.Adjust.Zoom = Math.Clamp(_pinchStart.Value * e.Scale, 1, 4);
             e.Handled = true;
@@ -64,9 +64,7 @@ public partial class EditCanvas : UserControl
         };
     }
 
-    // ── 100% view ──────────────────────────────────────────────────────────────────────
     private double Scaling => TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
-    // Dense screens get two screen pixels per photo pixel.
     private double PixelZoom => Scaling >= 2 ? 2 : 1;
 
     private void HookDetail()
@@ -115,7 +113,6 @@ public partial class EditCanvas : UserControl
             Relayout();
     }
 
-    // An empty name means that everything changed.
     private void OnAdjustChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName is nameof(AdjustViewModel.Straighten) or nameof(AdjustViewModel.Zoom)
@@ -123,8 +120,6 @@ public partial class EditCanvas : UserControl
             Relayout();
     }
 
-    // The window is the crop's shape fitted into the stage; the photo is rotated and shifted under it by
-    // transforms.
     private void Relayout()
     {
         if (_vm is not { ShowCropView: true, CropBase: { } bmp } || _host == null || _window == null || _canvas == null || _image == null) return;

@@ -3,11 +3,9 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace PhSpectre.Rendering;
 
-// The tone pass on several pixels at once. Tone and VibranceSaturation in ToneMath.cs are the reference; the maths
-// here follows them line by line.
+// Mirrors Tone and VibranceSaturation in ToneMath.cs line by line.
 internal static partial class ToneMath
 {
-    // `Portable` keeps to one pixel at a time: the reference the tests compare with.
     public readonly record struct ToneSettings(Vector3 Gain, bool Linear, bool Light, bool Colour,
         float Contrast, float Highlights, float Shadows, float Whites, float Blacks, float Saturation, float Vibrance,
         bool Portable = false);
@@ -32,7 +30,6 @@ internal static partial class ToneMath
         }
     }
 
-    // Returns how many pixels of the row it has done.
     private static int ToneVectors(Span<Rgb24> row, in ToneSettings s)
     {
         int n = Vector<float>.Count;

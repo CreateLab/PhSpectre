@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 
 namespace PhSpectre.Models;
 
-// ValueTuple again, as in WhiteBalanceShiftJsonConverter.
 public sealed class RgbJsonConverter : JsonConverter<(byte R, byte G, byte B)>
 {
     public override (byte R, byte G, byte B) Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)

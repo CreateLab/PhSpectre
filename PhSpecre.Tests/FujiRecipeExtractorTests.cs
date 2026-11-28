@@ -8,8 +8,6 @@ public class FujiRecipeExtractorTests
 {
     private static readonly FujiRecipeExtractor Extractor = new();
 
-    // A minimal Fuji MakerNote: "FUJIFILM", u32 LE IFD offset (12), entry count, 12-byte entries; values over 4
-    // bytes follow, addressed from the block start.
     internal static byte[] BuildMakerNote(params (ushort Tag, ushort Type, uint Count, byte[] Value)[] entries)
     {
         const int headerSize = 12;
@@ -101,20 +99,20 @@ public class FujiRecipeExtractorTests
     public void Extract_FullKnownTagSet_DecodesEveryField()
     {
         var mn = BuildMakerNote(
-            (0x1401, 3, 1, U16Bytes(0x0000)),      // FilmSimulation -> Provia/Standard
-            (0x1002, 3, 1, U16Bytes(0x0000)),      // WhiteBalance -> Auto
-            (0x100a, 9, 2, [.. S32(40), .. S32(-60)]), // WhiteBalanceShift raw (40, -60) -> /20 -> (2, -3)
-            (0x1402, 3, 1, U16Bytes(0x0100)),      // DynamicRange (fine, resolved code) -> DR100
-            (0x1041, 9, 1, S32(-32)),              // HighlightTone raw -32 -> dial +2
-            (0x1040, 9, 1, S32(16)),               // ShadowTone raw 16 -> dial -1
-            (0x1003, 3, 1, U16Bytes(0x80)),        // Color raw 0x80 -> dial +1
-            (0x1001, 3, 1, U16Bytes(0x2)),         // Sharpness raw 0x2 -> dial -2
-            (0x100e, 3, 1, U16Bytes(0x100)),       // NoiseReduction raw 0x100 -> dial +2
-            (0x100f, 9, 1, S32(2500)),             // Clarity raw 2500 -> 2.5m
-            (0x1047, 9, 1, S32(32)),               // GrainEffect -> Weak
-            (0x1048, 9, 1, S32(64)),               // ColorChromeEffect -> Strong
-            (0x104e, 9, 1, S32(0)),                // ColorChromeFxBlue -> Off
-            (0x1049, 6, 1, [unchecked((byte)(sbyte)-5)]) // BwAdjustment -> -5
+            (0x1401, 3, 1, U16Bytes(0x0000)),
+            (0x1002, 3, 1, U16Bytes(0x0000)),
+            (0x100a, 9, 2, [.. S32(40), .. S32(-60)]),
+            (0x1402, 3, 1, U16Bytes(0x0100)),
+            (0x1041, 9, 1, S32(-32)),
+            (0x1040, 9, 1, S32(16)),
+            (0x1003, 3, 1, U16Bytes(0x80)),
+            (0x1001, 3, 1, U16Bytes(0x2)),
+            (0x100e, 3, 1, U16Bytes(0x100)),
+            (0x100f, 9, 1, S32(2500)),
+            (0x1047, 9, 1, S32(32)),
+            (0x1048, 9, 1, S32(64)),
+            (0x104e, 9, 1, S32(0)),
+            (0x1049, 6, 1, [unchecked((byte)(sbyte)-5)])
         );
         var profile = BuildProfile("FUJIFILM", mn, model: "X-T5");
 
@@ -141,7 +139,6 @@ public class FujiRecipeExtractorTests
         Assert.Equal(-5, recipe.BwAdjustment);
     }
 
-    // Bodies that report 0x1402 as just "Manual" put the percentage in 0x1403.
     [Theory]
     [InlineData(100, "DR100")]
     [InlineData(200, "DR200")]
@@ -149,8 +146,8 @@ public class FujiRecipeExtractorTests
     public void Extract_ManualDynamicRange_ResolvesPercentFromDevelopmentDynamicRangeTag(int devRaw, string expected)
     {
         var mn = BuildMakerNote(
-            (0x1402, 3, 1, U16Bytes(0x0001)),       // DynamicRangeSetting -> Manual
-            (0x1403, 3, 1, U16Bytes((ushort)devRaw))); // DevelopmentDynamicRange -> the actual %
+            (0x1402, 3, 1, U16Bytes(0x0001)),
+            (0x1403, 3, 1, U16Bytes((ushort)devRaw)));
         var profile = BuildProfile("FUJIFILM", mn);
 
         var recipe = Extractor.Extract(profile);
@@ -162,7 +159,7 @@ public class FujiRecipeExtractorTests
     [Fact]
     public void Extract_ManualDynamicRange_NoDevelopmentTag_FallsBackToBareManual()
     {
-        var mn = BuildMakerNote((0x1402, 3, 1, U16Bytes(0x0001))); // Manual, no 0x1403 present
+        var mn = BuildMakerNote((0x1402, 3, 1, U16Bytes(0x0001)));
         var profile = BuildProfile("FUJIFILM", mn);
 
         var recipe = Extractor.Extract(profile);
@@ -172,9 +169,9 @@ public class FujiRecipeExtractorTests
     }
 
     [Theory]
-    [InlineData(80, -100, 4, -5)]     // exact /20, in range
-    [InlineData(0, 0, 0, 0)]          // zero shift
-    [InlineData(-180, 180, -9, 9)]    // exact /20, at the ±9 boundary
+    [InlineData(80, -100, 4, -5)]
+    [InlineData(0, 0, 0, 0)]
+    [InlineData(-180, 180, -9, 9)]
     public void Extract_WhiteBalanceShift_DividesRawByTwenty(int rawRed, int rawBlue, int expectedRed, int expectedBlue)
     {
         var mn = BuildMakerNote((0x100a, 9, 2, [.. S32(rawRed), .. S32(rawBlue)]));
@@ -189,7 +186,6 @@ public class FujiRecipeExtractorTests
     [Fact]
     public void Extract_WhiteBalanceShift_NotDivisibleByTwenty_ShowsRawValueAsIs()
     {
-        // Not a multiple of 20: passes through unchanged.
         var mn = BuildMakerNote((0x100a, 9, 2, [.. S32(15), .. S32(0)]));
         var profile = BuildProfile("FUJIFILM", mn);
 
@@ -202,7 +198,6 @@ public class FujiRecipeExtractorTests
     [Fact]
     public void Extract_WhiteBalanceShift_DividedResultOutOfRange_ShowsRawValueAsIs()
     {
-        // Outside the ±9 dial range: passes through unclamped.
         var mn = BuildMakerNote((0x100a, 9, 2, [.. S32(400), .. S32(0)]));
         var profile = BuildProfile("FUJIFILM", mn);
 
@@ -212,14 +207,13 @@ public class FujiRecipeExtractorTests
         Assert.Equal((400, 0), recipe!.WhiteBalanceShift);
     }
 
-    // From a real X-T5 (fw 4.31) file: HighlightTone raw 24 is dial -1.5 (value / -16, not rounded).
     [Fact]
     public void Extract_RealRealaAceFile_HighlightToneHalfStep_DecodesAsMinusOnePointFive()
     {
         var mn = BuildMakerNote(
-            (0x1401, 3, 1, U16Bytes(0x0b00)), // FilmSimulation -> Reala ACE
-            (0x1041, 9, 1, S32(24)),          // HighlightTone raw 24 -> dial -1.5
-            (0x1040, 9, 1, S32(32)));         // ShadowTone raw 32 -> dial -2
+            (0x1401, 3, 1, U16Bytes(0x0b00)),
+            (0x1041, 9, 1, S32(24)),
+            (0x1040, 9, 1, S32(32)));
         var profile = BuildProfile("FUJIFILM", mn, model: "X-T5");
 
         var recipe = Extractor.Extract(profile);
@@ -230,7 +224,6 @@ public class FujiRecipeExtractorTests
         Assert.Equal(-2m, recipe.ShadowTone);
     }
 
-    // Any raw value outside the common range is still divided by 16.
     [Theory]
     [InlineData(-80, 5)]
     [InlineData(-96, 6)]
@@ -251,7 +244,6 @@ public class FujiRecipeExtractorTests
     [Fact]
     public void Extract_ToneRawValueNotDivisibleByEight_ShowsRawValueAsIs()
     {
-        // Not a multiple of 8: passes through unchanged.
         var mn = BuildMakerNote((0x1041, 9, 1, S32(-10)));
         var profile = BuildProfile("FUJIFILM", mn);
 
@@ -264,7 +256,6 @@ public class FujiRecipeExtractorTests
     [Fact]
     public void Extract_ToneRawValueDividedResultOutOfRange_ShowsRawValueAsIs()
     {
-        // Outside ±10 on the dial: passes through unchanged.
         var mn = BuildMakerNote((0x1041, 9, 1, S32(-384)));
         var profile = BuildProfile("FUJIFILM", mn);
 
@@ -282,7 +273,6 @@ public class FujiRecipeExtractorTests
     [InlineData(0x503, "Acros + G Filter")]
     public void Extract_MonochromeFamilySaturation_OverridesFilmSimulation(int saturationRaw, string expectedSim)
     {
-        // A monochrome code in Saturation (0x1003) wins over the colour FilmMode (0x1401).
         var mn = BuildMakerNote(
             (0x1401, 3, 1, U16Bytes(0x200)),
             (0x1003, 3, 1, U16Bytes(saturationRaw)));
@@ -297,20 +287,20 @@ public class FujiRecipeExtractorTests
     [Fact]
     public void Extract_NumericSaturation_DecodesColorLevelNotRawByte()
     {
-        var mn = BuildMakerNote((0x1003, 3, 1, U16Bytes(0xe0))); // +4 highest
+        var mn = BuildMakerNote((0x1003, 3, 1, U16Bytes(0xe0)));
         var profile = BuildProfile("FUJIFILM", mn);
 
         var recipe = Extractor.Extract(profile);
 
         Assert.NotNull(recipe);
         Assert.Equal(4, recipe!.Color);
-        Assert.Null(recipe.FilmSimulation); // no FilmMode tag present, and 0xe0 isn't mono-family
+        Assert.Null(recipe.FilmSimulation);
     }
 
     [Fact]
     public void Extract_UnmappedEnumValue_ReturnsUnknownStringInsteadOfThrowing()
     {
-        var mn = BuildMakerNote((0x1002, 3, 1, U16Bytes(0x9999))); // WhiteBalance, unmapped raw value
+        var mn = BuildMakerNote((0x1002, 3, 1, U16Bytes(0x9999)));
         var profile = BuildProfile("FUJIFILM", mn);
 
         var recipe = Extractor.Extract(profile);
@@ -322,7 +312,7 @@ public class FujiRecipeExtractorTests
     [Fact]
     public void Extract_MissingTag_LeavesFieldNull()
     {
-        var mn = BuildMakerNote((0x1002, 3, 1, U16Bytes(0x0000))); // only WhiteBalance present
+        var mn = BuildMakerNote((0x1002, 3, 1, U16Bytes(0x0000)));
         var profile = BuildProfile("FUJIFILM", mn);
 
         var recipe = Extractor.Extract(profile);
@@ -352,10 +342,9 @@ public class FujiRecipeExtractorTests
     [Fact]
     public void ParseFujiIfd_EntryWithOutOfBoundsOffset_SkipsThatEntryOnly()
     {
-        // The entry pointing past the buffer is dropped, the valid one survives.
         var mn = BuildMakerNote(
             (0x1002, 3, 1, U16Bytes(0x0000)),
-            (0x1401, 2, 200, new byte[200])); // ASCII, 200 bytes -> forces an out-of-line offset
+            (0x1401, 2, 200, new byte[200]));
         var truncated = mn[..(mn.Length - 150)];
 
         var entries = FujiRecipeExtractor.ParseFujiIfd(truncated);
@@ -371,7 +360,7 @@ public class FujiRecipeExtractorTests
         var mn = BuildMakerNote(
             (0x1002, 3, 1, U16Bytes(0x0000)),
             (0x1003, 3, 1, U16Bytes(128)));
-        var truncated = mn[..(mn.Length - 8)]; // cuts off mid-second-entry
+        var truncated = mn[..(mn.Length - 8)];
 
         var entries = FujiRecipeExtractor.ParseFujiIfd(truncated);
 

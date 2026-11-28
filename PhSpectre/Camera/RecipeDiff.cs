@@ -32,7 +32,6 @@ public static class RecipeDiff
         ("B&W Adjustment", r => r.BwAdjustment is { } v ? Signed(v) : null),
     ];
 
-    /// <summary>Compares the decoded slot before and after the writes, so skipped and null fields show as unchanged.</summary>
     public static RecipeDiffResult Compute(IReadOnlyDictionary<ushort, byte[]> slot, SlotEncoding encoding, string model)
     {
         var after = slot.ToDictionary(kv => kv.Key, kv => kv.Value);

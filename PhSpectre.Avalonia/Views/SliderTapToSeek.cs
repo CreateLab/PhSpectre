@@ -7,7 +7,6 @@ using Avalonia.VisualTree;
 
 namespace PhSpectre.Avalonia.Views;
 
-/// <summary>Tapping the track of a Slider.v2 jumps the thumb there; a double tap returns it to <c>Default</c>.</summary>
 public class SliderTapToSeek
 {
     private const double ThumbWidth = 22;
@@ -26,19 +25,18 @@ public class SliderTapToSeek
     {
         if (!slider.Classes.Contains("v2") || !slider.IsEnabled) return;
         if (!e.GetCurrentPoint(slider).Properties.IsLeftButtonPressed) return;
-        // Quick taps on neighbouring sliders also count as a double click.
         bool again = _lastPressed != null && _lastPressed.TryGetTarget(out var last) && last == slider;
         _lastPressed = new(slider);
         if (again && e.ClickCount >= 2)
         {
             slider.Value = GetDefault(slider);
-            e.Handled = true; // keeps the second tap from starting a drag away from the default
+            e.Handled = true;
             return;
         }
-        if (e.Source is Visual v && v.FindAncestorOfType<Thumb>(true) != null) return; // dragging the knob itself
+        if (e.Source is Visual v && v.FindAncestorOfType<Thumb>(true) != null) return;
         if (slider.Orientation != global::Avalonia.Layout.Orientation.Horizontal) return;
 
-        double width = slider.Bounds.Width - ThumbWidth - 20; // template has 10px side margins
+        double width = slider.Bounds.Width - ThumbWidth - 20;
         if (width <= 0) return;
         double x = e.GetPosition(slider).X - 10 - ThumbWidth / 2;
         double t = global::System.Math.Clamp(x / width, 0, 1);

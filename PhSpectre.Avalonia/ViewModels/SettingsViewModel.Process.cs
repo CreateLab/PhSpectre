@@ -6,8 +6,6 @@ using PhSpectre.Rendering;
 
 namespace PhSpectre.Avalonia.ViewModels;
 
-// Edit: one photo, Look, Frame, Export. Border is drawn by ProcessViewModel; Card and Recipe card by the card
-// renderers through ExportMode. Recipe card needs a recipe in EXIF and no Look.
 public partial class SettingsViewModel
 {
     private ProcessViewModel? _process;
@@ -22,7 +20,7 @@ public partial class SettingsViewModel
         }
     }
 
-    [ObservableProperty] private int _editTab; // 0 Look, 1 Frame, 2 Export
+    [ObservableProperty] private int _editTab;
     [ObservableProperty] private FrameType _frameType = FrameType.None;
     [ObservableProperty] private string _frameNotice = "";
 
@@ -32,7 +30,6 @@ public partial class SettingsViewModel
     private bool _noticeFromLook;
     public bool CanUndoFrameSwitch => HasFrameNotice && _noticeFromLook;
 
-    // Undoes the automatic switch from Recipe card to Card.
     [RelayCommand]
     private void UndoFrameSwitch()
     {
@@ -42,16 +39,13 @@ public partial class SettingsViewModel
     }
     partial void OnFrameNoticeChanged(string value) { OnPropertyChanged(nameof(HasFrameNotice)); OnPropertyChanged(nameof(CanUndoFrameSwitch)); }
 
-    // Collage is "tray open" or a collage export mode; Camera is its own screen.
     private bool IsCollageLike => ShowCollageOptions || ExportMode is ExportMode.Collage or ExportMode.CollageInfoOnly;
     public bool IsEditMode => !IsCameraMode && !IsCollageLike;
 
     private bool CardTypeSelected => FrameType is FrameType.Card or FrameType.RecipeCard;
 
-    // The Edit canvas + inspector; false while the card layout (Frame → Card / Recipe card) is shown.
     public bool IsProcessMode => IsEditMode && !(CardTypeSelected && EditTab != 0);
 
-    // The card and collage workspace.
     public bool ShowCardBody => !IsCameraMode && !IsProcessMode;
 
     public bool FrameIsBorder => FrameType == FrameType.Border;
@@ -59,19 +53,15 @@ public partial class SettingsViewModel
     public bool ShowCardHint => !FrameIsBorder && !FrameIsFilm;
     public bool FrameIsCardType => CardTypeSelected;
 
-    // Only the collage uses the old inspector.
     public bool ShowLegacyInspector => ShowCardBody && !IsEditMode;
     public bool ShowLegacyExport => ShowLegacyInspector && ActiveTab == InspectorTab.Export;
 
-    // Wired by the shell to the card renderer.
     public System.Windows.Input.ICommand? CardSaveCommand { get; set; }
     public System.Windows.Input.ICommand? CardSaveAllCommand { get; set; }
     [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private string _cardSaveAllText = "";
     [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty] private bool _cardCanSaveAll;
 
-    // The key tells the live preview when to re-render.
     public PhSpectre.ColorGrading.GradeStack? CardLook => FrameType == FrameType.Card && IsEditMode ? _process?.LookStack() : null;
-    // Card and Recipe card are built from the adjusted (cropped, exposed) photo.
     public PhSpectre.Rendering.PhotoAdjust? CardAdjust => IsEditMode && FrameType is FrameType.Card or FrameType.RecipeCard ? _process?.AdjustForCard() : null;
     public string CardLookKey => (CardLook == null ? "" : _process!.LookKey) + (CardAdjust is { } a ? "|" + a : "");
     public bool IsRecipeCardType => FrameType == FrameType.RecipeCard;
@@ -81,7 +71,6 @@ public partial class SettingsViewModel
 
     partial void OnEditTabChanged(int value)
     {
-        // Leaving Look closes Crop, so Frame and Export show the cropped photo.
         if (value != 0 && _process is { LookSection: not 0 } p) p.LookSection = 0;
         _process?.RaiseEditSection();
         RaiseLayoutChanged();
@@ -123,7 +112,6 @@ public partial class SettingsViewModel
         OnPropertyChanged(nameof(ShowRecipeCardReason)); OnPropertyChanged(nameof(ShowRecipeCardReasonInFrame));
     }
 
-    // Recipe card may stop being allowed.
     private void EnforceFrameAvailability()
     {
         RaiseFrameAvailability();
@@ -141,7 +129,6 @@ public partial class SettingsViewModel
     {
         var r = FrameAvailability.Check(type, HasRecipe, _process?.HasLook == true);
         if (!r.Available) { RaiseLayoutChanged(); return; }
-        // Other frame types keep the notice until the user acts.
         if (type == FrameType.RecipeCard) FrameNotice = "";
         Process.SetBorder(type == FrameType.Border);
         Process.SetFilm(type == FrameType.Film);
@@ -153,7 +140,6 @@ public partial class SettingsViewModel
         if (IsProcessMode) Process.Refresh();
     }
 
-    // A disabled Recipe card cannot be picked.
     public int FrameTypeIndex
     {
         get => (int)FrameType;
@@ -165,8 +151,6 @@ public partial class SettingsViewModel
         }
     }
 
-    // Header of the card layout: Look · Frame (Look returns to the Edit canvas).
-    // Style / Content pickers are hidden while the card export tab is open.
     public bool CardShowsOptions => !(IsEditMode && ActiveTab == InspectorTab.Export);
     public bool CardTabsVisible => !IsRecipeEditorOpen && CardShowsOptions;
     public bool ShowRecipeCardReasonInFrame => ShowRecipeCardReason && CardShowsOptions;
@@ -189,7 +173,6 @@ public partial class SettingsViewModel
         }
     }
 
-    // Called by the shells whenever the current photo changes.
     public void NotifyPhotoChanged()
     {
         if (IsProcessMode) Process.Refresh();

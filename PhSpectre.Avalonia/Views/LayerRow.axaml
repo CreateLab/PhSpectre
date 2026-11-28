@@ -2,7 +2,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              x:Class="PhSpectre.Avalonia.Views.LayerRow">
-    <!-- One applied layer (Preset / LUT): on-off switch, kind + name, remove button. -->
     <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource FieldBorderBrush}"
             BorderThickness="1" CornerRadius="8" Padding="10,6">
         <Grid ColumnDefinitions="Auto,*,Auto">

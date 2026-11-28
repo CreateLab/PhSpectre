@@ -1,6 +1,5 @@
 namespace PhSpectre.Recipes;
 
-// Option lists for manual recipe entry.
 public static class RecipeFieldOptions
 {
     public static readonly IReadOnlyList<string> WhiteBalance =
@@ -12,13 +11,11 @@ public static class RecipeFieldOptions
         "Custom", "Custom 2", "Custom 3", "Custom 4", "Kelvin",
     ];
 
-    // "Manual" is not a dial value, so it is not offered; "Off" means no DR bracketing.
     public static readonly IReadOnlyList<string> DynamicRange =
     [
         "Off", "Auto", "DR100", "DR200", "DR400", "Film Simulation",
     ];
 
-    // Shared by Grain Effect, Color Chrome Effect, Color Chrome FX Blue.
     public static readonly IReadOnlyList<string> ThreeLevel = ["Off", "Weak", "Strong"];
 
     public static readonly IReadOnlyList<string> FilmSimulation =

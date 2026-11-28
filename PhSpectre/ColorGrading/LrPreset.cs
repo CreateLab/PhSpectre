@@ -3,13 +3,11 @@ using System.Xml.Linq;
 
 namespace PhSpectre.ColorGrading;
 
-// An .xmp photo preset: numeric settings and tone curves. What cannot be reproduced is listed in Skipped.
 public sealed class LrPreset
 {
     private static readonly XNamespace Crs = "http://ns.adobe.com/camera-raw-settings/1.0/";
     private static readonly XNamespace Rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 
-    // Recognised but not implemented; reported when non-zero.
     private static readonly string[] UnsupportedKeys =
     [
         "Texture", "Clarity2012", "Dehaze", "RGBTable"
@@ -18,7 +16,6 @@ public sealed class LrPreset
     public string? Name { get; }
     public bool Monochrome { get; }
     public IReadOnlyDictionary<string, float> Values { get; }
-    // Curve name ("Master", "Red", "Green", "Blue") -> control points in 0..255 space.
     public IReadOnlyDictionary<string, (float X, float Y)[]> Curves { get; }
     public IReadOnlyList<string> Skipped { get; }
 
@@ -28,7 +25,6 @@ public sealed class LrPreset
         Name = name; Monochrome = mono; Values = values; Curves = curves; Skipped = skipped;
     }
 
-    // A preset made of the app's own controls.
     internal static LrPreset FromSettings(Dictionary<string, float> values, Dictionary<string, (float, float)[]> curves) =>
         new(null, false, values, curves, []);
 

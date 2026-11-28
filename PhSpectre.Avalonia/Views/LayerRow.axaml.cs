@@ -19,7 +19,6 @@ public partial class LayerRow : UserControl
         AvaloniaProperty.Register<LayerRow, ICommand?>(nameof(ClearCommand));
 
     public bool IsOn { get => GetValue(IsOnProperty); set => SetValue(IsOnProperty, value); }
-    /// <summary>What kind of layer it is: "Preset", "LUT".</summary>
     public string? Kind { get => GetValue(KindProperty); set => SetValue(KindProperty, value); }
     public string? LayerName { get => GetValue(LayerNameProperty); set => SetValue(LayerNameProperty, value); }
     public ICommand? ClearCommand { get => GetValue(ClearCommandProperty); set => SetValue(ClearCommandProperty, value); }

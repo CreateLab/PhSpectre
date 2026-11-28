@@ -7,7 +7,6 @@ using PhSpectre.Localization;
 
 namespace PhSpectre.Avalonia.ViewModels;
 
-// The user's own looks: saving the current settings as one, and the layer such a look takes.
 public partial class ProcessViewModel
 {
     private SavedLook? _saved;
@@ -27,7 +26,6 @@ public partial class ProcessViewModel
 
     private void RemoveSaved() { _saved = null; _savedEntry = null; SavedStrength = 100; }
 
-    // A look made of a look and more sliders could not repeat the picture exactly, so it is not offered.
     public bool CanSaveLook => HasPhoto && !HasSaved
         && ((HasPreset && PresetEnabled) || (HasLut && LutEnabled)
             || !SavedLook.LookPart(Adjust.Value.Normalized()).IsNoOp);
@@ -54,7 +52,6 @@ public partial class ProcessViewModel
         RefreshLibrary();
     }
 
-    /// <summary>The bytes of a user's look, for saving it to a file.</summary>
     public byte[]? LookFile(GradeItemViewModel item)
     {
         try { return item.Entry.Kind == GradeKind.Look ? Grades.ReadBytes(item.Entry) : null; }

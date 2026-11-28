@@ -17,10 +17,8 @@ internal sealed class ImageSamplerService
         return ExtractPixels(image);
     }
 
-    // Clones before resizing, so the caller's image is untouched.
     public Task<(byte R, byte G, byte B)[]> SampleAsync(
-        Image<Rgb24> image,
-        CancellationToken cancellationToken = default)
+        Image<Rgb24> image)
     {
         using var clone = image.Clone(ctx => ctx.AutoOrient().Resize(SampleSize, SampleSize));
         return Task.FromResult(ExtractPixels(clone));

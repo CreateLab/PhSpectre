@@ -7,11 +7,9 @@
              x:Class="PhSpectre.Avalonia.Views.EditCanvas"
              x:DataType="vm:ProcessViewModel">
 
-    <!-- Edit canvas; DataContext = Settings.Process. -->
     <Grid Background="{DynamicResource StageBrush}">
         <Image x:Name="Photo" Source="{Binding Shown}" Stretch="Uniform" Margin="{Binding StageMargin}" IsVisible="{Binding ShowPhotoView}"/>
 
-        <!-- 100% view -->
         <Grid x:Name="DetailHost" Background="Transparent" ClipToBounds="True" Cursor="SizeAll" IsVisible="{Binding IsDetailActive}">
             <Image x:Name="DetailImage" Source="{Binding Detail}" Stretch="Fill" HorizontalAlignment="Center" VerticalAlignment="Center"
                    RenderOptions.BitmapInterpolationMode="None" IsVisible="{Binding ShowDetail}"/>
@@ -21,7 +19,6 @@
             </Border>
         </Grid>
 
-        <!-- Crop: the whole photo moved by transforms under a clipping window -->
         <Grid x:Name="CropHost" Margin="{Binding StageMargin}" Background="Transparent" IsVisible="{Binding ShowCropView}">
             <Border x:Name="CropWindow" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Grid>
@@ -29,7 +26,6 @@
                         <Image x:Name="CropImage" Source="{Binding CropBase}" Stretch="Fill" RenderTransformOrigin="50%,50%"
                                RenderOptions.BitmapInterpolationMode="MediumQuality"/>
                     </Canvas>
-                    <!-- Thirds grid -->
                     <Grid IsHitTestVisible="False" ColumnDefinitions="*,*,*" RowDefinitions="*,*,*">
                         <Border Grid.Row="0" Grid.Column="0" BorderBrush="#66FFFFFF" BorderThickness="0,0,1,1"/>
                         <Border Grid.Row="0" Grid.Column="1" BorderBrush="#66FFFFFF" BorderThickness="0,0,1,1"/>
@@ -62,7 +58,6 @@
             <TextBlock Text="{Binding PhotoName}" HorizontalAlignment="Center" Classes="hint"/>
         </StackPanel>
 
-        <!-- Canvas toolbar -->
         <Border Classes="pill" IsVisible="{Binding ShowCompare}" Padding="10,6"
                 HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="{Binding CompareMargin}">
             <local:CompareSwitch SelectedIndex="{Binding CompareIndex}"
@@ -85,7 +80,6 @@
                                  AutomationProperties.Name="{l:T 'Histogram'}"/>
         </Border>
 
-        <!-- Why the frame type changed on its own -->
         <Border IsVisible="{Binding Settings.HasFrameNotice}" HorizontalAlignment="Center" VerticalAlignment="Top"
                 Margin="16" Padding="14,10" CornerRadius="8" Background="{DynamicResource SurfaceBrush}"
                 BorderBrush="{DynamicResource FieldBorderBrush}" BorderThickness="1">

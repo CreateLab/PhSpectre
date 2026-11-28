@@ -2,7 +2,6 @@ using System.Text;
 
 namespace PhSpectre.Camera;
 
-/// <summary>A text dump for adding an unverified model. No serial number, slot names reduced to their length.</summary>
 public static class FujiCameraReport
 {
     public static string Build(FujiCameraSnapshot snapshot, string appVersion)

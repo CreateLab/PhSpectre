@@ -5,15 +5,12 @@ using SixLabors.ImageSharp.Processing;
 
 namespace PhSpectre.Rendering;
 
-// TargetAspect is the collage alone, before the swatch panel and metadata strip.
 public sealed record CollageOptions(Color GutterColor, int GutterThickness, double TargetAspect, int MaxLongEdge = 2400);
 
-// Each photo's share of the displayed area; sums to 1.
 public sealed record CollageResult(Image<Rgb24> Image, IReadOnlyList<double> AreaWeights);
 
 public static class CollageComposer
 {
-    // A row of photos [StartIndex, StartIndex+Count) sharing its height; HeightFraction values sum to 1.
     internal readonly record struct PlannedRow(int StartIndex, int Count, double HeightFraction);
 
     public static CollageResult Compose(IReadOnlyList<Image<Rgb24>> photos, CollageOptions options)
@@ -44,7 +41,6 @@ public static class CollageComposer
         {
             ctx.Fill(options.GutterColor);
 
-            // Rows are planned without gutters; the gutter is then cut from each cell.
             double y = 0;
             foreach (var row in rows)
             {
@@ -82,7 +78,6 @@ public static class CollageComposer
         return new CollageResult(canvas, areaWeights);
     }
 
-    // Cover-crops the photo into the cell minus half a gutter per edge; a gutter larger than the cell is ignored.
     private static Rectangle DrawPhotoIntoCell(IImageProcessingContext ctx, Image<Rgb24> photo, Rectangle cellRect, int gutter)
     {
         int insetX = gutter / 2, insetY = gutter / 2;
@@ -101,10 +96,8 @@ public static class CollageComposer
         return inner;
     }
 
-    // Every partition is tried up to this many photos; the count doubles with each one more.
     private const int ExhaustiveLimit = 16;
 
-    // The contiguous row partition closest to targetAspect.
     internal static IReadOnlyList<PlannedRow> PlanRows(IReadOnlyList<double> aspectRatios, double targetAspect)
     {
         int n = aspectRatios.Count;
@@ -144,7 +137,6 @@ public static class CollageComposer
             }
 
             double overallAspect = 1.0 / totalHeight;
-            // Log space scores too wide and too tall alike.
             double score = Math.Abs(Math.Log(overallAspect / targetAspect));
 
             if (score < bestScore)
@@ -159,7 +151,6 @@ public static class CollageComposer
         return best!;
     }
 
-    // For many photos: for each number of rows, cut where the running width passes an equal share.
     private static IReadOnlyList<PlannedRow> PlanBalancedRows(double[] prefix, double targetAspect)
     {
         int n = prefix.Length - 1;
@@ -174,7 +165,6 @@ public static class CollageComposer
             {
                 double share = prefix[n] * r / rows;
                 int end = start + 1;
-                // Leave at least one photo for each row still to come.
                 while (end < n - (rows - r) && Math.Abs(prefix[end + 1] - share) <= Math.Abs(prefix[end] - share)) end++;
                 if (r == rows) end = n;
                 spans.Add((start, end - start));

@@ -12,7 +12,6 @@ internal sealed class UpdateCheckState
     public string? DismissedVersion { get; set; }
 }
 
-// Best-effort JSON file: if reading or writing fails, the check simply runs again next launch.
 internal static class UpdateCheckStorage
 {
     private static string FilePath => Path.Combine(

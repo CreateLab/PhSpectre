@@ -19,7 +19,6 @@ public enum MetaStyle    { FilmStrip, Overlay }
 public enum Theme        { Dark, Light }
 public enum OutputFormat { Png, Jpeg }
 
-// Social frame sizes; the card is letterboxed, never cropped.
 public enum ExportPreset { Original, Square, InstagramPost, Story, TelegramLandscape }
 
 public enum SwatchShape { Rectangle, Rounded, Circle }
@@ -30,11 +29,9 @@ public static class PaletteImageRenderer
 {
     private record ThemeColors(Color Background, Color Text);
 
-    // Background half of GetThemeColors, for callers that must match it exactly (e.g. the collage gutter).
     public static Color GetBackgroundColor(Theme theme, Color? customBackground = null) =>
         GetThemeColors(theme, customBackground).Background;
 
-    // Text-color counterpart to GetBackgroundColor, for RecipeCardRenderer.
     internal static Color GetTextColor(Theme theme, Color? customBackground = null) =>
         GetThemeColors(theme, customBackground).Text;
 
@@ -50,12 +47,9 @@ public static class PaletteImageRenderer
             : new ThemeColors(Color.ParseHex("111111"), Color.White);
     }
 
-    // Card background: a flat fill, or the blurred photo under a scrim (Brightness cannot lift near-black). Blur
-    // runs on a downscaled copy. With photoBoxHeight the crop matches the sharp photo drawn on top.
     internal static void FillCardBackground(
         IImageProcessingContext ctx, Image<Rgb24> sourcePhoto, int w, int h,
-        Theme theme, Color? customBackground, bool useBlurredBackground,
-        int? photoBoxHeight = null)
+        Theme theme, Color? customBackground, bool useBlurredBackground)
     {
         if (!useBlurredBackground)
         {
@@ -63,12 +57,10 @@ public static class PaletteImageRenderer
             return;
         }
 
-        // The blurred backdrop gets only a light tint.
         Color scrimColor = theme == Theme.Dark ? Color.Black : Color.White;
         DrawBlurredBackdrop(ctx, sourcePhoto, w, h, scrimColor);
     }
 
-    // Blurred downscaled; the radius is relative to the card width.
     private static void DrawBlurredBackdrop(
         IImageProcessingContext ctx, Image<Rgb24> sourcePhoto, int w, int h, Color scrimColor)
     {
@@ -79,7 +71,6 @@ public static class PaletteImageRenderer
         const float scrimOpacity = 0.12f;
         int workW = Math.Max(2, Math.Min(blurWorkWidth, w));
         int workH = Math.Max(2, (int)Math.Round(h * (workW / (double)w)));
-        // The kernel must stay smaller than the image.
         float sigma = Math.Min(workW * 0.05f, (Math.Min(workW, workH) - 1) / 3f);
 
         using var backdrop = sourcePhoto.Clone(c =>
@@ -97,7 +88,7 @@ public static class PaletteImageRenderer
         if (sigma >= 0.5f)
             backdrop.Mutate(c => c.GaussianBlur(sigma));
 
-        // Fill with a translucent colour replaces instead of blending, hence DrawImage with opacity.
+        // Filling with a translucent colour replaces instead of blending, hence DrawImage with opacity.
         using (var scrim = new Image<Rgb24>(workW, workH, scrimColor.ToPixel<Rgb24>()))
             backdrop.Mutate(c => c.DrawImage(scrim, Point.Empty, scrimOpacity));
 
@@ -105,7 +96,6 @@ public static class PaletteImageRenderer
         ctx.DrawImage(backdrop, Point.Empty, 1f);
     }
 
-    // 12 display-formatted metadata fields. Camera, Lens, Focal, Aperture, Shutter, Iso and Date are user-editable; the rest are always read from EXIF.
     public record PhotoMetadata(
         string Camera, string Lens,
         string Focal,  string FocalEq,
@@ -144,7 +134,6 @@ public static class PaletteImageRenderer
             labelScale, swatchScale, showPercent, swatchShape, sortOrder, customBackground, compositionGuide, useBlurredBackground, qr);
     }
 
-    // Renders from an already-decoded image (caller owns disposal and has auto-oriented it).
     public static void Render(
         Image<Rgb24> original,
         ColorPalette palette,
@@ -218,11 +207,10 @@ public static class PaletteImageRenderer
 
         if (exportPreset != ExportPreset.Original)
         {
-            // (width, height, safe-top, safe-bottom); safe margins keep content clear of story UI chrome.
             var (targetW, targetH, safeTop, safeBottom) = exportPreset switch
             {
                 ExportPreset.Square            => (1080, 1080, 0, 0),
-                ExportPreset.InstagramPost     => (1080, 1350, 0, 0),   // IG feed default is now 4:5
+                ExportPreset.InstagramPost     => (1080, 1350, 0, 0),
                 ExportPreset.Story             => (1080, 1920, 250, 340),
                 ExportPreset.TelegramLandscape => (1920, 1080, 0, 0),
                 _ => (canvas.Width, canvas.Height, 0, 0)
@@ -237,12 +225,10 @@ public static class PaletteImageRenderer
             if (format == OutputFormat.Jpeg)
                 canvas.SaveAsJpeg(outputPath, new JpegEncoder { Quality = ExportDefaults.JpegQuality });
             else
-                // Adaptive PNG filtering is about 2x slower, not worth it on large canvases.
                 canvas.SaveAsPng(outputPath, new PngEncoder { FilterMethod = PngFilterMethod.None });
         }
     }
 
-    // safeTop and safeBottom shrink the usable area.
     private static Image<Rgb24> FitToFrame(Image<Rgb24> canvas, int targetW, int targetH, Color background, int safeTop = 0, int safeBottom = 0)
     {
         int innerH = targetH - safeTop - safeBottom;
@@ -262,7 +248,6 @@ public static class PaletteImageRenderer
         return frame;
     }
 
-    // Shared padding unit: 2.5% of the card width, at least 12 px.
     internal static int CardPadding(int cardWidth) => Math.Max(12, (int)Math.Round(cardWidth * 0.025));
 
     private static Image<Rgb24> BuildLandscapeCanvas(
@@ -279,7 +264,6 @@ public static class PaletteImageRenderer
         int n = palette.Swatches.Count;
         var tc = GetThemeColors(theme, customBackground);
 
-        // Sizes derive from the card width, so labels scale with the photo.
         int margin   = CardPadding(original.Width);
         int gap      = n >= 6 ? Math.Max(4, original.Width / 100) : Math.Max(4, margin / 2);
         int swatchH  = (int)(Math.Max(44, original.Height * 0.15) * swatchScale);
@@ -291,10 +275,8 @@ public static class PaletteImageRenderer
             ? FitSwatchFont(swatchFs, swatchW - 2 * textPad, showHex)
             : null;
 
-        // The QR goes first; the camera plate takes the remaining width.
         int qrBoxSize = QrCodeRenderer.SuggestBoxSize(original.Width);
         int qrBelowH  = QrCodeRenderer.ComputeBelowBlockHeight(qr, qrBoxSize, margin, downscale);
-        // The plate shares the QR row only if 40% of the width is left.
         int qrImgSize = qr != null ? QrCodeRenderer.PredictImageSize(qr, qrBoxSize, downscale) : 0;
         bool plateBesideQr = qr != null && style == MetaStyle.FilmStrip
             && original.Width - (qrImgSize + 2 * margin) >= original.Width * 0.4;
@@ -304,7 +286,6 @@ public static class PaletteImageRenderer
         bool plateInRow = plateBesideQr && lines.Length > 0;
         int qrRowH = plateInRow ? Math.Max(qrBelowH, stripH) : qrBelowH;
 
-        // Order: photo, swatches, QR, filmstrip.
         int swatchPanelY = original.Height;
         int labelH       = labelLines > 0 && hexBelow ? (int)swatchFs * labelLines + textPad : 0;
         int panelH       = margin + swatchH + labelH + margin;
@@ -356,7 +337,6 @@ public static class PaletteImageRenderer
         int n = palette.Swatches.Count;
         var tc = GetThemeColors(theme, customBackground);
 
-        // Swatch panel (always computed, column added only when showSwatches)
         int panelW   = (int)(Math.Max(100, original.Width / 5) * swatchScale);
         int margin   = CardPadding(original.Width + (showSwatches ? panelW : 0));
         int gap      = n >= 6 ? Math.Max(4, original.Width / 100) : Math.Max(4, margin / 2);
@@ -369,13 +349,11 @@ public static class PaletteImageRenderer
             ? FitSwatchFont(swatchFs, swatchW - 2 * textPad, showHex)
             : null;
 
-        // Reserve extra space per swatch when the label is drawn below
         int labelH  = labelLines > 0 && hexBelow ? (int)swatchFs * labelLines + textPad : 0;
         int swatchH = (original.Height - 2 * margin - (n - 1) * gap - n * labelH) / n;
 
         int canvasW = showSwatches ? original.Width + panelW : original.Width;
 
-        // QR first, as in the landscape layout.
         int qrBoxSize = QrCodeRenderer.SuggestBoxSize(canvasW);
         int qrBelowH  = QrCodeRenderer.ComputeBelowBlockHeight(qr, qrBoxSize, margin, downscale);
         int qrImgSize = qr != null ? QrCodeRenderer.PredictImageSize(qr, qrBoxSize, downscale) : 0;
@@ -383,7 +361,6 @@ public static class PaletteImageRenderer
             && canvasW - (qrImgSize + 2 * margin) >= canvasW * 0.4;
         int plateWidth = plateBesideQr ? canvasW - (qrImgSize + 2 * margin) : canvasW;
 
-        // In overlay mode the box covers only the photo, so fit text to the photo width
         int stripWidth = style == MetaStyle.Overlay ? original.Width : plateWidth;
         (string[] lines, int stripH, float metaFs, Font? metaFont) = PrepareStrip(exif, verbosity, stripWidth, labelScale);
         bool plateInRow = plateBesideQr && lines.Length > 0;
@@ -393,7 +370,6 @@ public static class PaletteImageRenderer
             ? original.Height + stripH
             : original.Height) + qrRowH;
 
-        // The QR sits after the photo and before the filmstrip.
         int qrBlockY = original.Height;
         int stripY   = style == MetaStyle.FilmStrip
             ? (plateInRow ? qrBlockY + (qrRowH - stripH) / 2 : qrBlockY + qrRowH)
@@ -440,7 +416,6 @@ public static class PaletteImageRenderer
         return canvas;
     }
 
-    // Internal: RecipeCardRenderer reuses it to draw the same camera-info strip.
     internal static (string[] lines, int stripH, float fontSize, Font? font) PrepareStrip(
         PhotoMetadata? exif, MetaVerbosity verbosity, int photoWidth, float labelScale = 1.0f)
     {
@@ -450,7 +425,6 @@ public static class PaletteImageRenderer
         string[] lines = BuildMetaLines(exif, verbosity);
         if (lines.Length == 0) return ([], 0, 0f, null);
 
-        // Font size fits a reference string to the width, so the text capacity is the same on every platform.
         const int targetChars = 70;
         var probeFont   = ResolveMetaFont(100f);
         float probeW    = TextMeasurer.MeasureSize(new string('0', targetChars), new TextOptions(probeFont)).Width;
@@ -472,7 +446,6 @@ public static class PaletteImageRenderer
         const string sep = "  ·  ";
         var opts = new TextOptions(font);
 
-        // Remove consecutive duplicate words per segment
         var segs = text.Split(sep)
             .Select(seg =>
             {
@@ -491,17 +464,14 @@ public static class PaletteImageRenderer
 
         if (Fits(Build())) return Build();
 
-        // Trim words from the right, never skipping a segment
         while (segs.Count > 0)
         {
             var last = segs[^1];
             last.RemoveAt(last.Count - 1);
 
-            // Drop trailing punctuation
             while (last.Count > 0 && last[^1].All(c => !char.IsLetterOrDigit(c)))
                 last.RemoveAt(last.Count - 1);
 
-            // Drop an empty segment or a lone word
             if (last.Count <= 1)
                 segs.RemoveAt(segs.Count - 1);
 
@@ -539,7 +509,6 @@ public static class PaletteImageRenderer
         }
         else
         {
-            // The blurred backdrop is already painted.
             if (!useBlurredBackground)
                 ctx.Fill(tc.Background, new RectangleF(x, y, w, stripH));
             for (int i = 0; i < lines.Length; i++)
@@ -577,7 +546,6 @@ public static class PaletteImageRenderer
         }
     }
 
-    // The 1-2 label lines on/under a swatch: hex on top, percentage below, or whichever single one is active.
     private static string[] BuildSwatchLabelLines(ColorSwatch swatch, bool showHex, bool showPercent)
     {
         if (showHex && showPercent) return [swatch.Hex, swatch.Percentage.ToString("P0")];
@@ -586,13 +554,11 @@ public static class PaletteImageRenderer
         return [];
     }
 
-    // Below the swatch (top aligned at origin) or centred in it.
     private static void DrawSwatchLabelLines(
         IImageProcessingContext ctx, Font font, string[] lines, float centerX, float originY, float lineHeight, Color color, bool down)
     {
         if (lines.Length == 0) return;
 
-        // VerticalAlignment.Center only centres one line, so stacked labels are positioned by hand.
         if (!down && lines.Length == 1)
         {
             ctx.DrawText(new RichTextOptions(font)
@@ -615,7 +581,6 @@ public static class PaletteImageRenderer
         }
     }
 
-    // Fills a swatch with the requested shape, shared by the landscape row and the portrait column.
     private static void FillSwatchShape(IImageProcessingContext ctx, Color color, float x, float y, float w, float h, SwatchShape shape)
     {
         switch (shape)
@@ -633,7 +598,6 @@ public static class PaletteImageRenderer
         }
     }
 
-    // This ImageSharp.Drawing version has no rounded rectangle.
     internal static IPath RoundedRectPath(float x, float y, float w, float h, float r)
     {
         var pb = new PathBuilder();
@@ -649,8 +613,6 @@ public static class PaletteImageRenderer
         pb.CloseFigure();
         return pb.Build();
     }
-
-    // Composition guide
 
     internal static void DrawCompositionGuide(IImageProcessingContext ctx, CompositionGuide guide, float x, float y, float w, float h)
     {
@@ -672,7 +634,6 @@ public static class PaletteImageRenderer
                 }
                 break;
             case CompositionGuide.GoldenRatio:
-                // Phi grid: 0.382 and 0.618
                 foreach (var f in new[] { 0.382f, 0.618f })
                 {
                     yield return (new PointF(x + w * f, y), new PointF(x + w * f, y + h));
@@ -695,7 +656,6 @@ public static class PaletteImageRenderer
         }
     }
 
-    // Foot of the perpendicular from p onto line a-b (builds the golden-triangle legs).
     internal static PointF PerpendicularFoot(PointF p, PointF a, PointF b)
     {
         float abx = b.X - a.X, aby = b.Y - a.Y;
@@ -703,7 +663,6 @@ public static class PaletteImageRenderer
         return new PointF(a.X + t * abx, a.Y + t * aby);
     }
 
-    // Black and white double stroke stays visible anywhere.
     private static void DrawGuideLine(IImageProcessingContext ctx, PointF p1, PointF p2, float thickness)
     {
         var pb = new PathBuilder();
@@ -735,7 +694,6 @@ public static class PaletteImageRenderer
         return raw.Where(l => !string.IsNullOrWhiteSpace(l)).ToArray();
     }
 
-    // Metadata only, without decoding pixels.
     public static PhotoMetadata? ReadMetadata(string path)
     {
         try
@@ -748,7 +706,6 @@ public static class PaletteImageRenderer
 
     public static PhotoMetadata? ReadMetadata(Image image) => ReadMetadata(image.Metadata);
 
-    // Adds the colour profile and the Fuji film simulation.
     private static PhotoMetadata? ReadMetadata(ImageMetadata md)
     {
         var meta = ReadMetadata(md.ExifProfile);
@@ -834,7 +791,6 @@ public static class PaletteImageRenderer
         catch { return null; }
     }
 
-    // ImageSharp keeps ICC tag types internal, so the 'desc' tag is read from the bytes.
     internal static string? IccDescription(byte[] d)
     {
         try
@@ -845,15 +801,15 @@ public static class PaletteImageRenderer
             for (int i = 0; i < count && 132 + i * 12 + 12 <= d.Length; i++)
             {
                 int e = 132 + i * 12;
-                if (U32(d, e) != 0x64657363) continue; // 'desc'
+                if (U32(d, e) != 0x64657363) continue;
                 int off = (int)U32(d, e + 4);
                 uint type = U32(d, off);
-                if (type == 0x64657363) // 'desc': ASCII length then bytes (includes trailing NUL)
+                if (type == 0x64657363)
                 {
                     int n = (int)U32(d, off + 8);
                     return System.Text.Encoding.ASCII.GetString(d, off + 12, Math.Max(0, n - 1)).Trim();
                 }
-                if (type == 0x6D6C7563) // 'mluc': first record, UTF-16BE
+                if (type == 0x6D6C7563)
                 {
                     int len = (int)U32(d, off + 20), so = (int)U32(d, off + 24);
                     return System.Text.Encoding.BigEndianUnicode.GetString(d, off + so, len).Trim(' ', ' ');
@@ -864,8 +820,6 @@ public static class PaletteImageRenderer
         return null;
     }
 
-    // Cameras print fast speeds as fractions and slow ones in seconds. The invariant dot is what the QR link and the
-    // metadata editor read back.
     private static string ShutterText(uint numerator, uint denominator)
     {
         if (numerator == 0) return "";
@@ -875,7 +829,6 @@ public static class PaletteImageRenderer
             : string.Create(CultureInfo.InvariantCulture, $"{seconds:0.#}s");
     }
 
-    // Embedded JetBrains Mono gives the same glyph widths on desktop and Android.
     private static readonly FontFamily? EmbeddedMonoFamily = LoadEmbeddedMonoFont();
 
     private static FontFamily? LoadEmbeddedMonoFont()
@@ -898,16 +851,14 @@ public static class PaletteImageRenderer
         }
     }
 
-    // style defaults to Regular; QR captions ask for Bold (camera line). Falls back to Regular when a family has no bold variant.
     internal static Font ResolveMetaFont(float size, FontStyle style = FontStyle.Regular)
     {
         if (EmbeddedMonoFamily is { } embedded)
         {
             try { return embedded.CreateFont(size, style); }
-            catch { /* fall through to the system-font chain below */ }
+            catch { }
         }
 
-        // Desktop names first, then common Android system fonts, so mobile doesn't hit the last resort below.
         foreach (string name in new[]
         {
             "Consolas", "Courier New", "Lucida Console",
@@ -917,10 +868,9 @@ public static class PaletteImageRenderer
         {
             try { return SystemFonts.CreateFont(name, size, style); }
             catch (FontFamilyNotFoundException) { }
-            catch when (style != FontStyle.Regular) { } // family has no such style — try the next
+            catch when (style != FontStyle.Regular) { }
         }
 
-        // Last resort: any family except emoji and symbol fonts.
         var families = SystemFonts.Families.ToList();
         var textFamily = families.FirstOrDefault(f =>
             !string.IsNullOrEmpty(f.Name) &&
@@ -935,7 +885,6 @@ public static class PaletteImageRenderer
         catch when (style != FontStyle.Regular) { return family.CreateFont(size, FontStyle.Regular); }
     }
 
-    // For QR captions, which are free text.
     internal static Font ResolveSansFont(float size, FontStyle style = FontStyle.Regular)
     {
         foreach (string name in new[]
@@ -946,7 +895,7 @@ public static class PaletteImageRenderer
         {
             try { return SystemFonts.CreateFont(name, size, style); }
             catch (FontFamilyNotFoundException) { }
-            catch when (style != FontStyle.Regular) { } // family has no such style — try the next
+            catch when (style != FontStyle.Regular) { }
         }
 
         var families = SystemFonts.Families.ToList();
@@ -963,13 +912,11 @@ public static class PaletteImageRenderer
         catch when (style != FontStyle.Regular) { return family.CreateFont(size, FontStyle.Regular); }
     }
 
-    // Shrinks the hex-label font until "#000000" fits inside the swatch; panel geometry alone overflows on narrow swatches.
     private static Font FitSwatchFont(float startSize, float maxTextWidth, bool showHex = true)
     {
         const float minSize = 10f;
         if (maxTextWidth <= 0) return ResolveMetaFont(minSize);
 
-        // "#000000" when a hex label is drawn, else "100%": the widest string each style can produce.
         string probe = showHex ? "#000000" : "100%";
         for (float size = startSize; size > minSize; size -= 2f)
         {
@@ -989,7 +936,6 @@ public static class PaletteImageRenderer
     internal static Color ContrastColor(byte r, byte g, byte b)
         => RelativeLuminance(r, g, b) < 0.179 ? Color.White : Color.Black;
 
-    // RGB to hue (0-360, 0 for achromatic); only hue is needed for sorting.
     internal static float RgbToHue(byte r, byte g, byte b)
     {
         float rf = r / 255f, gf = g / 255f, bf = b / 255f;
@@ -1014,7 +960,6 @@ public static class PaletteImageRenderer
         _                   => swatches.ToList()
     };
 
-    // Overlay text colour from the top-left corner: luminance threshold 0.35 under a 55% overlay.
     internal static Color GetOverlayTextColor(Image<Rgb24> image)
     {
         int sampleW = Math.Max(1, image.Width  / 4);

@@ -4,7 +4,6 @@ using Xunit;
 
 namespace PhSpecre.Tests;
 
-// Every look listed in looks.json must ship and load.
 public class BundledLooksTests
 {
     private sealed record Item(string Id, string Name, string Kind, string Category, string File);

@@ -33,7 +33,6 @@ public class LocalizationTests
             foreach (var (key, value) in Loc.Load(code))
                 foreach (var form in key.Contains('|') ? [value] : value.Split('|'))
                 {
-                    // "{1} of {0}" may reorder placeholders but not drop or invent one.
                     Assert.True(Placeholders(key).SetEquals(Placeholders(form)), $"{code}: {key} -> {form}");
                     Assert.False(string.IsNullOrWhiteSpace(form), $"{code}: {key} is empty");
                 }
@@ -62,7 +61,6 @@ public class LocalizationTests
             .Where(f => f.Extension is ".cs" or ".axaml")
             .Where(f => !Regex.IsMatch(f.FullName, @"[\\/](bin|obj)[\\/]"));
 
-        // Tables whose labels go through Loc.T later: film edge choices, recipe diff fields, encoder labels.
         string[] tables =
         [
             @"\(" + Literal + @",\s*\[(?:\]|FilmToken)",
@@ -90,7 +88,6 @@ public class LocalizationTests
         }
     }
 
-    // Keys that reach Loc.T through a variable.
     private static IEnumerable<string> DataKeys()
     {
         var recipe = new FilmRecipe(RecipeSource.Manual, null, "", "", null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null)

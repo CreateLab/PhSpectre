@@ -1,10 +1,8 @@
 ﻿using Android.App;
 using Android.Content.PM;
-using Avalonia;
 using Avalonia.Android;
 
 #if !PLAY_STORE
-// Only the GitHub APK checks for updates; the Play build asks for no permissions.
 [assembly: global::Android.App.UsesPermission(global::Android.Manifest.Permission.Internet)]
 #endif
 

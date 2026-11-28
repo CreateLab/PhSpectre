@@ -4,7 +4,6 @@ using Xunit;
 
 namespace PhSpecre.Tests;
 
-// System.Text.Json drops ValueTuple names; WhiteBalanceShiftJsonConverter keeps them.
 public class FilmRecipeJsonTests
 {
     private static FilmRecipe Minimal((int, int)? shift) => new(

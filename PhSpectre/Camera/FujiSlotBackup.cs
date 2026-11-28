@@ -2,7 +2,6 @@ using System.Text.Json;
 
 namespace PhSpectre.Camera;
 
-/// <summary>A restore point: the raw slot properties of one slot, saved before anything is written to it.</summary>
 public sealed record FujiSlotBackup(string Model, int Slot, DateTimeOffset Created, string? SlotName,
     IReadOnlyDictionary<ushort, byte[]> Properties)
 {

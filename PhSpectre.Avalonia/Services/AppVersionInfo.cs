@@ -3,14 +3,11 @@ using System.Reflection;
 
 namespace PhSpectre.Avalonia.Services;
 
-// CI stamps "1.2.0+<sha>" (release.yml). Anything that is not X.Y.Z, such as the local default "0.0.0-dev", counts
-// as a dev build.
 public static class AppVersionInfo
 {
     public static string DisplayVersion { get; }
     public static string? BuildSha { get; }
     public static Version? Version { get; }
-    public static bool IsDev => Version is null;
 
     static AppVersionInfo()
     {

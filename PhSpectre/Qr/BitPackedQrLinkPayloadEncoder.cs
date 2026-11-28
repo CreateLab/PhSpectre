@@ -5,15 +5,13 @@ using PhSpectre.Models;
 
 namespace PhSpectre.Qr;
 
-// Bit-packed payload of the phspectre-view URL, matching the format comment in that repo's index.html. Values the
-// viewer's enums lack fall back to the closest one.
+// Must match the format comment in index.html of the phspectre-view repository.
 public sealed class BitPackedQrLinkPayloadEncoder : IQrLinkPayloadEncoder
 {
     public string Encode(QrLinkFields fields)
     {
         bool hasRecipe = fields.Recipe != null;
         bool hasNote = !string.IsNullOrWhiteSpace(fields.Note);
-        // bit1 (hasPhoto) is never set.
         byte flags = (byte)((hasRecipe ? 1 : 0) | (hasNote ? 4 : 0));
 
         using var ms = new MemoryStream();
@@ -34,7 +32,6 @@ public sealed class BitPackedQrLinkPayloadEncoder : IQrLinkPayloadEncoder
         return ToBase64Url(ms.ToArray());
     }
 
-    // Exposure block: 5 bytes, MSB first
     private static byte[] EncodeExposure(QrLinkFields f)
     {
         var w = new BitWriter(40);
@@ -45,13 +42,12 @@ public sealed class BitPackedQrLinkPayloadEncoder : IQrLinkPayloadEncoder
         return w.ToBytes(5);
     }
 
-    // Recipe block: 8 bytes, MSB first
     private static byte[] EncodeRecipe(FilmRecipe r)
     {
         var w = new BitWriter(64);
         w.Write(SimCode(r.FilmSimulation), 5);
         w.Write(WbCode(r.WhiteBalance), 4);
-        w.Write(0, 10); // kelvinEnc: FujiRecipeExtractor never captures the raw Kelvin number
+        w.Write(0, 10);
         w.Write(Math.Clamp((r.WhiteBalanceShift?.Red ?? 0) + 9, 0, 18), 5);
         w.Write(Math.Clamp((r.WhiteBalanceShift?.Blue ?? 0) + 9, 0, 18), 5);
         w.Write(DrCode(r.DynamicRange), 2);
@@ -86,7 +82,6 @@ public sealed class BitPackedQrLinkPayloadEncoder : IQrLinkPayloadEncoder
         ms.Write(bytes, 0, bytes.Length);
     }
 
-    // Trimmed by characters, so UTF-8 is never split.
     private static string TruncateToUtf8ByteLimit(string s, int maxBytes)
     {
         int len = s.Length;
@@ -97,7 +92,6 @@ public sealed class BitPackedQrLinkPayloadEncoder : IQrLinkPayloadEncoder
     private static string ToBase64Url(byte[] bytes) =>
         Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-    // MSB-first bit accumulator, like the viewer's bitWriter.
     private sealed class BitWriter(int totalBits)
     {
         private ulong _acc;
@@ -112,7 +106,7 @@ public sealed class BitPackedQrLinkPayloadEncoder : IQrLinkPayloadEncoder
 
         public byte[] ToBytes(int byteLen)
         {
-            ulong v = _acc << (totalBits - _used); // right-pad the unwritten tail with zero bits
+            ulong v = _acc << (totalBits - _used);
             var result = new byte[byteLen];
             for (int i = byteLen - 1; i >= 0; i--)
             {
@@ -122,8 +116,6 @@ public sealed class BitPackedQrLinkPayloadEncoder : IQrLinkPayloadEncoder
             return result;
         }
     }
-
-    // Parse the formatted strings ("35mm", "f/1.4", "1/500s", "ISO 400") back into numbers
 
     private static readonly Regex FocalRegex = new(@"^(\d+)\s*mm$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex ApertureRegex = new(@"^f/(\d+(?:\.\d+)?)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -167,7 +159,7 @@ public sealed class BitPackedQrLinkPayloadEncoder : IQrLinkPayloadEncoder
         return m.Success && int.TryParse(m.Groups[1].Value, out int v) ? v : null;
     }
 
-    private static int ClampByte(int n) => Math.Clamp(n, 0, 254); // 255 stays reserved for "unknown"
+    private static int ClampByte(int n) => Math.Clamp(n, 0, 254);
 
     private static int EncodeShutterCode(double? seconds) =>
         seconds is > 0 ? ClampByte((int)Math.Round(Math.Log2(1.0 / seconds.Value) * 3) + 64) : 255;
@@ -175,14 +167,11 @@ public sealed class BitPackedQrLinkPayloadEncoder : IQrLinkPayloadEncoder
     private static int EncodeIsoCode(int? iso) =>
         iso is > 0 ? ClampByte((int)Math.Round(3 * Math.Log2(iso.Value / 100.0)) + 64) : 255;
 
-    // Recipe fields to the viewer's enums: SIMS[20], WB[12], DR[4], GRAIN[5], CHROME[3]
-
     private static int SimCode(string? sim) => sim != null && SimCodes.TryGetValue(sim, out int c) ? c : 0;
 
     private static readonly Dictionary<string, int> SimCodes = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Provia/Standard"] = 0,
-        // Legacy Portrait simulations map to the closest colour.
         ["Studio Portrait"] = 0,
         ["Studio Portrait Increased Sharpness"] = 0,
         ["Studio Portrait Enhanced Saturation"] = 1,
@@ -215,9 +204,9 @@ public sealed class BitPackedQrLinkPayloadEncoder : IQrLinkPayloadEncoder
     {
         ["Auto"] = 0,
         ["Auto (white priority)"] = 1,
-        ["Auto (ambiance priority)"] = 2, // viewer spells this "ambient" — index-only match
+        ["Auto (ambiance priority)"] = 2,
         ["Daylight"] = 3,
-        ["Cloudy"] = 4, // viewer calls this slot "Shade" — same setting, index-only match
+        ["Cloudy"] = 4,
         ["Fluorescent (Daylight)"] = 5,
         ["Fluorescent (Warm White)"] = 6,
         ["Fluorescent (Cool White)"] = 7,
@@ -228,7 +217,6 @@ public sealed class BitPackedQrLinkPayloadEncoder : IQrLinkPayloadEncoder
         ["Custom 2"] = 11,
         ["Custom 3"] = 11,
         ["Custom 4"] = 11,
-        // No "Flash" slot: Auto.
     };
 
     private static int DrCode(string? dr) => dr switch
@@ -236,13 +224,11 @@ public sealed class BitPackedQrLinkPayloadEncoder : IQrLinkPayloadEncoder
         "DR100" => 1,
         "DR200" => 2,
         "DR400" => 3,
-        // Anything the viewer's DR enum lacks becomes Auto.
         _ => 0,
     };
 
     private static int GrainCode(string? grain) => grain switch
     {
-        // Grain size is not decoded, so Small is assumed.
         "Weak" => 1,
         "Strong" => 2,
         _ => 0,

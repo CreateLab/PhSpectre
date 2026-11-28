@@ -34,8 +34,8 @@ public class PhotoFrameTests
         var f = new PhotoFrame { ThicknessPercent = 0, Aspect = ratio };
         var (w, h, x, y) = f.Layout(pw, ph);
         Assert.InRange((double)w / h, ratio - 0.01, ratio + 0.01);
-        Assert.True(w >= pw && h >= ph);          // never crops
-        Assert.True(x + pw <= w && y + ph <= h);   // photo fits
+        Assert.True(w >= pw && h >= ph);
+        Assert.True(x + pw <= w && y + ph <= h);
         Assert.True(Math.Abs((w - pw) - 2 * x) <= 1 && Math.Abs((h - ph) - 2 * y) <= 1);
     }
 
@@ -48,8 +48,8 @@ public class PhotoFrameTests
         Assert.Equal((120, 120), (o.Width, o.Height));
         Assert.Equal(new Rgb24(255, 0, 0), o[2, 2]);
         Assert.Equal(new Rgb24(0, 255, 0), o[60, 60]);
-        Assert.Equal(new Rgb24(0, 255, 0), o[10, 10]);   // first photo pixel
-        Assert.Equal(new Rgb24(255, 0, 0), o[9, 60]);    // last border pixel
+        Assert.Equal(new Rgb24(0, 255, 0), o[10, 10]);
+        Assert.Equal(new Rgb24(255, 0, 0), o[9, 60]);
     }
 
     [Fact]

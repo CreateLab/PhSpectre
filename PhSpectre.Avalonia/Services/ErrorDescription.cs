@@ -5,7 +5,6 @@ using SixLabors.ImageSharp;
 
 namespace PhSpectre.Avalonia.Services;
 
-// What a failure means in the user's words. The full exception goes to the log and to "Copy details".
 internal static class ErrorDescription
 {
     public static string Of(Exception e) => e switch

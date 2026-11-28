@@ -3,7 +3,6 @@ using PhSpectre.Rendering;
 
 namespace PhSpectre.Qr;
 
-// Builds a phspectre-view URL for a preset. Custom URLs bypass this.
 public static class QrLinkBuilder
 {
     private const string ViewerBaseUrl = "https://createlab.github.io/phspectre-view/";

@@ -1,5 +1,4 @@
 using PhSpectre.Localization;
-using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Input.Platform;
 using global::Avalonia.Interactivity;
@@ -49,7 +48,6 @@ public partial class CameraModeView : UserControl
         }, global::Avalonia.Threading.DispatcherPriority.Background);
     }
 
-    // Wide: three columns. Narrow: one column, one step at a time.
     private void ApplyLayout(bool narrow)
     {
         var cols = this.FindControl<Grid>("Cols")!;

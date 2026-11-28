@@ -6,7 +6,6 @@ using global::Avalonia.Platform;
 
 namespace PhSpectre.Avalonia.Services;
 
-/// <summary>Saved recipes and the bundled ones.</summary>
 internal static class RecipeLibraryService
 {
     private static readonly Lazy<RecipeLibrary> UserLibrary = new(() => RecipeLibrary.Load(FilePath));

@@ -7,7 +7,6 @@ using Xunit;
 
 namespace PhSpecre.Tests;
 
-// Hand-built ISO-BMFF fixtures for cases real camera files do not cover (missing boxes, box order).
 public class HeifContainerReaderTests
 {
     [Theory]
@@ -23,7 +22,7 @@ public class HeifContainerReaderTests
     [Theory]
     [InlineData("avif")]
     [InlineData("av01")]
-    [InlineData("jpeg")] // not a real brand, just proving unknown brands are rejected
+    [InlineData("jpeg")]
     public void IsHeif_RejectsNonHeicBrands(string brand)
     {
         var header = BuildFtypHeaderOnly(brand);
@@ -55,7 +54,6 @@ public class HeifContainerReaderTests
     [Fact]
     public void TryReadExifProfile_IlocBeforeIinf_StillLocatesItem()
     {
-        // iinf and iloc may come in either order.
         var tiff = BuildMinimalTiff(make: "FUJIFILM", model: null, makerNoteBytes: null);
         var heif = BuildSyntheticHeif(tiff, ilocBeforeIinf: true);
         var path = WriteTempFile(heif);
@@ -72,10 +70,9 @@ public class HeifContainerReaderTests
     [Fact]
     public void TryReadExifProfile_EndToEnd_FeedsFujiRecipeExtractorCorrectly()
     {
-        // HEIC to recipe, reusing the MakerNote fixture as the TIFF's MakerNote tag.
         var makerNote = FujiRecipeExtractorTests.BuildMakerNote(
-            (0x1401, 4, 1, [0x00, 0x06, 0x00, 0x00]), // FilmMode: Classic Chrome
-            (0x1003, 3, 1, [0x00, 0x00])              // Saturation: 0 ("Color" level 0)
+            (0x1401, 4, 1, [0x00, 0x06, 0x00, 0x00]),
+            (0x1003, 3, 1, [0x00, 0x00])
         );
         var tiff = BuildMinimalTiff(make: "FUJIFILM", model: "X-T5", makerNoteBytes: makerNote);
         var heif = BuildSyntheticHeif(tiff);
@@ -95,7 +92,7 @@ public class HeifContainerReaderTests
     public void TryReadExifProfile_MissingIinf_ReturnsNull()
     {
         var iloc = BuildIlocBox(itemId: 1, extentOffset: 0, extentLength: 0);
-        var meta = BuildFullBox("meta", version: 0, flags: 0, children: iloc);
+        var meta = BuildFullBox("meta", version: 0, children: iloc);
         var ftyp = BuildFtypBox("heic");
         var file = Concat(ftyp, meta);
         var path = WriteTempFile(file);
@@ -114,7 +111,6 @@ public class HeifContainerReaderTests
         var path = WriteTempFile(heif);
         try
         {
-            // A non-Fuji camera yields an ExifProfile and a null recipe.
             Assert.True(HeifContainerReader.IsHeifFile(path));
             Assert.Null(RecipeReader.Read(path));
         }
@@ -149,11 +145,10 @@ public class HeifContainerReaderTests
         return box;
     }
 
-    private static byte[] BuildFullBox(string type, byte version, uint flags, params byte[][] children)
+    private static byte[] BuildFullBox(string type, byte version, params byte[][] children)
     {
         var flagsAndVersion = new byte[4];
         flagsAndVersion[0] = version;
-        // flags packed big-endian into the low 3 bytes; only 0 is used in these tests.
         var content = Concat([flagsAndVersion, .. children]);
         return BuildBox(type, content);
     }
@@ -172,26 +167,25 @@ public class HeifContainerReaderTests
 
     private static byte[] BuildInfeBox(uint itemId, string itemType) =>
         BuildBox("infe", Concat(
-            [2, 0, 0, 0], // version 2, flags 0
+            [2, 0, 0, 0],
             BE16((ushort)itemId),
-            BE16(0), // item_protection_index
+            BE16(0),
             Encoding.ASCII.GetBytes(itemType),
-            [0] // empty null-terminated item_name
+            [0]
         ));
 
     private static byte[] BuildIinfBox(params byte[][] infeBoxes) =>
-        BuildFullBox("iinf", version: 0, flags: 0,
+        BuildFullBox("iinf", version: 0,
             children: [BE16((ushort)infeBoxes.Length), .. infeBoxes]);
 
-    // iloc v0: 4-byte offsets and lengths, no base offset, one item with one extent.
     private static byte[] BuildIlocBox(uint itemId, uint extentOffset, uint extentLength) =>
-        BuildFullBox("iloc", version: 0, flags: 0, children:
+        BuildFullBox("iloc", version: 0, children:
         [
-            [0x44, 0x00],           // offsetSize=4/lengthSize=4, baseOffsetSize=0/indexSize=0
-            BE16(1),                // item_count = 1
+            [0x44, 0x00],
+            BE16(1),
             BE16((ushort)itemId),
-            BE16(0),                // data_reference_index
-            BE16(1),                // extent_count = 1
+            BE16(0),
+            BE16(1),
             BE32(extentOffset),
             BE32(extentLength),
         ]);
@@ -211,7 +205,7 @@ public class HeifContainerReaderTests
         if (makerNoteBytes != null)
             entries.Add((0x927C, 7, (uint)makerNoteBytes.Length, makerNoteBytes));
 
-        const int headerSize = 8; // "II" + 0x002A + ifdOffset
+        const int headerSize = 8;
         int ifdOffset = headerSize;
         int ifdSize = 2 + entries.Count * 12 + 4;
         int overflowStart = ifdOffset + ifdSize;
@@ -248,7 +242,7 @@ public class HeifContainerReaderTests
                 U32((uint)offsets[i]);
             }
         }
-        U32(0); // next IFD offset
+        U32(0);
 
         foreach (var (_, _, _, value) in entries)
             if (value.Length > 4)
@@ -257,7 +251,6 @@ public class HeifContainerReaderTests
         return ms.ToArray();
     }
 
-    // ftyp + meta(iinf, iloc) + mdat(Exif item).
     private static byte[] BuildSyntheticHeif(byte[] tiffBytes, bool ilocBeforeIinf = false)
     {
         var exifPayload = Concat(BE32(6), "Exif\0\0"u8.ToArray(), tiffBytes);
@@ -266,15 +259,14 @@ public class HeifContainerReaderTests
         var infe = BuildInfeBox(itemId: 1, itemType: "Exif");
         var iinf = BuildIinfBox(infe);
 
-        // iloc stores the payload offset, which depends on meta's size: build with a placeholder, then rebuild.
         var ilocPlaceholder = BuildIlocBox(itemId: 1, extentOffset: 0, extentLength: (uint)exifPayload.Length);
         var metaChildrenPlaceholder = ilocBeforeIinf ? Concat(ilocPlaceholder, iinf) : Concat(iinf, ilocPlaceholder);
-        var metaPlaceholder = BuildFullBox("meta", version: 0, flags: 0, children: metaChildrenPlaceholder);
+        var metaPlaceholder = BuildFullBox("meta", version: 0, children: metaChildrenPlaceholder);
 
-        uint mdatPayloadStart = (uint)(ftyp.Length + metaPlaceholder.Length + 8); // +8 for mdat's own box header
+        uint mdatPayloadStart = (uint)(ftyp.Length + metaPlaceholder.Length + 8);
         var iloc = BuildIlocBox(itemId: 1, extentOffset: mdatPayloadStart, extentLength: (uint)exifPayload.Length);
         var metaChildren = ilocBeforeIinf ? Concat(iloc, iinf) : Concat(iinf, iloc);
-        var meta = BuildFullBox("meta", version: 0, flags: 0, children: metaChildren);
+        var meta = BuildFullBox("meta", version: 0, children: metaChildren);
 
         if (meta.Length != metaPlaceholder.Length)
             throw new InvalidOperationException("meta box size changed after patching extent_offset — fixture bug.");

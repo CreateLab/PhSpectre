@@ -12,8 +12,6 @@ using SixLabors.ImageSharp.Processing;
 
 namespace PhSpectre.Avalonia.Services;
 
-// Full-size decode for export. ImageSharp's JPEG decoder is very slow on phones, so Skia is tried first. The result
-// is an upright Rgb24 image.
 internal static class FastDecode
 {
     public static Image<Rgb24> LoadUpright(string path)
@@ -54,8 +52,6 @@ internal static class FastDecode
         }
     }
 
-    // Rows are copied out in strips: a second full-size buffer would not fit well into a phone's memory. The Skia
-    // bitmap is gone before the picture is turned.
     private static Image<Rgb24>? Decode(string path)
     {
         const int Strip = 256;
@@ -64,7 +60,6 @@ internal static class FastDecode
         int w = bmp.PixelSize.Width, h = bmp.PixelSize.Height;
         if (w <= 0 || h <= 0) return null;
 
-        // Channel order depends on the platform's Skia colour type.
         bool bgra = bmp.Format is { } f && f == PixelFormat.Bgra8888;
         if (!bgra && !(bmp.Format is { } f2 && f2 == PixelFormat.Rgba8888)) return null;
         int stride = w * 4;

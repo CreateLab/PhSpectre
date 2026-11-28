@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace PhSpectre.Wpd;
 
-// Hand-written COM declarations. Method order is the vtable order of the SDK headers; placeholders must stay.
+// Method order is the vtable order of the SDK headers; placeholders must stay.
 
 [StructLayout(LayoutKind.Sequential)]
 internal struct PropertyKey
@@ -17,7 +17,6 @@ internal struct PropertyKey
     }
 }
 
-/// <summary>PROPVARIANT for 64-bit processes (24 bytes); only the VT_UI4 case is needed.</summary>
 [StructLayout(LayoutKind.Explicit, Size = 24)]
 internal struct PropVariantUInt32
 {

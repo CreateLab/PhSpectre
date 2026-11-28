@@ -1,4 +1,3 @@
-using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -11,13 +10,11 @@ using PhSpectre.Services;
 
 namespace PhSpectre.Avalonia.ViewModels;
 
-// Every photo keeps its own settings, and they can be copied to others.
 public partial class ProcessViewModel
 {
     private PhotoEditStore? _editStore;
     private PhotoEditStore Edits => _editStore ??= new PhotoEditStore(Path.Combine(LibraryRoot, "edits.json"));
 
-    // Of the open photo; null while there is none.
     private string? _photoKey;
     private PhotoEdit? _clipboard;
 
@@ -39,17 +36,14 @@ public partial class ProcessViewModel
         if (_photoKey != null) Edits.Set(_photoKey, edit);
     }
 
-    // A photo with edits of its own gets them back. Another one starts unadjusted; Look and border carry over.
     private void OpenEdit(PhotoEdit? stored)
     {
         _commitTimer?.Stop();
-        // History belongs to the open photo: undo must not bring another photo's crop or sliders onto this one.
         _undo.Clear(); _redo.Clear();
         if (stored != null) Show(stored);
         else Adjust.Load(new PhotoAdjust());
         _committed = Capture();
         CopyStatus = "";
-        // Everything that follows the controls, without saving or an undo step.
         _restoring = true;
         try
         {
@@ -63,7 +57,6 @@ public partial class ProcessViewModel
         RaisePaste();
     }
 
-    // A deleted library file leaves its layer empty.
     private GradeStack StackOf(PhotoEdit edit)
     {
         object? Load(string? id) =>
@@ -106,8 +99,7 @@ public partial class ProcessViewModel
         var files = _settings.PhotosProvider?.Invoke().ToList();
         if (files == null || files.Count == 0) return;
         var keys = await Task.Run(() => files.Select(f => PhotoEditStore.KeyFor(f.FullPath, f.FileName)).ToList());
-        PasteSettings(); // the open photo, as an undo step
-        // Each photo keeps its own crop.
+        PasteSettings();
         Edits.SetMany(keys.Where(k => k != _photoKey).Select(k => (k, copied.WithGeometryOf(Edits.Get(k)?.Adjust))));
         CopyStatus = Loc.N(files.Count, "Pasted to {0} photo.", "Pasted to {0} photos.");
     }

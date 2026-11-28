@@ -4,10 +4,8 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace PhSpectre.ColorGrading;
 
-// Applies a LUT in the image's own RGB. Log-input LUTs are applied as they are.
 public static class LutApplier
 {
-    // strength blends from the original (0) to the full LUT (1). In place, parallel by rows.
     public static void Apply(Image<Rgb24> image, CubeLut lut, float strength = 1f)
     {
         ArgumentNullException.ThrowIfNull(image);

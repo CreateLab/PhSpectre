@@ -5,8 +5,6 @@ using PhSpectre.Rendering;
 
 namespace PhSpectre.ColorGrading;
 
-// A look of the user's own: the sliders without crop and background, a preset and a LUT, in one ".phlook" file (a zip with
-// look.json, preset.xmp and lut.cube). It reproduces the picture it was saved from exactly.
 public sealed class SavedLook
 {
     public const string Extension = ".phlook";
@@ -21,7 +19,6 @@ public sealed class SavedLook
     public CubeLut? Lut { get; init; }
     public float LutStrength { get; init; } = 1f;
 
-    // The parts of the sliders a look carries: everything but what belongs to one photo, its crop and background.
     public static PhotoAdjust LookPart(PhotoAdjust adjust) =>
         adjust with
         {
@@ -48,7 +45,6 @@ public sealed class SavedLook
         return memory.ToArray();
     }
 
-    // Throws FormatException for anything that is not a look.
     public static SavedLook Parse(byte[] file)
     {
         ArgumentNullException.ThrowIfNull(file);

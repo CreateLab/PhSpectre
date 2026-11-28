@@ -3,7 +3,6 @@
              xmlns:l="using:PhSpectre.Avalonia.Localization"
              xmlns:local="using:PhSpectre.Avalonia.Views"
              x:Class="PhSpectre.Avalonia.Views.SaveRow">
-    <!-- Name, Save and delete for saved styles -->
     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
         <TextBox x:Name="NameBox" Watermark="{l:T 'Save as…'}"/>
         <Button x:Name="SaveButton" Grid.Column="1" Classes="secondary" Height="32" Padding="10,0" Content="{l:T 'Save'}"/>

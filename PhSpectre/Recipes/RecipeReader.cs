@@ -5,7 +5,6 @@ using SixLabors.ImageSharp.Metadata.Profiles.Exif;
 
 namespace PhSpectre.Recipes;
 
-// Best effort: null for another camera, an unreadable file or a failed extraction.
 public static class RecipeReader
 {
     private static readonly IReadOnlyList<IRecipeExtractor> Extractors = new IRecipeExtractor[]
@@ -17,7 +16,6 @@ public static class RecipeReader
     {
         try
         {
-            // HEIC goes through HeifContainerReader: not every platform registers a HEIF decoder.
             if (HeifContainerReader.IsHeifFile(path))
                 return Read(HeifContainerReader.TryReadExifProfile(path));
 

@@ -6,8 +6,7 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace PhSpectre.Heif;
 
-// HEIF decoding for Desktop, CLI and API. LibHeifSharp is used directly because HeyRed.ImageSharp.Heif 2.1.3 turned
-// 10-bit files from an X-T5 almost black; asking libheif for InterleavedRgb24 converts correctly.
+// Not HeyRed.ImageSharp.Heif: 2.1.3 turned 10-bit X-T5 files almost black.
 public sealed class HeifPixelDecoder : ImageDecoder
 {
     public static readonly HeifPixelDecoder Instance = new();
@@ -33,7 +32,6 @@ public sealed class HeifPixelDecoder : ImageDecoder
         var plane = heifImage.GetPlane(HeifChannel.Interleaved);
         int width = heifImage.Width, height = heifImage.Height, stride = plane.Stride;
 
-        // libheif rows may be padded; LoadPixelData expects tight rows.
         byte[] packed = new byte[width * height * 3];
         for (int y = 0; y < height; y++)
             System.Runtime.InteropServices.Marshal.Copy(
@@ -50,7 +48,6 @@ public sealed class HeifPixelDecoder : ImageDecoder
     protected override Image Decode(DecoderOptions options, Stream stream, CancellationToken cancellationToken) =>
         Decode<Rgb24>(options, stream, cancellationToken);
 
-    // Leave the stream where it was.
     private static SixLabors.ImageSharp.Metadata.Profiles.Exif.ExifProfile? ReadExifRestoringPosition(Stream stream)
     {
         if (!stream.CanSeek) return null;

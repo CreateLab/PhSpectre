@@ -2,7 +2,6 @@ using System.Numerics;
 
 namespace PhSpectre.Rendering;
 
-// Per-pixel maths of the Edit sliders, with the same curves as the preset grader.
 internal static partial class ToneMath
 {
     public static readonly float[] Decode = BuildDecode();
@@ -36,8 +35,6 @@ internal static partial class ToneMath
         return t * t * (3f - 2f * t);
     }
 
-    // Slider values are -100..100. Positive temperature = warmer (more red, less blue), positive tint = magenta.
-    // Normalised so the luma of white stays put.
     public static Vector3 WhiteBalanceGain(float temperature, float tint)
     {
         if (temperature == 0f && tint == 0f) return Vector3.One;
@@ -47,7 +44,6 @@ internal static partial class ToneMath
         return g / Luma(g);
     }
 
-    // Contrast / highlights / shadows / whites / blacks (each -1..1) act on luma; colour follows by scaling.
     public static Vector3 Tone(Vector3 c, float contrast, float highlights, float shadows, float whites, float blacks)
     {
         float l = Math.Clamp(Luma(c), 0f, 1f);
@@ -64,7 +60,6 @@ internal static partial class ToneMath
     private static float Push(float l, float amt, float w, float gain) =>
         amt == 0f ? l : l + amt * gain * w * (amt > 0 ? 1f - l : l);
 
-    // Saturation and vibrance (each -1..1); vibrance moves the dull colours more than the vivid ones.
     public static Vector3 VibranceSaturation(Vector3 c, float saturation, float vibrance)
     {
         float gray = Luma(c);
@@ -73,7 +68,6 @@ internal static partial class ToneMath
         return new Vector3(gray) + (c - new Vector3(gray)) * MathF.Max(scale, 0f);
     }
 
-    // Deterministic noise in 0..1.
     public static float Hash(int x, int y)
     {
         uint h = (uint)x * 374761393u + (uint)y * 668265263u;

@@ -4,7 +4,6 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace PhSpectre.Rendering;
 
-// Tone statistics of a picture: 256 bins per channel and for luma, from an even grid of pixels.
 public sealed class ImageHistogram
 {
     private const int MaxSamples = 500_000;
@@ -20,12 +19,9 @@ public sealed class ImageHistogram
     public IReadOnlyList<int> Luma => _luma;
     public int Total { get; private set; }
 
-    // Share of pixels that are pure black.
     public double ShadowClipping => Total == 0 ? 0 : (double)_luma[0] / Total;
-    // Share of pixels with at least one channel at the maximum.
     public double HighlightClipping => Total == 0 ? 0 : (double)_clippedHighlights / Total;
 
-    // Encoded luma 0..1 below which the given share (0..1) of the picture lies.
     public float Percentile(double share)
     {
         double wanted = Math.Clamp(share, 0, 1) * Total;

@@ -7,16 +7,10 @@ namespace PhSpectre.Camera;
 
 public sealed record PropertyWrite(ushort Property, byte[] Value, string Description);
 
-/// <summary>Writes planned for one slot, in the order they must be sent, plus recipe fields that cannot be written.</summary>
 public sealed record SlotEncoding(IReadOnlyList<PropertyWrite> Writes, IReadOnlyList<string> Skipped);
 
-/// <summary>
-/// Inverse of <see cref="FujiSlotCodec.Decode"/>. Null fields are left alone; values without a verified encoding
-/// go to <see cref="SlotEncoding.Skipped"/> instead of being approximated.
-/// </summary>
 public static class FujiSlotEncoder
 {
-    /// <summary>Settings the body lacks are reported as skipped.</summary>
     public static SlotEncoding Encode(FilmRecipe recipe, FujiCameraProfile? profile)
     {
         var encoding = Encode(recipe);
@@ -32,8 +26,8 @@ public static class FujiSlotEncoder
         return new SlotEncoding(writes, skipped);
     }
 
-    // Order matters: DR Priority off first, film simulation before Color, WB mode, Kelvin, then shifts (a late
-    // Kelvin write zeroed them).
+    // Order matters: DR Priority off first, film simulation before Color, WB mode, Kelvin, then shifts
+    // (a late Kelvin write zeroed them).
     public static SlotEncoding Encode(FilmRecipe recipe)
     {
         var writes = new List<PropertyWrite>();
@@ -66,7 +60,6 @@ public static class FujiSlotEncoder
             };
             if (dr is { } value)
             {
-                // A stored DR is only honoured with D-Range Priority off.
                 writes.Add(U16(FujiSlotCodec.PropDRangePriority, 0, Loc.T("D-Range Priority off")));
                 writes.Add(U16(FujiSlotCodec.PropDynamicRange, value, Loc.F("dynamic range {0}", recipe.DynamicRange)));
             }
@@ -128,7 +121,6 @@ public static class FujiSlotEncoder
 
         AddTenths(FujiSlotCodec.PropClarity, "clarity", "Clarity", recipe.Clarity, 10, writes, skipped);
 
-        // Only zero is verified, so it is not written.
         if (recipe.BwAdjustment is { } bw && bw != 0)
             skipped.Add(Loc.T("BwAdjustment is not written: its encoding is unverified"));
 
@@ -145,7 +137,6 @@ public static class FujiSlotEncoder
 
     private static void EncodeGrain(FilmRecipe recipe, List<PropertyWrite> writes, List<string> skipped)
     {
-        // A strength needs a size; Small by default.
         var large = recipe.GrainSize == "Large";
         if (recipe.GrainSize is not (null or "Small" or "Large"))
         {
@@ -185,7 +176,6 @@ public static class FujiSlotEncoder
         foreach (var (key, candidate) in table)
         {
             if (!EqualityComparer<TValue>.Default.Equals(candidate, value)) continue;
-            // The first of equivalent wire values is written.
             code = key;
             return true;
         }

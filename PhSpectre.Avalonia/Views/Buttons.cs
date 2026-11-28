@@ -8,7 +8,6 @@ using Material.Icons.Avalonia;
 
 namespace PhSpectre.Avalonia.Views;
 
-/// <summary>Square toolbar button with one icon (class <c>icon-toolbar</c>).</summary>
 public class IconButton : Button
 {
     public static readonly StyledProperty<MaterialIconKind> IconProperty =
@@ -36,7 +35,6 @@ public class IconButton : Button
     private void Rebuild() => Content = new MaterialIcon { Kind = Icon, Width = IconSize, Height = IconSize };
 }
 
-/// <summary>Button with an optional icon and a caption.</summary>
 public class ActionButton : Button
 {
     public static readonly StyledProperty<MaterialIconKind?> IconProperty =
@@ -70,13 +68,11 @@ public class ActionButton : Button
     }
 }
 
-/// <summary>Colour chip that applies its colour through Command (the hex is the command parameter).</summary>
 public class ColorSwatch : Button
 {
     public static readonly StyledProperty<string?> ColorProperty =
         AvaloniaProperty.Register<ColorSwatch, string?>(nameof(Color));
 
-    /// <summary>"#RRGGBB"; also passed as CommandParameter.</summary>
     public string? Color { get => GetValue(ColorProperty); set => SetValue(ColorProperty, value); }
 
     protected override Type StyleKeyOverride => typeof(Button);

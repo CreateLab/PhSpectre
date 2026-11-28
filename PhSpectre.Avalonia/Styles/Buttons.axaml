@@ -1,7 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Primary action: outline button -->
     <Style Selector="Button.primary">
         <Setter Property="Height" Value="44"/>
         <Setter Property="CornerRadius" Value="10"/>
@@ -9,8 +8,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource CardBorderPrimaryBrush}"/>
         <Setter Property="Background" Value="Transparent"/>
     </Style>
-    <!-- Scoped to :enabled so it outranks FluentTheme's base Foreground, which otherwise hides the text until
-         hover. -->
+    <!-- Scoped to :enabled to outrank FluentTheme, which otherwise hides the text until hover. -->
     <Style Selector="Button.primary:enabled">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
     </Style>
@@ -25,7 +23,6 @@
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
     </Style>
 
-    <!-- Secondary action: thin border, muted text -->
     <Style Selector="Button.secondary">
         <Setter Property="Height" Value="40"/>
         <Setter Property="CornerRadius" Value="10"/>
@@ -42,7 +39,6 @@
         <Setter Property="Background" Value="{DynamicResource HoverOverlayBrush}"/>
     </Style>
 
-    <!-- Mobile settings row opening a bottom sheet -->
     <Style Selector="Button.settings-card">
         <Setter Property="Height" Value="52"/>
         <Setter Property="CornerRadius" Value="10"/>
@@ -58,7 +54,6 @@
         <Setter Property="Background" Value="{DynamicResource HoverOverlayBrush}"/>
     </Style>
 
-    <!-- Plain text action -->
     <Style Selector="Button.text">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
@@ -78,7 +73,6 @@
         <Setter Property="Opacity" Value="0.7"/>
     </Style>
 
-    <!-- Cancel / destructive action in the error colour -->
     <Style Selector="Button.danger-outline">
         <Setter Property="Height" Value="36"/>
         <Setter Property="CornerRadius" Value="10"/>
@@ -99,7 +93,6 @@
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
     </Style>
 
-    <!-- Square icon button for toolbars -->
     <Style Selector="Button.icon-toolbar">
         <Setter Property="Width" Value="32"/>
         <Setter Property="Height" Value="32"/>
@@ -115,7 +108,6 @@
         <Setter Property="Background" Value="{DynamicResource HoverOverlayBrush}"/>
     </Style>
 
-    <!-- Icon button over a photo thumbnail, with its own backing -->
     <Style Selector="Button.tray-overlay">
         <Setter Property="CornerRadius" Value="5"/>
         <Setter Property="BorderThickness" Value="0"/>

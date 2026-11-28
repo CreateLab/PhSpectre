@@ -1,4 +1,3 @@
-using System;
 using System.IO;
 using System.Runtime.Versioning;
 using System.Threading.Tasks;
@@ -7,12 +6,11 @@ using Android.Provider;
 
 namespace PhSpectre.Android;
 
-/// <summary>Saves a picture into the gallery through MediaStore, without a file dialog or a storage permission.</summary>
 internal static class GallerySaver
 {
     private const string RelativeFolder = "PhSpectre";
 
-    [SupportedOSPlatform("android29.0")] // the app's minimum
+    [SupportedOSPlatform("android29.0")]
     public static async Task<bool> SaveAsync(string sourcePath, string displayName)
     {
         var resolver = global::Android.App.Application.Context.ContentResolver;
@@ -35,7 +33,7 @@ internal static class GallerySaver
         }
         catch
         {
-            resolver.Delete(uri, null, null); // no empty, forever pending entry
+            resolver.Delete(uri, null, null);
             throw;
         }
 

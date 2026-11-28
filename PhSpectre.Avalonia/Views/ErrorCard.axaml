@@ -7,7 +7,6 @@
              x:DataType="views:ErrorCard"
              x:Name="Root">
 
-    <!-- Error banner; the last good result stays visible below. -->
     <Border Classes="toast" Padding="16" MaxWidth="560" HorizontalAlignment="Center" VerticalAlignment="Top">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
             <Border Width="36" Height="36" CornerRadius="18" VerticalAlignment="Top"

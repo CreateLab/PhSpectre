@@ -2,7 +2,6 @@ using SixLabors.ImageSharp;
 
 namespace PhSpectre.Rendering;
 
-// Accepts only #RRGGBB or RRGGBB: Color.TryParseHex takes other forms, and failures fell back silently.
 public static class HexColorInput
 {
     public static bool TryParse(string? text, out Color color)

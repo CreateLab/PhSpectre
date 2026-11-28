@@ -4,26 +4,15 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using global::Avalonia.Media.Imaging;
-using global::Avalonia.Threading;
-using PhSpectre.ColorGrading;
 using PhSpectre.Rendering;
 using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Advanced;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
 
 namespace PhSpectre.Avalonia.ViewModels;
 
-// The border around the picture.
 public partial class ProcessViewModel
 {
-    // Frame, the last layer
     private PhotoFrameStore? _frameStore;
     private PhotoFrameStore FrameStore => _frameStore ??= new PhotoFrameStore(Path.Combine(LibraryRoot, "frames.json"));
     private bool _applyingFrame;
@@ -57,7 +46,6 @@ public partial class ProcessViewModel
         OnPropertyChanged(nameof(CanDeleteFrame));
     }
 
-    // Id and Name stay empty so identical settings compare equal in undo history.
     private PhotoFrame? CurrentFrame(bool ignoreEnabled = false)
     {
         if (!FrameEnabled && !ignoreEnabled) return null;
@@ -84,7 +72,6 @@ public partial class ProcessViewModel
     partial void OnFrameColorHexChanged(string value) { SelectedFrameDetach(); FrameChanged(false); }
     partial void OnFrameAspectIndexChanged(int value) { SelectedFrameDetach(); FrameChanged(true); }
 
-    // A changed control no longer matches the chosen frame.
     private void SelectedFrameDetach()
     {
         if (_restoring || _applyingFrame || SelectedFrame == null) return;
@@ -107,7 +94,7 @@ public partial class ProcessViewModel
             FrameName = value.IsBuiltIn ? "" : value.Name;
         }
         finally { _applyingFrame = false; }
-        FrameEnabled = true; // choosing a frame turns the layer on (commits and re-renders)
+        FrameEnabled = true;
         FrameChanged(true);
     }
 

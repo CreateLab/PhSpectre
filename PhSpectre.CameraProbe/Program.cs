@@ -4,19 +4,15 @@ using PhSpectre.Models;
 using PhSpectre.Usb;
 using PhSpectre.Wpd;
 
-// Read-only probe: dumps DeviceInfo, device properties and custom-setting banks of a Fujifilm body in USB RAW
-// CONV./BACKUP RESTORE mode. The only write is the bank selector (0xD18C), restored afterwards.
-
 const ushort ModeProperty = 0xD16E;
 const ushort BankSelector = 0xD18C;
 const ushort FirstBankProperty = 0xD18D;
 const ushort LastBankProperty = 0xD1A4;
 const int MaxBanksToTry = 16;
 
-// Usage: CameraProbe [--usb] [output.json]. WPD by default; --usb needs WinUSB bound to the camera (Zadig).
+// CameraProbe [--usb] [output.json]   WPD by default; --usb needs WinUSB bound to the camera (Zadig).
 var useLibUsb = args.Contains("--usb");
-// Write mode: CameraProbe write <slot> <recipe.json> [--apply] [--overwrite]. Without --apply: dry run with a
-// backup.
+// CameraProbe write <slot> <recipe.json> [--apply] [--overwrite]
 var writeMode = args.Length > 0 && args[0] == "write";
 var outputPath = writeMode
     ? string.Empty
@@ -94,7 +90,7 @@ try
             }
             catch (PtpException)
             {
-                break; // values above the body's bank count are refused
+                break;
             }
 
             var values = new SortedDictionary<string, string?>();
@@ -145,7 +141,6 @@ static async Task<int> WriteCommand(PtpSession session, string[] args)
 
     try
     {
-        // Plan first, so the backup exists before anything is sent.
         var plan = await FujiRecipeWriter.WriteAsync(session, slot, recipe,
             new FujiWriteOptions { DryRun = true });
         var backupPath = Path.ChangeExtension(recipePath, $".slot{slot}-backup-{DateTime.Now:yyyyMMdd-HHmmss}.json");

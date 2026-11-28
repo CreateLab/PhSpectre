@@ -1,11 +1,9 @@
 namespace PhSpectre.Recipes;
 
-// Short forms for values too wide for a plate; others wrap or shrink.
 public static class RecipeValueAbbreviations
 {
     private static readonly IReadOnlyDictionary<string, string> Map = new Dictionary<string, string>
     {
-        // "Auto (white/ambiance priority)" is left unshortened: "Auto W" is unreadable.
         ["Fluorescent (Daylight)"] = "Fluor. Daylight",
         ["Fluorescent (Warm White)"] = "Fluor. Warm",
         ["Fluorescent (Cool White)"] = "Fluor. Cool",

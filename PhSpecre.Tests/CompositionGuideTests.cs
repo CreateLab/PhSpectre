@@ -1,4 +1,3 @@
-using System.Linq;
 using PhSpectre.Rendering;
 using SixLabors.ImageSharp;
 using Xunit;
@@ -38,7 +37,6 @@ public class CompositionGuideTests
     [Fact]
     public void PerpendicularFoot_OnAxisAlignedLine_ProjectsCorrectly()
     {
-        // Horizontal line a-b along y=0; foot of p=(5,10) should land at (5,0).
         var foot = PaletteImageRenderer.PerpendicularFoot(new PointF(5, 10), new PointF(0, 0), new PointF(10, 0));
         Assert.Equal(5f, foot.X, 0.01f);
         Assert.Equal(0f, foot.Y, 0.01f);
@@ -47,8 +45,6 @@ public class CompositionGuideTests
     [Fact]
     public void PerpendicularFoot_OnDiagonalLine_LandsOnLine()
     {
-        // Main diagonal of a 100x100 square: a=(0,0), b=(100,100). Foot of the opposite
-        // corner (100,0) should be the midpoint (50,50).
         var foot = PaletteImageRenderer.PerpendicularFoot(new PointF(100, 0), new PointF(0, 0), new PointF(100, 100));
         Assert.Equal(50f, foot.X, 0.01f);
         Assert.Equal(50f, foot.Y, 0.01f);

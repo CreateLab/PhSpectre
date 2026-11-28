@@ -23,8 +23,8 @@ public class ThumbnailRendererTests
         using var outImg = Image.Load<Rgb24>(bytes);
         Assert.Equal(8, outImg.Width);
         Assert.Equal(4, outImg.Height);
-        Assert.True(outImg[0, 0].R > 240);          // inverted
-        Assert.Equal(0, src[0, 0].R);                // source unchanged
+        Assert.True(outImg[0, 0].R > 240);
+        Assert.Equal(0, src[0, 0].R);
     }
 
     [Fact] public void Render_RejectsUnknownGrade()
@@ -32,7 +32,4 @@ public class ThumbnailRendererTests
         using var src = new Image<Rgb24>(2, 2);
         Assert.Throws<ArgumentException>(() => ThumbnailRenderer.Render(src, "x"));
     }
-
-    [Fact] public void CacheKey_DiffersPerPhotoAndLook() =>
-        Assert.NotEqual(ThumbnailRenderer.CacheKey("a", "1"), ThumbnailRenderer.CacheKey("a", "2"));
 }

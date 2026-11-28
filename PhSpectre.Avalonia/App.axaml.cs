@@ -1,13 +1,8 @@
 using PhSpectre.Localization;
 using System;
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Data.Core;
-using Avalonia.Data.Core.Plugins;
-using System.Linq;
 using Avalonia.Markup.Xaml;
-using Avalonia.Platform;
 using Avalonia.Styling;
 using PhSpectre.Avalonia.Services;
 using PhSpectre.Avalonia.ViewModels;
@@ -17,8 +12,6 @@ namespace PhSpectre.Avalonia;
 
 public partial class App : Application
 {
-    // Set by the Android head before framework init: Avalonia's system theme detection is unreliable there at this
-    // point.
     public static bool PreferLightPalette;
 
     public override void Initialize()
@@ -67,12 +60,9 @@ public partial class App : Application
 
         base.OnFrameworkInitializationCompleted();
 
-        // Never blocks startup; CheckAsync stays silent on dev builds, network errors and during the cooldown.
         _ = AppUpdateService.Instance.CheckAsync();
     }
 
-    // App chrome only (the exported card has its own theme). Colours come through DynamicResource, so the open
-    // window restyles in place. On Android "System" follows PreferLightPalette.
     public static void ApplyAppearance(AppAppearance appearance)
     {
         if (Current is not { } app) return;

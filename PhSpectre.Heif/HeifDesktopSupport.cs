@@ -2,7 +2,6 @@ using SixLabors.ImageSharp;
 
 namespace PhSpectre.Heif;
 
-// Called at startup by Desktop, CLI and API; afterwards ImageLoader handles .heic.
 public static class HeifDesktopSupport
 {
     public static void Register(Configuration? configuration = null)

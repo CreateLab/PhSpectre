@@ -12,16 +12,13 @@
              x:Class="PhSpectre.Avalonia.Views.MainView"
              x:DataType="vm:MainViewModel">
     <Design.DataContext>
-        <!-- DataContext for the IDE previewer only; set at runtime in App.axaml.cs. -->
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <!-- Phone (< 840 dp): top bar, stage, filmstrip, bottom sheet. Tablet: the inspector is a permanent column. -->
     <Panel x:Name="RootPanel" Background="{DynamicResource BackgroundBrush}">
 
         <Grid RowDefinitions="Auto,*">
 
-            <!-- Top bar -->
             <Border Grid.Row="0" Padding="12,8" Background="{DynamicResource BackgroundBrush}"
                     BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1">
                 <Grid ColumnDefinitions="*,Auto,*">
@@ -32,7 +29,6 @@
                                    Foreground="{DynamicResource TextPrimaryBrush}"/>
                     </StackPanel>
 
-                    <!-- Tablet: modes live in the top bar -->
                     <ListBox Grid.Column="1" Classes="seg touch" Width="420" VerticalAlignment="Center"
                              IsVisible="{Binding IsWide}" SelectedIndex="{Binding Settings.TopModeSelection}">
                         <ListBoxItem Content="{l:T 'mode::Edit'}"/>
@@ -40,7 +36,6 @@
                         <ListBoxItem Content="{l:T 'Camera'}" IsVisible="{Binding Settings.ShowCameraMode}"/>
                     </ListBox>
 
-                    <!-- Phone: modes share the top bar, leaving the height to the photo -->
                     <ListBox Grid.ColumnSpan="3" Classes="seg touch" Margin="0,0,100,0" VerticalAlignment="Center"
                              IsVisible="{Binding IsPhone}" SelectedIndex="{Binding Settings.TopModeSelection}">
                         <ListBoxItem Content="{l:T 'mode::Edit'}"/>
@@ -96,17 +91,14 @@
                 </Grid>
             </Border>
 
-            <!-- Body -->
             <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding !Settings.IsCameraMode}">
 
-                <!-- Tool rail -->
                 <Panel Grid.Column="0" IsVisible="{Binding IsWide}">
                     <views:EditToolRail DataContext="{Binding Settings.Process}" IsVisible="{Binding Settings.IsEditMode}"/>
                 </Panel>
 
                 <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto,Auto,Auto">
 
-                    <!-- Collage tray: order is packing order, the first photo supplies the EXIF -->
                     <Border Grid.Row="0" IsVisible="{Binding IsCollageMode}" Padding="16,6,16,4">
                         <StackPanel Spacing="4">
                             <Grid ColumnDefinitions="*,Auto">
@@ -167,7 +159,6 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Stage -->
                     <views:EditCanvas Grid.Row="1" MinHeight="150" DataContext="{Binding Settings.Process}"
                                       IsVisible="{Binding Settings.IsProcessMode}"/>
                     <Panel Grid.Row="1" Background="{DynamicResource StageBrush}" ClipToBounds="True" MinHeight="200"
@@ -181,7 +172,6 @@
                             </Border>
                         </Panel>
 
-                        <!-- Empty state -->
                         <Button IsVisible="{Binding ShowPlaceholder}" Command="{Binding PickForEmptyStateCommand}"
                                 HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                 HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
@@ -204,7 +194,6 @@
                         <views:ErrorCard IsVisible="{Binding HasError}" Message="{Binding ErrorMessage}" Details="{Binding ErrorDetails}"
                                          TryAgainCommand="{Binding RetryRenderCommand}"
                                          DismissCommand="{Binding DismissErrorCommand}"/>
-                        <!-- Recipe mode without a recipe in the photo -->
                         <Border Classes="pill" IsVisible="{Binding Settings.ShowNoRecipeHint}" Padding="14,10"
                                 HorizontalAlignment="Center">
                             <StackPanel Orientation="Horizontal" Spacing="14">
@@ -215,7 +204,6 @@
                         </Border>
                     </StackPanel>
 
-                        <!-- Pill -->
                         <Border Classes="pill" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,12" Padding="10,6"
                                 IsVisible="{Binding ShowPill}">
                             <StackPanel Orientation="Horizontal" Spacing="10">
@@ -230,7 +218,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Saved toast -->
                         <Border Classes="toast" IsVisible="{Binding IsSaved}" Padding="12,10"
                                 HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16,0,16,60">
                             <StackPanel Orientation="Horizontal" Spacing="10">
@@ -247,7 +234,6 @@
                         </Border>
                     </Panel>
 
-                    <!-- Filmstrip (single-photo modes): this session's photos -->
                     <Border Grid.Row="2" IsVisible="{Binding ShowFilmstrip}" Background="{DynamicResource FilmstripBrush}"
                             Padding="12,4" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0">
                         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
@@ -291,7 +277,6 @@
                         </ScrollViewer>
                     </Border>
 
-                    <!-- Phone: Adjust / Export -->
                     <Grid Grid.Row="3" ColumnDefinitions="*,*" ColumnSpacing="12" Margin="12,6,12,8"
                           IsVisible="{Binding ShowPhoneActions}">
                         <Button Grid.Column="0" Classes="primary" Height="44" HorizontalAlignment="Stretch"
@@ -310,7 +295,6 @@
                         </Button>
                     </Grid>
 
-                    <!-- Phone bottom sheet -->
                     <Border x:Name="SheetBorder" Grid.Row="4" IsVisible="{Binding ShowSheet}" Background="{DynamicResource PanelBrush}"
                             BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0"
                             CornerRadius="20,20,0,0" Height="430">
@@ -342,7 +326,6 @@
                     </Border>
                 </Grid>
 
-                <!-- Tablet: permanent inspector -->
                 <Border Grid.Column="2" Width="344" IsVisible="{Binding IsWide}" Background="{DynamicResource PanelBrush}"
                         BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1,0,0,0">
                     <Panel>
@@ -369,8 +352,6 @@
             <views:CameraModeView Grid.Row="1" DataContext="{Binding Settings}" IsVisible="{Binding IsCameraMode}"/>
         </Grid>
 
-
-        <!-- Camera dialogs (setup, write) -->
         <views:CameraOverlay DataContext="{Binding Settings}"/>
 
     </Panel>

@@ -17,11 +17,9 @@
         </Style>
     </UserControl.Styles>
 
-    <!-- Edit inspector; DataContext = Settings.Process. -->
     <Border Background="{DynamicResource PanelBrush}">
         <Grid RowDefinitions="Auto,*">
 
-            <!-- Phone tool row -->
             <ListBox Grid.Row="0" Classes="seg touch" Margin="16,12,16,0"
                      IsVisible="{Binding !Rail, RelativeSource={RelativeSource AncestorType=local:EditInspector}}"
                      SelectedIndex="{Binding EditSection}" AutomationProperties.Name="{l:T 'Edit tools'}">
@@ -48,11 +46,9 @@
                 </ListBoxItem>
             </ListBox>
 
-            <!-- Look -->
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsVisible="{Binding Settings.EditIsLook}"
                           IsEnabled="{Binding Settings.HasPhoto}">
                 <StackPanel Margin="16,12,16,16" Spacing="10">
-                    <!-- Settings of one photo for others -->
                     <WrapPanel Orientation="Horizontal">
                         <Button Classes="link" Margin="0,0,16,0" Content="{l:T 'Copy settings'}" Command="{Binding CopySettingsCommand}"
                                 ToolTip.Tip="{l:T 'Look, border and sliders, without crop and rotation'}"/>
@@ -63,7 +59,6 @@
                     </WrapPanel>
                     <TextBlock Classes="hint" TextWrapping="Wrap" Text="{Binding CopyStatus}" IsVisible="{Binding HasCopyStatus}"/>
 
-                    <!-- Crop -->
                     <StackPanel Spacing="12" IsVisible="{Binding LookIsCrop}">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="{l:T 'Crop and straighten'}" Classes="section-title first"/>
@@ -108,7 +103,6 @@
                         </Grid>
                     </StackPanel>
 
-                    <!-- Light -->
                     <StackPanel Spacing="12" IsVisible="{Binding LookIsLight}">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="{l:T 'Light'}" Classes="section-title first"/>
@@ -200,7 +194,6 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- Effects -->
                     <StackPanel Spacing="12" IsVisible="{Binding LookIsEffects}">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="{l:T 'Effects'}" Classes="section-title first"/>
@@ -209,13 +202,11 @@
                         <CheckBox Content="{l:T '100% view'}" IsChecked="{Binding DetailView}"
                                   ToolTip.Tip="{l:T 'Show a piece of the full-size photo at its real pixels'}"
                                   AutomationProperties.Name="{l:T 'Show the photo at 100 percent'}"/>
-                        <!-- Skin smoothing -->
                         <local:SliderRow Label="{l:T 'Smooth skin'}"
                                          Hint="{l:T 'Skin smoothing'}"
                                          Minimum="0" Maximum="100"
                                          Format="0"
                                          Value="{Binding Adjust.SkinSmoothing}" IsVisible="{Binding HasSkinSupport}"/>
-                        <!-- Behind the people -->
                         <StackPanel Spacing="12" IsVisible="{Binding HasSkinSupport}">
                             <TextBlock Text="{l:T 'Background'}" Classes="section-title"/>
                             <TextBlock Classes="hint" TextWrapping="Wrap" Text="{l:T 'Works on photos with people.'}"/>
@@ -236,7 +227,6 @@
                                              TrackColors="#8C8C8C,#C0705A,#F0352B,#F2A21B" Value="{Binding Adjust.BackgroundSaturation}"/>
                             <TextBlock Text="{l:T 'Detail and texture'}" Classes="section-title"/>
                         </StackPanel>
-                        <!-- Noise reduction -->
                         <local:SliderRow Label="{l:T 'Luma noise'}"
                                          Hint="{l:T 'Luminance noise reduction'}"
                                          Minimum="0" Maximum="100"
@@ -266,10 +256,8 @@
                                          Value="{Binding Adjust.Grain}"/>
                     </StackPanel>
 
-                    <!-- Looks -->
                     <StackPanel Spacing="12" IsVisible="{Binding LookIsLooks}">
 
-                    <!-- Amount -->
                     <StackPanel Spacing="4" IsVisible="{Binding HasLayers}">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="{l:T 'Amount'}" Classes="section-title first"/>
@@ -279,7 +267,6 @@
                                 AutomationProperties.Name="{l:T 'Look amount'}"/>
                     </StackPanel>
 
-                    <!-- Layers -->
                     <local:LayerRow IsVisible="{Binding HasPreset}" Kind="{l:T 'Preset'}" IsOn="{Binding PresetEnabled}" LayerName="{Binding PresetName}"
                                 ClearCommand="{Binding ClearPresetCommand}"/>
                     <local:LayerRow IsVisible="{Binding HasLut}" Kind="{l:T 'LUT'}" IsOn="{Binding LutEnabled}" LayerName="{Binding LutName}"
@@ -297,7 +284,6 @@
                     <TextBlock Text="{l:T 'Applying a Look turns off Recipe card.'}" Classes="hint"
                                IsVisible="{Binding Settings.IsRecipeCardType}"/>
 
-                    <!-- Search, filter, import -->
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                         <TextBox Text="{Binding SearchText}" Watermark="{l:T 'Search looks'}" AutomationProperties.Name="{l:T 'Search looks'}"/>
                         <Button Grid.Column="1" x:Name="ImportButton" Classes="secondary" Height="36" Padding="12,0"
@@ -325,7 +311,6 @@
                     <TextBlock Text="{Binding LibraryEmptyText}" Classes="hint" TextWrapping="Wrap" Margin="0,8"
                                IsVisible="{Binding ShowLibraryEmpty}"/>
 
-                    <!-- Look tiles: the user's own photo with each Look applied -->
                     <ItemsControl ItemsSource="{Binding Groups}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:GradeGroup">
@@ -350,8 +335,6 @@
                                         </ContextMenu>
                                     </Button.ContextMenu>
                                     <StackPanel Spacing="3">
-                                        <!-- The outer border draws the ring unclipped, the inner one clips the
-                                             photo -->
                                         <Border Classes="tile-img" Classes.active="{Binding IsActive}"
                                                 Height="76" CornerRadius="10"
                                                 Background="{DynamicResource SurfaceBrush}" BorderThickness="2">
@@ -394,7 +377,6 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- Frame -->
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsVisible="{Binding Settings.EditIsFrame}"
                           IsEnabled="{Binding Settings.HasPhoto}">
                 <StackPanel Margin="16,14,16,16" Spacing="12">
@@ -422,7 +404,6 @@
                     <TextBlock Text="{l:T 'Card and Recipe card add a palette, camera info or the film recipe under the photo.'}"
                                Classes="hint" TextWrapping="Wrap" IsVisible="{Binding Settings.ShowCardHint}"/>
 
-                    <!-- Border -->
                     <StackPanel Spacing="10" IsVisible="{Binding Settings.FrameIsBorder}">
                         <ComboBox ItemsSource="{Binding Frames}" SelectedItem="{Binding SelectedFrame}"
                                   PlaceholderText="{l:T 'Custom'}" HorizontalAlignment="Stretch"
@@ -476,7 +457,6 @@
                         </Expander>
                     </StackPanel>
 
-                    <!-- Film -->
                     <StackPanel Spacing="10" IsVisible="{Binding Settings.FrameIsFilm}">
                         <ComboBox ItemsSource="{Binding FilmStyles}" SelectedItem="{Binding SelectedFilm}"
                                   PlaceholderText="{l:T 'Custom'}" HorizontalAlignment="Stretch"
@@ -624,7 +604,6 @@
                         </Expander>
                     </StackPanel>
 
-                    <!-- Card and Recipe card -->
                     <StackPanel Spacing="10" DataContext="{Binding Settings}" x:DataType="vm:SettingsViewModel"
                                 IsVisible="{Binding FrameIsCardType}">
                         <Expander Header="{l:T 'Style'}" IsExpanded="False" HorizontalAlignment="Stretch">
@@ -637,7 +616,6 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- Export -->
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsVisible="{Binding Settings.EditIsExport}">
                 <StackPanel Margin="16,14,16,16" Spacing="14">
                     <StackPanel Spacing="14">
@@ -654,7 +632,6 @@
                         <Slider Classes="v2" Minimum="50" Maximum="100" local:SliderTapToSeek.Default="95" Value="{Binding ExportQuality}"
                                 AutomationProperties.Name="{l:T 'JPEG quality'}"/>
                     </StackPanel>
-                    <!-- Size and folder -->
                     <local:CardExportSection DataContext="{Binding Settings}" x:DataType="vm:SettingsViewModel" Margin="0,-8,0,-20"/>
                     <TextBlock Text="{l:T 'The original file is never changed.'}" Classes="hint" TextWrapping="Wrap"/>
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding IsExportingAll}">
@@ -671,7 +648,6 @@
                             IsVisible="{Binding CanExportAll}" Content="{Binding ExportAllText}"/>
                     </StackPanel>
 
-                    <!-- Only while a camera is connected -->
                     <local:ActionButton Classes="secondary" Height="40" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                             IsVisible="{Binding Settings.Camera.IsTabConnected}" Command="{Binding Settings.OpenCameraCommand}"
                             AutomationProperties.Name="{l:T 'Connect camera'}" Icon="CameraOutline" IconSize="16" Text="{l:T 'Write recipes to camera…'}"/>

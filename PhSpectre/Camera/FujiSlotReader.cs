@@ -2,20 +2,17 @@ using PhSpectre.Models;
 
 namespace PhSpectre.Camera;
 
-/// <summary>One custom-setting slot as read from the body. <see cref="Name"/> is null for an empty slot.</summary>
 public sealed record FujiSlotInfo(int Slot, string? Name, FilmRecipe Recipe, IReadOnlyList<string> Unmapped,
     IReadOnlyDictionary<ushort, byte[]> Raw)
 {
     public bool IsEmpty => Name == null;
 }
 
-/// <summary>Camera model, writability and slots. <see cref="Profile"/> is null for unknown bodies.</summary>
 public sealed record FujiCameraSnapshot(string Model, string Firmware, FujiCameraProfile? Profile,
     bool RawConvMode, IReadOnlyList<FujiSlotInfo> Slots, string? ReadError = null)
 {
     public bool CanWrite => Profile is { WriteVerified: true, Access: FujiBankAccess.Direct } && RawConvMode;
 
-    /// <summary>True when slots can be read property by property (see <see cref="FujiBankAccess"/>).</summary>
     public bool DirectAccess => Profile is { Access: FujiBankAccess.Direct };
 }
 
@@ -24,7 +21,6 @@ public static class FujiSlotReader
     private const ushort UsbModeProperty = 0xD16E;
     private const ushort BankSelector = 0xD18C;
 
-    /// <summary>Reads all slots. Read-only apart from the bank selector, which is put back.</summary>
     public static async Task<FujiCameraSnapshot> ReadAllAsync(PtpSession session, CancellationToken ct = default)
     {
         var info = await session.GetDeviceInfoAsync(ct);
@@ -71,7 +67,6 @@ public static class FujiSlotReader
         }
         catch (Exception e) when (e is PtpException or FujiWriteException)
         {
-            // An unverified body may use another layout.
             slots.Clear();
             readError = e.Message;
         }

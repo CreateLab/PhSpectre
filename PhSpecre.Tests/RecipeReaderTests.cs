@@ -2,7 +2,6 @@ using PhSpectre.Recipes;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Metadata.Profiles.Exif;
 using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
 using Xunit;
 
 namespace PhSpecre.Tests;
@@ -33,7 +32,6 @@ public class RecipeReaderTests
         image.Metadata.ExifProfile = new ExifProfile();
         image.Metadata.ExifProfile.SetValue(ExifTag.Make, "FUJIFILM");
 
-        // No MakerNote: null, not an exception.
         Assert.Null(RecipeReader.Read(image));
     }
 }

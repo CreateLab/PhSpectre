@@ -93,7 +93,6 @@ public sealed class GradeLibraryTests : IDisposable
         Assert.Equal(["Moody"], lib.Query(favoritesOnly: true).Select(e => e.Name));
         Assert.Single(lib.Query(category: "Кино"));
         lib.MarkUsed(p.Id);
-        Assert.Equal(p.Id, Assert.Single(lib.Recent()).Id);
         Assert.True(lib.Delete(l.Id));
         Assert.False(File.Exists(lib.PathOf(l)));
         Assert.False(lib.Delete(l.Id));
@@ -150,7 +149,7 @@ public sealed class GradeLibraryTests : IDisposable
         using var img = new Image<Rgb24>(1, 1);
         img[0, 0] = new Rgb24(60, 60, 60);
         stack.Apply(img);
-        Assert.True(img[0, 0].R > 60); // identity LUT keeps the brightening from the preset
+        Assert.True(img[0, 0].R > 60);
     }
 
     private static BundledGrade Bundled(string id, string name, GradeKind kind, string text) =>

@@ -3,11 +3,8 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace PhSpectre.ColorGrading;
 
-/// <summary>Renders a Look tile from a small photo, as BMP bytes.</summary>
 public static class ThumbnailRenderer
 {
-    public static string CacheKey(string photoPath, string gradeId) => $"{photoPath}|{gradeId}";
-
     public static byte[] Render(Image<Rgb24> smallSource, object grade)
     {
         ArgumentNullException.ThrowIfNull(smallSource);

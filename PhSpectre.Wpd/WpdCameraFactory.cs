@@ -4,7 +4,7 @@ namespace PhSpectre.Wpd;
 
 public static class WpdCameraFactory
 {
-    /// <summary>Opens the first Fujifilm body, or null. Runs on the thread pool: WPD calls need an MTA thread.</summary>
+    // WPD calls need an MTA thread.
     public static Task<IPtpTransport?> OpenFirstFujifilmAsync(CancellationToken ct) => Task.Run(() =>
     {
         ct.ThrowIfCancellationRequested();

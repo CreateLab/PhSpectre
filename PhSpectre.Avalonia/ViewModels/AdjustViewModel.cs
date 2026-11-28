@@ -6,23 +6,18 @@ using PhSpectre.Rendering;
 
 namespace PhSpectre.Avalonia.ViewModels;
 
-// One change of the adjustments. `Commit` makes it an undo step of its own; without it a dragged slider settles first.
 public readonly record struct AdjustChange(bool Commit, bool Geometry);
 
-// The sliders of Edit over one PhotoAdjust record: history, export and per-photo edits take the record whole.
 public sealed partial class AdjustViewModel : ObservableObject
 {
-    /// <summary>As set by the controls, not normalised.</summary>
     public PhotoAdjust Value { get; private set; } = new();
 
-    /// <summary>A control changed the value. Not raised by <see cref="Load"/> or <see cref="Place"/>.</summary>
     public event Action<AdjustChange>? Changed;
 
     public double MaxStraighten => PhotoAdjust.MaxStraighten;
     public double MaxExposure => PhotoAdjust.MaxExposure;
     public double MaxZoom => PhotoAdjust.MaxZoom;
 
-    // Geometry. A turn starts the crop from the middle again.
     public int Quarter { get => Value.Quarter; set => Set(Value with { Quarter = value, PanX = 0, PanY = 0 }, commit: true, geometry: true); }
     public double Straighten { get => Value.Straighten; set => Set(Value with { Straighten = (float)value }, geometry: true); }
     public double Zoom { get => Value.Zoom; set => Set(Value with { Zoom = (float)value }, geometry: true); }
@@ -31,11 +26,9 @@ public sealed partial class AdjustViewModel : ObservableObject
     public int CropIndex
     {
         get => Math.Max(0, Array.FindIndex(PhotoAdjust.CropChoices, c => c.Ratio == Value.Aspect));
-        // A list without a selection reports -1.
         set { if (value >= 0 && value < PhotoAdjust.CropChoices.Length) Set(Value with { Aspect = PhotoAdjust.CropChoices[value].Ratio }, commit: true, geometry: true); }
     }
 
-    // Light
     public double Exposure { get => Value.Exposure; set => Set(Value with { Exposure = (float)value }); }
     public double Contrast { get => Value.Contrast; set => Set(Value with { Contrast = (float)value }); }
     public double Highlights { get => Value.Highlights; set => Set(Value with { Highlights = (float)value }); }
@@ -43,13 +36,11 @@ public sealed partial class AdjustViewModel : ObservableObject
     public double Whites { get => Value.Whites; set => Set(Value with { Whites = (float)value }); }
     public double Blacks { get => Value.Blacks; set => Set(Value with { Blacks = (float)value }); }
 
-    // Colour
     public double Saturation { get => Value.Saturation; set => Set(Value with { Saturation = (float)value }); }
     public double Vibrance { get => Value.Vibrance; set => Set(Value with { Vibrance = (float)value }); }
     public double Temperature { get => Value.Temperature; set => Set(Value with { Temperature = (float)value }); }
     public double Tint { get => Value.Tint; set => Set(Value with { Tint = (float)value }); }
 
-    // Effects
     public double Sharpness { get => Value.Sharpness; set => Set(Value with { Sharpness = (float)value }); }
     public double Vignette { get => Value.Vignette; set => Set(Value with { Vignette = (float)value }); }
     public double Grain { get => Value.Grain; set => Set(Value with { Grain = (float)value }); }
@@ -59,7 +50,6 @@ public sealed partial class AdjustViewModel : ObservableObject
     public double NoiseColor { get => Value.NoiseColor; set => Set(Value with { NoiseColor = (float)value }); }
     public double SkinSmoothing { get => Value.SkinSmoothing; set => Set(Value with { SkinSmoothing = (float)value }); }
 
-    // Behind the people
     public double BackgroundBlur { get => Value.BackgroundBlur; set => Set(Value with { BackgroundBlur = (float)value }); }
     public double BackgroundLight { get => Value.BackgroundLight; set => Set(Value with { BackgroundLight = (float)value }); }
     public double BackgroundSaturation { get => Value.BackgroundSaturation; set => Set(Value with { BackgroundSaturation = (float)value }); }
@@ -88,17 +78,14 @@ public sealed partial class AdjustViewModel : ObservableObject
         BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0
     });
 
-    /// <summary>Several values at once, as one undo step.</summary>
     public void Apply(PhotoAdjust value, bool geometry = false) => Set(value, commit: true, geometry, all: true);
 
-    /// <summary>Replaces the value without reporting a change: undo, another photo.</summary>
     public void Load(PhotoAdjust value)
     {
         Value = value;
         OnPropertyChanged(string.Empty);
     }
 
-    /// <summary>Moves the crop without reporting a change: dragging and keeping it inside the picture.</summary>
     public void Place(float x, float y)
     {
         if (Value.PanX == x && Value.PanY == y) return;

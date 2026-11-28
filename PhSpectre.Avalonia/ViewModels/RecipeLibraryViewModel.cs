@@ -18,7 +18,6 @@ namespace PhSpectre.Avalonia.ViewModels;
 
 public enum RecipeSourceKind { Photo, Saved, Popular, Custom }
 
-/// <summary>A row of the recipe list: from a photo, saved or popular.</summary>
 public sealed partial class RecipeRow(
     RecipeSourceKind kind, string title, string subtitle, FilmRecipe? recipe, RecipeLibraryViewModel owner,
     string? author = null, string? sourceUrl = null, RecipeOrigin origin = RecipeOrigin.Bundled, string? entryId = null,
@@ -45,12 +44,10 @@ public sealed partial class RecipeRow(
     public double TitleOpacity => HasRecipe ? 1.0 : 0.6;
     public double SubtitleOpacity => HasRecipe ? 0.65 : 0.45;
 
-    /// <summary>A photo row is titled by its file name; once chosen, the recipe's own name is what gets written.</summary>
     public string DisplayTitle => !string.IsNullOrWhiteSpace(CustomName) ? CustomName.Trim()
         : Kind is RecipeSourceKind.Photo or RecipeSourceKind.Custom && Recipe != null ? RecipeLibraryViewModel.TitleFor(Recipe) : Title;
 }
 
-/// <summary>An entry of the film simulation drop-down: the name (null = all) and its label with a count.</summary>
 public sealed record FilmOption(string? Name, string Label);
 
 public sealed class RecipeGroup(string header, IReadOnlyList<RecipeRow> rows)
@@ -68,16 +65,13 @@ public sealed partial class RecipeChip(string label, string filter, RecipeLibrar
     [ObservableProperty] private bool _isActive;
 }
 
-/// <summary>One of the parameter tiles in the middle column; muted when the connected camera does not store it in a slot.</summary>
 public sealed record ParamTile(string Label, string Value, bool IsMuted)
 {
     public double Opacity => IsMuted ? 0.45 : 1.0;
 }
 
-/// <summary>The left and middle columns of the Camera mode: recipe source, list with search and chips, selected recipe.</summary>
 public sealed partial class RecipeLibraryViewModel : ObservableObject
 {
-
     private readonly SettingsViewModel _settings;
 
     public RecipeLibraryViewModel(SettingsViewModel settings)
@@ -85,7 +79,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
         _settings = settings;
     }
 
-    // Approximate preview of the recipe on the bundled flat sample photo
     [ObservableProperty] private global::Avalonia.Media.Imaging.Bitmap? _previewImage;
     public bool HasPreview => PreviewImage != null;
     partial void OnPreviewImageChanged(global::Avalonia.Media.Imaging.Bitmap? value) => OnPropertyChanged(nameof(HasPreview));
@@ -133,7 +126,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
     [ObservableProperty] private string _filter = "All";
     [ObservableProperty] private RecipeRow? _selected;
 
-    // Phone: the list is step 1, the slots step 2; a tapped row opens as a sheet first.
     [ObservableProperty] private bool _isNarrow;
     [ObservableProperty] private int _phoneStep;
     [ObservableProperty] private bool _sheetOpen;
@@ -191,7 +183,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
     }
     public string ChooseButtonText => HasSelection ? Loc.T("Use this recipe") : Loc.T("Choose a recipe");
     public bool ShowRecipeStep => !IsNarrow || PhoneStep == 0;
-    // Screen state: connecting, browsing without a camera, or everything
     [ObservableProperty] private bool _browsing;
 
     private bool Connected => _settings.Camera.IsTabConnected;
@@ -271,7 +262,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowSheet));
     }
 
-    /// <summary>The connected camera's slot format changed: the muted tiles follow.</summary>
     public void CameraChanged()
     {
         if (Connected) Browsing = false;
@@ -314,7 +304,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
         _ => r,
     };
 
-    // Photos: the current photo is shared with the other modes
     private static readonly Dictionary<string, FilmRecipe?> RecipeCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, RecipeRow> _photoRowsByPath = new(StringComparer.OrdinalIgnoreCase);
     private System.Collections.Specialized.INotifyCollectionChanged? _watchedPhotos;
@@ -325,7 +314,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
     [ObservableProperty] private bool _onlyWithRecipe;
     [ObservableProperty] private RecipeRow? _selectedPhotoRow;
 
-    /// <summary>The list should bring the current photo into view.</summary>
     public event Action? ScrollToCurrentRequested;
 
     public bool HasPhotos => (_settings.PhotosProvider?.Invoke().Count ?? 0) > 0;
@@ -354,7 +342,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
     [RelayCommand]
     private void ToggleOnlyWithRecipe() => OnlyWithRecipe = !OnlyWithRecipe;
 
-    /// <summary>Called when the Camera mode opens: picks the current photo's recipe.</summary>
     public void Enter()
     {
         Browsing = false;
@@ -366,7 +353,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
         Refresh();
     }
 
-    /// <summary>"Send to camera" in Content → Recipe: go back to this photo's recipe, whatever was chosen before.</summary>
     public void UsePhoto()
     {
         if (_settings.CurrentPhotoProvider?.Invoke() == null) return;
@@ -376,7 +362,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
         if (_settings.IsCameraMode) Enter();
     }
 
-    /// <summary>A different photo is on screen (or its recipe was edited).</summary>
     public void PhotoRecipeChanged()
     {
         if (!_settings.IsCameraMode) return;
@@ -434,7 +419,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
                 _photoRowsByPath[photo.FullPath] = row;
             }
             if (q.Length > 0 && !row.Title.Contains(q, StringComparison.OrdinalIgnoreCase)) continue;
-            // A photo stays listed until it is known to have no recipe.
             if (OnlyWithRecipe && row.Subtitle == Loc.T("No recipe")) continue;
             PhotoRows.Add(row);
         }
@@ -453,7 +437,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
         if (_settings.IsCameraMode && IsPhotoSource) global::Avalonia.Threading.Dispatcher.UIThread.Post(RebuildPhotos);
     }
 
-    // Read lazily, a few at a time, cached for the session.
     private async Task LoadRecipesAsync(int version)
     {
         var pending = _photoRowsByPath.Values.Where(r => r.Photo != null && !RecipeCache.ContainsKey(r.Photo.FullPath)).ToList();
@@ -476,12 +459,10 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
         if (OnlyWithRecipe && pending.Count > 0) RebuildPhotos();
     }
 
-    // Naming, manual editing, clipboard
     private static readonly System.Text.Json.JsonSerializerOptions ClipboardJson = new() { WriteIndented = true };
 
     public bool IsNameEditable => Selected is { } s && s.Kind != RecipeSourceKind.Popular && s.Recipe != null;
 
-    /// <summary>The name shown above the recipe; editable for photo, saved and hand-made recipes (it becomes the slot name).</summary>
     public string SelectedName
     {
         get => Selected?.DisplayTitle ?? "";
@@ -504,7 +485,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
         }
     }
 
-    /// <summary>A recipe that is not in any list yet (typed in, edited or pasted): it becomes the chosen one.</summary>
     public void UseCustom(FilmRecipe recipe)
     {
         var row = new RecipeRow(RecipeSourceKind.Custom, TitleFor(recipe), Brief(recipe), recipe with { Source = RecipeSource.Manual }, this,
@@ -522,7 +502,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
     [RelayCommand]
     private void NewByHand() => _settings.OpenRecipeEditorFor(null, true);
 
-    /// <summary>The chosen recipe as text for the clipboard (JSON, so it pastes back exactly).</summary>
     public string? CopyText() =>
         Selected?.Recipe is { } r ? System.Text.Json.JsonSerializer.Serialize(r with { RecipeName = Selected.DisplayTitle }, ClipboardJson) : null;
 
@@ -647,7 +626,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
         })
         && (SelectedFilm?.Name is not { } film || string.Equals(r.Recipe?.FilmSimulation, film, StringComparison.OrdinalIgnoreCase));
 
-    // A drop-down for film simulations: chips would overflow.
     private void BuildChips(List<RecipeRow> all)
     {
         Chips.Clear();
@@ -681,12 +659,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
     private void SetFilter(string? filter) => Filter = filter ?? "All";
 
     [RelayCommand]
-    private void SetSource(string? index)
-    {
-        if (int.TryParse(index, out var i)) SourceIndex = i;
-    }
-
-    [RelayCommand]
     private void Select(RecipeRow? row)
     {
         if (row?.Recipe == null) return;
@@ -694,7 +666,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
         if (IsNarrow) SheetOpen = true;
     }
 
-    /// <summary>Selects a recipe that was just saved from the camera (or a slot), showing it in Saved.</summary>
     public void SelectSaved(RecipeLibraryEntry entry)
     {
         SourceIndex = 1;
@@ -732,7 +703,6 @@ public sealed partial class RecipeLibraryViewModel : ObservableObject
             await _settings.OpenUrlAsync(url);
     }
 
-    // Phone flow
     [RelayCommand]
     private void UseThisRecipe()
     {

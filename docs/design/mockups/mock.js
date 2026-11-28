@@ -1,4 +1,3 @@
-// Mockup helpers: theme toggle (follows OS by default) and tiny inline icon set.
 const ICONS = {
   look: '<path d="M12 3a9 9 0 100 18 9 9 0 000-18zm0 2v14a7 7 0 010-14z"/>',
   frame: '<path d="M4 4h16v16H4zM7 7v10h10V7z" fill-rule="evenodd"/>',
@@ -23,7 +22,6 @@ document.querySelector(".toggle-theme")?.addEventListener("click", () => {
   root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
   try { localStorage.setItem("mock-theme", root.dataset.theme); } catch {}
 });
-// pressed/selected demo behaviour
 document.querySelectorAll(".chips").forEach(g => g.addEventListener("click", e => {
   const c = e.target.closest(".chip"); if (!c) return;
   g.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", String(x === c)));

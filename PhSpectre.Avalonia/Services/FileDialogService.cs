@@ -10,9 +10,7 @@ namespace PhSpectre.Avalonia.Services;
 
 public static class FileDialogService
 {
-    // Set by the Android head: saves straight into the gallery. Elsewhere the save-file picker is used.
     public static Func<string, string, Task<bool>>? GallerySaver { get; set; }
-
 
     public static async Task<string?> PickFolderAsync(TopLevel topLevel)
     {
@@ -21,7 +19,6 @@ public static class FileDialogService
         return result.Count > 0 ? result[0].TryGetLocalPath() : null;
     }
 
-    // Batch export destination, with a suggested start location.
     public static async Task<string?> PickExportFolderAsync(TopLevel topLevel, string suggestedStartDir)
     {
         var startFolder = await topLevel.StorageProvider.TryGetFolderFromPathAsync(suggestedStartDir);
@@ -47,7 +44,6 @@ public static class FileDialogService
         return result?.TryGetLocalPath();
     }
 
-    // The file type filter follows the extension of the suggested name.
     private static FilePickerFileType[] FileTypeChoicesFor(string suggestedName) =>
         Path.GetExtension(suggestedName).ToLowerInvariant() switch
         {
@@ -55,9 +51,7 @@ public static class FileDialogService
             _                  => [new FilePickerFileType("PNG")  { Patterns = ["*.png"] }]
         };
 
-    // Mobile pickers return content URIs without a local path, so streams are used.
-
-    // HEIC/HEIF is offered on desktop only: on real Android devices BitmapFactory failed to decode these files.
+    // No HEIC on Android: BitmapFactory failed to decode these files on real devices.
     private static FilePickerFileType PhotoPickerFileType() => new(Loc.T("Photos"))
     {
         Patterns = OperatingSystem.IsAndroid()

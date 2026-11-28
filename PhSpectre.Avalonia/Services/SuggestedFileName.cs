@@ -6,8 +6,6 @@ using PhSpectre.Models;
 
 namespace PhSpectre.Avalonia.Services;
 
-// Default save name <stem>_<mode>.<ext>. Picker names (Android content URIs) can be unusable, so the stem is
-// sanitized, falling back to "photo".
 public static class SuggestedFileName
 {
     public static string ModeSuffix(ExportMode mode) => mode switch
@@ -22,15 +20,13 @@ public static class SuggestedFileName
         return stem + ModeSuffix(mode) + extension;
     }
 
-    // Saved cards go to Pictures/PhSpectre, away from the sources, so Open folder does not pick them up.
     public static string DefaultOutputFolder()
     {
         var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "PhSpectre");
-        try { Directory.CreateDirectory(dir); } catch { /* picker just falls back to its own default */ }
+        try { Directory.CreateDirectory(dir); } catch { }
         return dir;
     }
 
-    // Files this app produced; Open folder and Save all skip them.
     public static bool IsGeneratedCard(string path)
     {
         var stem = Path.GetFileNameWithoutExtension(path);

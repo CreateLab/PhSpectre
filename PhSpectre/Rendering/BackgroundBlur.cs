@@ -4,25 +4,17 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace PhSpectre.Rendering;
 
-// Blurs, darkens or fades everything behind the people in a photo. The edge and the blurred background come from a
-// reduced copy of the whole photo, so the preview, a piece at 100% and the export agree, and the cost hardly grows
-// with the size of the photo.
 public static class BackgroundBlur
 {
-    // Blur radius at full slider, as a share of the photo's long side.
     private const float MaxShare = 0.025f;
-    // Below this slider value the blurred background fades in from the sharp one.
     private const float FadeIn = 8f;
-    // With less of the photo covered by people there is nothing to keep sharp, and all of it would blur.
     private const float LeastPeople = 0.02f;
     private const int SmallestBlurSide = 320;
 
-    private static readonly float[] ToLinear = Enumerable.Range(0, 256).Select(i => SrgbToLinear(i / 255f)).ToArray();
+    private static readonly float[] ToLinear = Enumerable.Range(0, 256).Select(i => ToneMath.SrgbToLinear(i / 255f)).ToArray();
     private const int Steps = 4096;
-    private static readonly byte[] ToSrgb = Enumerable.Range(0, Steps + 1).Select(i => LinearToSrgb(i / (float)Steps)).ToArray();
+    private static readonly byte[] ToSrgb = Enumerable.Range(0, Steps + 1).Select(i => (byte)(255f * ToneMath.LinearToSrgb(i / (float)Steps) + 0.5f)).ToArray();
 
-    // `blur` is 0..100, `light` and `saturation` -100..100; changes the image in place. For a piece of a photo pass
-    // the mask of the whole photo, cut to the piece.
     public static void Apply(Image<Rgb24> image, float blur, float light, float saturation, SkinMask? mask = null)
     {
         ArgumentNullException.ThrowIfNull(image);
@@ -68,15 +60,8 @@ public static class BackgroundBlur
 
     private static byte Encode(float linear) => ToSrgb[(int)(Math.Clamp(linear, 0f, 1f) * Steps + 0.5f)];
 
-    private static float SrgbToLinear(float v) => v <= 0.04045f ? v / 12.92f : MathF.Pow((v + 0.055f) / 1.055f, 2.4f);
-
-    private static byte LinearToSrgb(float v) =>
-        (byte)(255f * (v <= 0.0031308f ? v * 12.92f : 1.055f * MathF.Pow(v, 1f / 2.4f) - 0.055f) + 0.5f);
-
-    // A small copy of a photo, row after row.
     internal sealed record Reduced(Rgb24[] Pixels, int Width, int Height)
     {
-        // Averages up to `samples` x `samples` pixels of every cell: a full resize of a large photo is slow.
         public static Reduced From(int sourceW, int sourceH, int longSide, int samples, Func<int, int, Rgb24> at)
         {
             double scale = Math.Min(1.0, (double)longSide / Math.Max(sourceW, sourceH));
@@ -109,7 +94,6 @@ public static class BackgroundBlur
             longSide >= Math.Max(Width, Height) ? this : From(Width, Height, longSide, 4, (x, y) => Pixels[y * Width + x]);
     }
 
-    // The people of one photo: what is needed to draw their edge and to blur what is behind them.
     internal sealed class Subject
     {
         private const int CopySide = 1600, EdgeSide = 640;
@@ -124,7 +108,6 @@ public static class BackgroundBlur
         public float Coverage { get; }
         public EdgeModel Edge => _edge.Value;
 
-        // `person` is the probability of a person on a small grid over the whole photo.
         public Subject(float[] person, int width, int height, Image<Rgb24> photo)
         {
             _coarse = person; _coarseW = width; _coarseH = height;
@@ -136,14 +119,11 @@ public static class BackgroundBlur
             _edge = new Lazy<EdgeModel>(() => EdgeModel.Fit(_copy.Shrink(EdgeSide), _coarse, _coarseW, _coarseH));
         }
 
-        // The background blurred with a disc of this share of the long side. The last one is kept: other sliders
-        // are dragged far more often than this one.
         public Blurred Blur(float share)
         {
             lock (_gate)
             {
                 if (_last is { } last && last.Share == share) return last.Result;
-                // The stronger the blur, the smaller the copy it can be made on.
                 int side = Math.Clamp((int)Math.Round(8 / share), SmallestBlurSide, CopySide);
                 var small = _copy.Shrink(side);
                 int longSide = Math.Max(small.Width, small.Height);
@@ -154,13 +134,10 @@ public static class BackgroundBlur
         }
     }
 
-    // Guided filter with a colour guide (He et al.): person = a . colour + b per window, so the colours of the
-    // picture itself place the edge, far finer than the model's grid.
     internal sealed class EdgeModel(float[][] planes, int width, int height)
     {
         private const float Eps = 2e-4f, From = 0.15f, To = 0.85f;
 
-        // How much of the photo at (u, v), 0..1 of its size, is person, given the colour there.
         public float Alpha(double u, double v, Rgb24 colour)
         {
             Corners(u, v, width, height, out int a, out int b, out int c, out int d, out float tx, out float ty);
@@ -204,13 +181,12 @@ public static class BackgroundBlur
             var ar = new float[n]; var ag = new float[n]; var ab = new float[n]; var offset = new float[n];
             for (int i = 0; i < n; i++)
             {
-                // Covariance of the colours in the window, inverted by cofactors.
                 double vrr = rr[i] - (double)mr[i] * mr[i] + Eps, vrg = rg[i] - (double)mr[i] * mg[i], vrb = rb[i] - (double)mr[i] * mb[i];
                 double vgg = gg[i] - (double)mg[i] * mg[i] + Eps, vgb = gb[i] - (double)mg[i] * mb[i], vbb = bb[i] - (double)mb[i] * mb[i] + Eps;
                 double i00 = vgg * vbb - vgb * vgb, i01 = vrb * vgb - vrg * vbb, i02 = vrg * vgb - vrb * vgg;
                 double i11 = vrr * vbb - vrb * vrb, i12 = vrg * vrb - vrr * vgb, i22 = vrr * vgg - vrg * vrg;
                 double det = vrr * i00 + vrg * i01 + vrb * i02;
-                if (det <= 1e-15) { offset[i] = mm[i]; continue; } // rounding left no usable colours
+                if (det <= 1e-15) { offset[i] = mm[i]; continue; }
                 double cr = rm[i] - (double)mr[i] * mm[i], cg = gm[i] - (double)mg[i] * mm[i], cb = bm[i] - (double)mb[i] * mm[i];
                 ar[i] = (float)((i00 * cr + i01 * cg + i02 * cb) / det);
                 ag[i] = (float)((i01 * cr + i11 * cg + i12 * cb) / det);
@@ -221,7 +197,6 @@ public static class BackgroundBlur
         }
     }
 
-    // A blurred background in linear light.
     internal sealed class Blurred(float[] values, int width, int height)
     {
         public void Sample(double u, double v, out float r, out float g, out float b)
@@ -237,7 +212,6 @@ public static class BackgroundBlur
             }
         }
 
-        // Mean over a disc, as a lens would, leaving the people out, so their colours do not smear into a halo.
         public static Blurred Make(Reduced copy, EdgeModel edge, int radius)
         {
             int w = copy.Width, h = copy.Height;
@@ -246,10 +220,8 @@ public static class BackgroundBlur
             {
                 for (int x = 0; x < w; x++) person[y * w + x] = edge.Alpha((x + 0.5) / w, (y + 0.5) / h, copy.Pixels[y * w + x]);
             });
-            // A band around the people is left out too.
             person = Grow(person, w, h, Math.Max(1, Math.Max(w, h) / 300));
 
-            // Running sums along every row: red, green, blue and weight.
             var sums = new double[h][];
             Parallel.For(0, h, y =>
             {
@@ -314,7 +286,6 @@ public static class BackgroundBlur
         }
     }
 
-    // The four cells of a grid around (u, v) and the shares between them.
     private static void Corners(double u, double v, int w, int h, out int a, out int b, out int c, out int d, out float tx, out float ty)
     {
         double fx = Math.Clamp(u * w - 0.5, 0, w - 1), fy = Math.Clamp(v * h - 0.5, 0, h - 1);

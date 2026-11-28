@@ -3,10 +3,8 @@ using SixLabors.ImageSharp.Metadata.Profiles.Exif;
 
 namespace PhSpectre.Rendering;
 
-// The number on a film edge: from the file name, else the EXIF image number, else none.
 public static class FilmFrameNumber
 {
-    // The last run of digits in the file name, without leading zeros: "DSCF5206" -> "5206", "IMG_0012 (2)" -> "2".
     public static string FromFileName(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return "";
@@ -19,7 +17,6 @@ public static class FilmFrameNumber
         return name.Substring(start, end - start + 1).TrimStart('0');
     }
 
-    // EXIF "image number" (a frame counter some cameras write); "" when absent or zero.
     public static string FromExif(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return "";
@@ -29,7 +26,7 @@ public static class FilmFrameNumber
             var exif = info?.Metadata.ExifProfile;
             if (exif != null && exif.TryGetValue(ExifTag.ImageNumber, out var n) && n.Value > 0) return n.Value.ToString();
         }
-        catch { /* unreadable file: no number */ }
+        catch { }
         return "";
     }
 

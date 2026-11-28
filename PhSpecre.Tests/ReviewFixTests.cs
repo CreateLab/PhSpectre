@@ -1,6 +1,5 @@
 using System.Globalization;
 using PhSpectre.ColorGrading;
-using PhSpectre.Models;
 using PhSpectre.Recipes;
 using PhSpectre.Rendering;
 using PhSpectre.Services;
@@ -81,7 +80,6 @@ public class ReviewFixTests
         Assert.All(rows, r => Assert.True(r.Count > 0));
         Assert.Equal(Enumerable.Range(0, count),
             rows.SelectMany(r => Enumerable.Range(r.StartIndex, r.Count)));
-        // 1.5 wide photos in a square: the number of rows is close to the root of 1.5 per photo.
         Assert.InRange(rows.Count, Math.Sqrt(count * 1.5) - 1.5, Math.Sqrt(count * 1.5) + 1.5);
     }
 

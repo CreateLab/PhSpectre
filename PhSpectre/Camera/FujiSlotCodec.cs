@@ -4,14 +4,10 @@ using PhSpectre.Models;
 
 namespace PhSpectre.Camera;
 
-/// <summary>A decoded custom-setting slot plus the properties whose raw value has no known meaning.</summary>
 public sealed record FujiSlotDecode(FilmRecipe Recipe, IReadOnlyList<string> Unmapped);
 
-/// <summary>
-/// Maps slot properties 0xD18D-0xD1A4 to <see cref="FilmRecipe"/>. These values differ from the MakerNote ones:
-/// tones, Color, Sharpness and Clarity are signed x10, High ISO NR is a lookup. From fujifilm-ptp-reference,
-/// checked against X-T5 JPEGs.
-/// </summary>
+// Values differ from the MakerNote ones: tones, Color, Sharpness and Clarity are signed x10.
+// From fujifilm-ptp-reference, checked against X-T5 JPEGs.
 public static class FujiSlotCodec
 {
     public const ushort PropName = 0xD18D;
@@ -35,7 +31,6 @@ public static class FujiSlotCodec
     public const ushort PropNoiseReduction = 0xD1A1;
     public const ushort PropClarity = 0xD1A2;
 
-    // Names match FujiRecipeExtractor, so slot and JPEG compare equal.
     internal static readonly IReadOnlyDictionary<ushort, string> FilmSimulations = new Dictionary<ushort, string>
     {
         [0x01] = "Provia/Standard", [0x02] = "Velvia", [0x03] = "Astia (Soft)",
@@ -47,7 +42,6 @@ public static class FujiSlotCodec
         [0x13] = "Nostalgic Neg", [0x14] = "Reala ACE",
     };
 
-    /// <summary>Film simulation names the camera can store, for the manual recipe form.</summary>
     public static IReadOnlyList<string> FilmSimulationNames { get; } = FilmSimulations.Values.ToList();
 
     internal static readonly HashSet<ushort> MonochromeFamily = [0x06, 0x07, 0x08, 0x09, 0x0A, 0x0C, 0x0D, 0x0E, 0x0F];
@@ -68,7 +62,7 @@ public static class FujiSlotCodec
         [0x1000] = 1, [0x0000] = 2, [0x6000] = 3, [0x5000] = 4,
     };
 
-    // 1 = Off, 2/3 = Weak/Strong small, 4/5 = Weak/Strong large; 6/7 = Off with the size remembered.
+    // 1 = Off, 2/3 = Weak/Strong small, 4/5 = large; 6/7 = Off with the size remembered.
     private static readonly IReadOnlyDictionary<ushort, string> Grain = new Dictionary<ushort, string>
     {
         [1] = "Off", [6] = "Off", [7] = "Off",
@@ -100,7 +94,6 @@ public static class FujiSlotCodec
             DynamicRange: DecodeDynamicRange(slot, unmapped),
             HighlightTone: Tenths(slot, PropHighlightTone),
             ShadowTone: Tenths(slot, PropShadowTone),
-            // Color is greyed out for monochrome simulations.
             Color: isMono ? null : WholeLevel(slot, PropColor, unmapped),
             Sharpness: WholeLevel(slot, PropSharpness, unmapped),
             NoiseReduction: Lookup(slot, PropNoiseReduction, NoiseReduction, unmapped),
@@ -108,11 +101,9 @@ public static class FujiSlotCodec
             GrainEffect: Lookup(slot, PropGrain, Grain, unmapped),
             ColorChromeEffect: Lookup(slot, PropColorChrome, ThreeLevel, unmapped),
             ColorChromeFxBlue: Lookup(slot, PropColorChromeBlue, ThreeLevel, unmapped),
-            // Only zero has been checked against a JPEG.
             BwAdjustment: isMono && TryS16(slot, PropMonoWarmCool) is { } wc && wc % 10 == 0 ? wc / 10 : null,
             GrainSize: DecodeGrainSize(slot),
             SmoothSkinEffect: Lookup(slot, PropSmoothSkin, ThreeLevel, unmapped),
-            // Kelvin only counts under Kelvin WB.
             ColorTemperature: TryU16(slot, PropWhiteBalance) == WbKelvin ? TryU16(slot, PropColorTemperature) : null);
 
         return new FujiSlotDecode(recipe, unmapped);
@@ -122,10 +113,9 @@ public static class FujiSlotCodec
     {
         2 or 3 or 6 => "Small",
         4 or 5 or 7 => "Large",
-        _ => null, // plain Off (1) remembers nothing
+        _ => null,
     };
 
-    /// <summary>Decodes a PTP string property (u8 char count incl. NUL, then UCS-2LE); empty names become null.</summary>
     public static string? DecodeName(IReadOnlyDictionary<ushort, byte[]> slot)
     {
         if (!slot.TryGetValue(PropName, out var bytes) || bytes.Length == 0) return null;
@@ -137,7 +127,6 @@ public static class FujiSlotCodec
 
     private static string? DecodeDynamicRange(IReadOnlyDictionary<ushort, byte[]> slot, List<string> unmapped)
     {
-        // D-Range Priority overrides DR and has no model field.
         if (TryU16(slot, PropDRangePriority) is { } drp && drp != 0)
         {
             Note(unmapped, PropDRangePriority, slot);
@@ -166,7 +155,6 @@ public static class FujiSlotCodec
     {
         if (TryS16(slot, prop) is not { } v) return null;
         if (v % 10 == 0) return v / 10;
-        // A half step would be rounded.
         Note(unmapped, prop, slot);
         return null;
     }

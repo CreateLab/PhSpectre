@@ -9,10 +9,8 @@ namespace PhSpectre.Avalonia.Services;
 
 internal sealed record RestorePointEntry(string Path, FujiSlotBackup Backup);
 
-/// <summary>Restore points: a camera slot's raw contents, saved to disk before anything is written to it.</summary>
 internal static class RestorePointStore
 {
-    // Pictures/PhSpectre/restore where reachable; private to the app on Android.
     public static string Folder => Path.Combine(
         OperatingSystem.IsAndroid()
             ? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
@@ -21,12 +19,10 @@ internal static class RestorePointStore
 
     public static string DisplayFolder => OperatingSystem.IsAndroid() ? Loc.T("App storage/restore") : "Pictures/PhSpectre/restore";
 
-    /// <summary>Saves a restore point and trims the oldest ones beyond <paramref name="keepLast"/> (0 keeps all).</summary>
     public static string Save(FujiSlotBackup backup, int keepLast)
     {
         Directory.CreateDirectory(Folder);
         var name = $"{backup.Model}-C{backup.Slot}-{backup.Created:yyyyMMdd-HHmmss}.json";
-        // Two saves within a second must both survive.
         var path = PhSpectre.Services.SafeFiles.Unused(Folder, name);
         File.WriteAllText(path, backup.ToJson());
         Trim(keepLast);
@@ -35,7 +31,6 @@ internal static class RestorePointStore
 
     public static FujiSlotBackup Load(string path) => FujiSlotBackup.FromJson(File.ReadAllText(path));
 
-    /// <summary>Saved restore points, newest first. Files that cannot be read are skipped.</summary>
     public static IReadOnlyList<RestorePointEntry> List()
     {
         var result = new List<RestorePointEntry>();

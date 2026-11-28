@@ -13,8 +13,6 @@ public static class AppLogger
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "PhSpectre", "logs", "app.log");
 
-    public static void LogInfo(string message) => Write("INFO", message, null);
-
     public static void LogError(string message, Exception? ex = null) => Write("ERROR", message, ex);
 
     private static void Write(string level, string message, Exception? ex)

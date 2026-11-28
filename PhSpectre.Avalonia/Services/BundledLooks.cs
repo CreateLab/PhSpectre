@@ -8,7 +8,6 @@ using global::Avalonia.Platform;
 
 namespace PhSpectre.Avalonia.Services;
 
-/// <summary>The presets and LUTs that ship inside the app (Assets/Looks, listed in looks.json).</summary>
 internal static class BundledLooks
 {
     private const string Base = "avares://PhSpectre.Avalonia/Assets/Looks/";

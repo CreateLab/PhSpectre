@@ -11,20 +11,19 @@ public sealed record PtpDeviceInfo(
     IReadOnlyList<ushort> OperationsSupported,
     IReadOnlyList<ushort> DevicePropertiesSupported)
 {
-    /// <summary>Parses the GetDeviceInfo data phase (PTP 1.1, section 5.5.1).</summary>
     public static PtpDeviceInfo Parse(ReadOnlySpan<byte> data)
     {
         var pos = 0;
         try
         {
-            pos += 2 + 4 + 2; // StandardVersion, VendorExtensionID, VendorExtensionVersion
+            pos += 2 + 4 + 2;
             ReadString(data, ref pos);
-            pos += 2; // FunctionalMode
+            pos += 2;
             var operations = ReadUInt16Array(data, ref pos);
-            ReadUInt16Array(data, ref pos); // EventsSupported
+            ReadUInt16Array(data, ref pos);
             var properties = ReadUInt16Array(data, ref pos);
-            ReadUInt16Array(data, ref pos); // CaptureFormats
-            ReadUInt16Array(data, ref pos); // ImageFormats
+            ReadUInt16Array(data, ref pos);
+            ReadUInt16Array(data, ref pos);
             var manufacturer = ReadString(data, ref pos);
             var model = ReadString(data, ref pos);
             var version = ReadString(data, ref pos);
@@ -44,7 +43,6 @@ public sealed record PtpDeviceInfo(
 
         var bytes = data.Slice(pos, chars * 2);
         pos += chars * 2;
-        // Length includes the terminating NUL.
         return Encoding.Unicode.GetString(bytes).TrimEnd('\0');
     }
 

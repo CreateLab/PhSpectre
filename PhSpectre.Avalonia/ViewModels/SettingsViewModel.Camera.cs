@@ -10,7 +10,6 @@ using PhSpectre.Models;
 
 namespace PhSpectre.Avalonia.ViewModels;
 
-// The Camera mode and its on/off switch.
 public partial class SettingsViewModel
 {
     private const int MaxSlotNameLength = 25;
@@ -21,11 +20,9 @@ public partial class SettingsViewModel
     public RecipeLibraryViewModel Library => _library ??= new RecipeLibraryViewModel(this);
     public CameraDialogViewModel Camera => _camera ??= CreateCamera();
 
-    // Back on a phone: closes what lies on top of the screen. False when there is nothing to close.
     public bool CloseCameraOverlay()
     {
         if (_camera is { SetupOpen: true }) { _camera.CloseSetup(); return true; }
-        // While writing the dialog stays: Back must not interrupt it.
         if (_camera is { IsOpen: true }) { _camera.CloseCommand.Execute(null); return true; }
         if (IsRecipeEditorOpen) { CancelRecipeEditorCommand.Execute(null); return true; }
         if (!IsCameraMode || _library == null) return false;
@@ -46,19 +43,15 @@ public partial class SettingsViewModel
         return camera;
     }
 
-    // Persisted; the feature is off until turned on.
     [ObservableProperty] private bool _cameraExperimental;
-    // 5, 20 or 0 for all
     [ObservableProperty] private int _restoreKeepLast = 20;
 
     [ObservableProperty] private string _recipeStatusText = "";
 
     public bool CameraSupported => CameraService.IsSupported;
-    // While the feature is off the tab opens the setup dialog.
     public bool ShowCameraMode => CameraSupported;
     public bool HasRecipeStatus => RecipeStatusText.Length > 0;
 
-    /// <summary>The shared photo state, supplied by the shell (desktop: Files/SelectedFile, mobile: RecentPhotos).</summary>
     public Func<IReadOnlyList<FileEntry>>? PhotosProvider { get; set; }
     public Func<FileEntry?>? CurrentPhotoProvider { get; set; }
     public Action<FileEntry>? SelectPhotoAction { get; set; }
@@ -86,7 +79,6 @@ public partial class SettingsViewModel
 
     partial void OnRecipeStatusTextChanged(string value) => OnPropertyChanged(nameof(HasRecipeStatus));
 
-    /// <summary>A recipe name that fits a camera slot (25 characters), taken from the title when the recipe has none.</summary>
     public string SlotNameFor(FilmRecipe recipe)
     {
         var name = string.IsNullOrWhiteSpace(recipe.RecipeName) ? RecipeTitleText : recipe.RecipeName!;
@@ -106,8 +98,6 @@ public partial class SettingsViewModel
         _statusTimer.Start();
     }
 
-
-    /// <summary>Content → Recipe: keeps the photo's recipe in Saved (it shows up in the Camera mode).</summary>
     [RelayCommand]
     private void SaveRecipeToLibrary()
     {
@@ -118,7 +108,6 @@ public partial class SettingsViewModel
             : Loc.F("Already saved as “{0}”", result.Entry.Name));
         _library?.Refresh();
     }
-    /// <summary>"Send to camera" in Content → Recipe, and the top-bar indicator: the Camera mode, or its setup dialog while off.</summary>
     [RelayCommand]
     private void OpenCamera()
     {

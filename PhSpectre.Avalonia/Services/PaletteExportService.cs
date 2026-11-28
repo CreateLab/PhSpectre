@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using PhSpectre;
 using PhSpectre.Models;
 using PhSpectre.Rendering;
 using SixLabors.ImageSharp;
@@ -12,7 +11,6 @@ namespace PhSpectre.Avalonia.Services;
 
 public static class PaletteExportService
 {
-    // Stand-in when ComputeColors is false: ColorPalette needs at least one swatch.
     private static readonly PhSpectre.Models.ColorPalette NoColorsPlaceholder =
         new([new PhSpectre.Models.ColorSwatch("#000000", (0, 0, 0), 1f)]);
 
@@ -21,24 +19,20 @@ public static class PaletteExportService
         PaletteImageRenderer.PhotoMetadata? metadataOverride = null, FilmRecipe? recipe = null,
         PhSpectre.ColorGrading.GradeStack? look = null, PhSpectre.Rendering.PhotoAdjust? adjust = null)
     {
-        // Decoded once for both the palette and the render.
         using var original = await Task.Run(() =>
         {
             using var fs = System.IO.File.OpenRead(sourcePath);
             var img = Image.Load<Rgb24>(fs);
             img.Mutate(ctx => ctx.AutoOrient());
-            // The Look is part of the picture the card is built from.
             return PhotoPipeline.Develop(img, adjust, look);
         }, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
-        // Read the recipe from EXIF if the caller has none.
         recipe ??= PhSpectre.Recipes.RecipeReader.Read(original);
 
         await ExportAsync(original, destPath, settings, cancellationToken, metadataOverride, recipe);
     }
 
-    // ExportAsync for an already decoded, oriented image.
     public static async Task ExportAsync(
         Image<Rgb24> original, string destPath, PaletteExportSettings settings, CancellationToken cancellationToken,
         PaletteImageRenderer.PhotoMetadata? metadataOverride = null, FilmRecipe? recipe = null)
@@ -46,7 +40,6 @@ public static class PaletteExportService
         PhSpectre.Models.ColorPalette palette;
         if (settings.ComputeColors)
         {
-            // The extractor works synchronously.
             palette = await Task.Run(() => new PaletteExtractor().ExtractAsync(original, settings.Colors,
                 settings.SamplingMode, cancellationToken), cancellationToken);
         }
@@ -57,7 +50,6 @@ public static class PaletteExportService
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        // The QR may include recipe or photo info in any mode, so it uses the renderer's metadata.
         var qr = settings.BuildQrRenderOptions(metadataOverride ?? PaletteImageRenderer.ReadMetadata(original), recipe);
 
         await Task.Run(() => PaletteImageRenderer.Render(
@@ -83,7 +75,6 @@ public static class PaletteExportService
             qr:               qr), cancellationToken);
     }
 
-    // The Fujifilm recipe card of a decoded picture.
     public static void RenderRecipeCard(Image<Rgb24> picture, FilmRecipe recipe, string destPath,
         PaletteExportSettings s, PaletteImageRenderer.PhotoMetadata? metadataOverride, QrRenderOptions? qr) =>
         RecipeCardRenderer.Render(picture, recipe, destPath,
@@ -93,13 +84,11 @@ public static class PaletteExportService
             showRecipeCard: s.ShowRecipeCard, compositionGuide: s.CompositionGuide,
             hiddenRecipeFields: s.HiddenRecipeFields, metaStyle: s.MetaStyle);
 
-    // ExportAsync for collages. None of the steps are async, so Task.Run keeps them off the UI thread.
     public static Task ExportCollageAsync(
         IReadOnlyList<string> sourcePaths, string destPath, PaletteExportSettings settings,
         CancellationToken cancellationToken,
         PaletteImageRenderer.PhotoMetadata? metadataOverride = null, FilmRecipe? recipe = null)
     {
-        // The first tray photo supplies the EXIF.
         var qrMetadata = metadataOverride ?? PaletteImageRenderer.ReadMetadata(sourcePaths[0]);
         var qr = settings.BuildQrRenderOptions(qrMetadata, recipe);
 
@@ -132,7 +121,6 @@ public static class PaletteExportService
             cancellationToken);
     }
 
-    // Layout-only preview of ExportCollageAsync.
     public static Task<Image<Rgb24>> ComposeCollagePreviewAsync(
         IReadOnlyList<string> sourcePaths, PaletteExportSettings settings, CancellationToken cancellationToken) =>
         CollageService.ComposePreviewAsync(sourcePaths, settings.GutterColor, settings.GutterThickness, settings.ExportPreset,

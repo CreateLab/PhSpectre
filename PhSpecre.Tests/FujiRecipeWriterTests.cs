@@ -7,7 +7,6 @@ namespace PhSpecre.Tests;
 
 public class FujiRecipeWriterTests
 {
-    /// <summary>In-memory Fuji body: bank selector, per-bank properties and the refusal rules the writer must respect.</summary>
     private sealed class FakeFuji : IPtpTransport
     {
         private readonly string _model;
@@ -34,7 +33,7 @@ public class FujiRecipeWriterTests
             bank[FujiSlotCodec.PropName] = [0x01, 0x00, 0x00];
             bank[FujiSlotCodec.PropDynamicRange] = [100, 0];
             bank[FujiSlotCodec.PropFilmSimulation] = [1, 0];
-            bank[FujiSlotCodec.PropGrain] = [6, 0]; // Off, Small remembered
+            bank[FujiSlotCodec.PropGrain] = [6, 0];
             bank[FujiSlotCodec.PropColorChrome] = [1, 0];
             bank[FujiSlotCodec.PropColorChromeBlue] = [1, 0];
             bank[FujiSlotCodec.PropSmoothSkin] = [1, 0];
@@ -78,16 +77,13 @@ public class FujiRecipeWriterTests
                 Selector = value[0];
                 return PtpSession.ResponseOk;
             }
-            // The selector is the one write outside a slot.
             SlotWrites.Add((Selector, prop));
             if (RefuseWrites.Contains(prop)) return 0x201C;
             var bank = Banks[Selector];
-            // A stored DR is accepted only while D-Range Priority is off.
             if (prop == FujiSlotCodec.PropDynamicRange && bank[FujiSlotCodec.PropDRangePriority][0] != 0) return 0x201C;
             if (prop == FujiSlotCodec.PropGrain)
             {
                 if (value[0] is 0 or >= 6) return 0x201C;
-                // Off keeps whichever size was last set.
                 var size = bank[prop][0] switch { 2 or 3 or 6 => 6, 4 or 5 or 7 => 7, _ => 6 };
                 if (value[0] != 1 && !IgnoreWrites.Contains(prop)) bank[prop] = value;
                 else if (value[0] == 1 && !IgnoreWrites.Contains(prop)) bank[prop] = [(byte)size, 0];
@@ -112,7 +108,7 @@ public class FujiRecipeWriterTests
         w.Write((ushort)100); w.Write(6u); w.Write((ushort)100);
         Str(w, "fujifilm.co.jp: 1.0; ");
         w.Write((ushort)0);
-        for (var i = 0; i < 5; i++) w.Write(0u); // operations, events, properties, capture formats, image formats
+        for (var i = 0; i < 5; i++) w.Write(0u);
         Str(w, "FUJIFILM"); Str(w, model); Str(w, "1.0"); Str(w, "SERIAL");
         return ms.ToArray();
     }
@@ -276,7 +272,7 @@ public class FujiRecipeWriterTests
             HighlightTone = 0.3m,
             WhiteBalanceShift = (12, 0),
             NoiseReduction = 9,
-            ColorTemperature = 5000, // WB is Auto, so Kelvin must not be written
+            ColorTemperature = 5000,
             BwAdjustment = 3,
         };
 
@@ -398,7 +394,7 @@ public class FujiRecipeWriterTests
         var snapshot = await FujiSlotReader.ReadAllAsync(session);
 
         Assert.Equal(7, snapshot.Slots.Count);
-        Assert.False(snapshot.CanWrite); // X-H2S is not verified yet
+        Assert.False(snapshot.CanWrite);
         Assert.Equal("Street 400", snapshot.Slots[1].Name);
         Assert.True(snapshot.Slots[0].IsEmpty);
         Assert.Equal(4, camera.Selector);
@@ -422,14 +418,14 @@ public class FujiRecipeWriterTests
     public void Diff_ShowsOnlyWhatTheWriteChanges()
     {
         var slot = FakeFuji.EmptyBank();
-        var recipe = Recipe() with { BwAdjustment = 3 }; // skipped by the encoder, so it must not show up
+        var recipe = Recipe() with { BwAdjustment = 3 };
 
         var diff = RecipeDiff.Compute(slot, FujiSlotEncoder.Encode(recipe), "X-T5");
 
         Assert.Contains(diff.Changes, c => c.Field == "Film Simulation" && c.Was == "Provia/Standard" && c.Will == "Classic Chrome");
         Assert.Contains(diff.Changes, c => c.Field == "WB Shift" && c.Will == "R+2 B-4");
         Assert.DoesNotContain(diff.Changes, c => c.Field == "B&W Adjustment");
-        Assert.DoesNotContain(diff.Changes, c => c.Field == "White Balance"); // Auto -> Auto
+        Assert.DoesNotContain(diff.Changes, c => c.Field == "White Balance");
     }
 
     [Theory]

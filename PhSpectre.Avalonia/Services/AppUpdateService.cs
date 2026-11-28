@@ -5,13 +5,10 @@ using PhSpectre.Services;
 
 namespace PhSpectre.Avalonia.Services;
 
-// Whether a newer release is available; shared by the desktop banner and the Android settings row, checked once per
-// launch.
 public sealed partial class AppUpdateService : ObservableObject
 {
     public static AppUpdateService Instance { get; } = new();
 
-    /// <summary>False in Google Play builds.</summary>
     public static bool Enabled { get; set; } = true;
 
     private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(24);
@@ -26,10 +23,8 @@ public sealed partial class AppUpdateService : ObservableObject
 
     public async Task CheckAsync()
     {
-        // Store builds update through the store and use no network.
         if (!Enabled) return;
 
-        // Dev builds have no version to compare.
         if (AppVersionInfo.Version is not { } currentVersion) return;
 
         var state = UpdateCheckStorage.Load();
@@ -48,11 +43,9 @@ public sealed partial class AppUpdateService : ObservableObject
             }
             else if (result.Status == UpdateStatus.UpToDate)
             {
-                // Up to date: drop the remembered newer version.
                 state.LastKnownVersion = null;
                 state.LastKnownUrl = null;
             }
-            // On failure keep the last known version.
 
             UpdateCheckStorage.Save(state);
         }

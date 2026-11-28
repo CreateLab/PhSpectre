@@ -7,8 +7,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <!-- Stay on a version without telemetry: later ones (seen in 1.31.1) send it to Microsoft and add the INTERNET
-             permission on Android. Check a new version for both before moving. -->
+        <!-- Stay on a version without telemetry: 1.31.1 and later send it and add the INTERNET permission on Android. -->
         <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.23.2" />
     </ItemGroup>
 
@@ -16,7 +15,7 @@
         <ProjectReference Include="..\PhSpectre\PhSpectre.csproj" />
     </ItemGroup>
 
-    <!-- MediaPipe Selfie Multiclass (Apache-2.0), converted to ONNX with float16 weights: see README.md here. -->
+    <!-- MediaPipe Selfie Multiclass, Apache-2.0: see README.md here. -->
     <ItemGroup>
         <EmbeddedResource Include="Models\selfie_multiclass.fp16.onnx" LogicalName="selfie_multiclass.onnx" />
     </ItemGroup>

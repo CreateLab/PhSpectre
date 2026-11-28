@@ -11,17 +11,14 @@ using PhSpectre.Rendering;
 
 namespace PhSpectre.Avalonia.Views;
 
-// A tone curve to edit with a finger or a mouse: drag a point, tap the empty field to add one, double tap a point to
-// remove it. The two end points only move up and down.
 public sealed class CurveEditor : Control
 {
-    private const double Reach = 26; // how close a touch must be to take a point
+    private const double Reach = 26;
     private const double Pad = 10;
     private const float MinGap = 4f;
 
     public static readonly StyledProperty<IReadOnlyList<CurvePoint>?> PointsProperty =
         AvaloniaProperty.Register<CurveEditor, IReadOnlyList<CurvePoint>?>(nameof(Points), defaultBindingMode: BindingMode.TwoWay);
-    // 0 all channels, 1 red, 2 green, 3 blue: only the colour of the line.
     public static readonly StyledProperty<int> ChannelProperty = AvaloniaProperty.Register<CurveEditor, int>(nameof(Channel));
 
     public IReadOnlyList<CurvePoint>? Points { get => GetValue(PointsProperty); set => SetValue(PointsProperty, value); }
@@ -31,7 +28,6 @@ public sealed class CurveEditor : Control
 
     static CurveEditor() => AffectsRender<CurveEditor>(PointsProperty, ChannelProperty);
 
-    // Square, as wide as the panel allows.
     protected override Size MeasureOverride(Size available)
     {
         double side = double.IsFinite(available.Width) ? Math.Min(available.Width, 320) : 280;
@@ -60,7 +56,6 @@ public sealed class CurveEditor : Control
 
         var points = Current();
         var colour = Channel switch { 1 => Color.FromRgb(255, 90, 90), 2 => Color.FromRgb(90, 220, 110), 3 => Color.FromRgb(90, 150, 255), _ => Colors.White };
-        // The same curve the engine applies.
         var table = LrPresetApplier.CurveTable(points.Select(p => (p.X, p.Y)).ToArray());
         var line = new StreamGeometry();
         using (var g = line.Open())
@@ -102,7 +97,6 @@ public sealed class CurveEditor : Control
                 _held = index;
             }
         }
-        // The drag belongs to the curve, not to the scrolling panel around it.
         e.PreventGestureRecognition();
         e.Pointer.Capture(this);
         e.Handled = true;

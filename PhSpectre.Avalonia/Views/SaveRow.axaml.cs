@@ -21,11 +21,8 @@ public partial class SaveRow : UserControl
     public static readonly StyledProperty<bool> CanDeleteProperty =
         AvaloniaProperty.Register<SaveRow, bool>(nameof(CanDelete));
 
-    /// <summary>The name typed for the style being saved.</summary>
     public string? Text { get => GetValue(TextProperty); set => SetValue(TextProperty, value); }
-    /// <summary>Accessible name of the text box.</summary>
     public string? NameLabel { get => GetValue(NameLabelProperty); set => SetValue(NameLabelProperty, value); }
-    /// <summary>Tooltip and accessible name of the delete button.</summary>
     public string? DeleteTip { get => GetValue(DeleteTipProperty); set => SetValue(DeleteTipProperty, value); }
     public ICommand? SaveCommand { get => GetValue(SaveCommandProperty); set => SetValue(SaveCommandProperty, value); }
     public ICommand? DeleteCommand { get => GetValue(DeleteCommandProperty); set => SetValue(DeleteCommandProperty, value); }

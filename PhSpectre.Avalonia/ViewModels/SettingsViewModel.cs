@@ -14,14 +14,10 @@ using PhotoMetadata = PhSpectre.Rendering.PaletteImageRenderer.PhotoMetadata;
 
 namespace PhSpectre.Avalonia.ViewModels;
 
-// Mobile only: size of the working copy.
 public enum WorkingQuality { Fast, Balanced, Best }
 
-
-// Card background: flat colour or the blurred photo (not for collages).
 public enum BackgroundMode { Theme, Custom, BlurredPhoto }
 
-// A recipe parameter and whether the card shows it.
 public sealed class RecipeFieldItem(RecipeField f, bool isShown, bool isMobile, System.Windows.Input.ICommand toggle)
 {
     public string Key => f.Key;
@@ -36,8 +32,6 @@ public sealed class RecipeFieldItem(RecipeField f, bool isShown, bool isMobile, 
     public System.Windows.Input.ICommand ToggleCommand => toggle;
 }
 
-// A named type: bindings need real properties.
-
 public partial class SettingsViewModel : ViewModelBase
 {
     [ObservableProperty] private bool           _isDarkTheme    = true;
@@ -47,15 +41,12 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private MetaVerbosity  _metaVerbosity  = MetaVerbosity.Default;
     [ObservableProperty] private MetaStyle      _metaStyle      = MetaStyle.FilmStrip;
     [ObservableProperty] private SamplingMode   _samplingMode   = SamplingMode.Vivid;
-    // Fresh installs only.
     [ObservableProperty] private bool           _halfSize       = true;
     [ObservableProperty] private ExportMode     _exportMode     = ExportMode.Card;
     [ObservableProperty] private bool           _showCameraInfo = false;
 
-    // Whether k-means extraction runs for the current mode; InfoOnly/Recipe/CollageInfoOnly skip it.
     public bool ComputeColors => ExportMode is ExportMode.Card or ExportMode.Collage;
 
-    // The camera plate is independent; switching to "no palette" turns it on.
     public bool EffectiveShowCameraInfo => ShowCameraInfo;
     public bool IsCameraInfoToggleEnabled => true;
 
@@ -74,7 +65,6 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowPhotoMetadataSection));
         OnPropertyChanged(nameof(SaveButtonLabel));
 
-        // Follow the mode's recommended preset unless the user chose one.
         if (_qrPresetIsAutoRecommended)
         {
             _settingQrPresetAutomatically = true;
@@ -86,10 +76,6 @@ public partial class SettingsViewModel : ViewModelBase
         RaiseSectionVisibilityChanged();
     }
 
-    [RelayCommand]
-    private void SelectExportMode(ExportMode mode) => ExportMode = mode;
-
-    // Recipe fields matter in Recipe mode, metadata also with the camera plate.
     public bool IsRecipeMode => ExportMode == ExportMode.Recipe;
     public bool ShowPhotoMetadataSection => IsRecipeMode || EffectiveShowCameraInfo;
 
@@ -115,7 +101,6 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowFilmRecipeSectionUI));
     }
 
-    // Set by the owner so unavailable modes can be greyed out.
     [ObservableProperty] private int _selectedPhotoCount = 1;
 
     public bool IsSingleModeAvailable  => SelectedPhotoCount <= 1;
@@ -128,7 +113,6 @@ public partial class SettingsViewModel : ViewModelBase
     }
     [ObservableProperty] private WorkingQuality _workingQuality = WorkingQuality.Fast;
 
-    // Pixel cap WorkingQuality maps to; shared by the mobile single-photo pipeline and the collage source decode.
     public int WorkingMaxDimension => WorkingQuality switch
     {
         WorkingQuality.Fast     => 2000,
@@ -136,11 +120,9 @@ public partial class SettingsViewModel : ViewModelBase
         WorkingQuality.Best     => 4800,
         _                       => 3400
     };
-    // JPEG by default, quality 92 as in RecipeCardRenderer.
     [ObservableProperty] private OutputFormat   _outputFormat   = OutputFormat.Jpeg;
     [ObservableProperty] private ExportPreset   _exportPreset   = ExportPreset.Original;
 
-    // Snap stops; the renderer clamps to [0.5, 2.0].
     public static readonly float[]  SizeSteps      = { 0.6f, 0.8f, 1.0f, 1.4f, 1.8f };
     public static readonly string[] SizeStepLabels = { "60%", "80%", "100%", "140%", "180%" };
 
@@ -176,7 +158,6 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private string         _customBackgroundHex = "#FFFFFF";
     [ObservableProperty] private CompositionGuide _compositionGuide  = CompositionGuide.None;
 
-    // The gutter colour is always the card background.
     [ObservableProperty] private bool _showCollageOptions = false;
     [ObservableProperty] private int  _gutterThickness    = 8;
 
@@ -190,25 +171,20 @@ public partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty] private bool             _showQrCode      = false;
     [ObservableProperty] private QrPlacement       _qrPlacement     = QrPlacement.Below;
-    // Independent of Placement.
     [ObservableProperty] private QrCaption         _qrCaption       = QrCaption.None;
     [ObservableProperty] private QrContentSource   _qrContentSource = QrContentSource.GeneratedLink;
-    // Matches QrModeGuidance.RecommendedPreset(ExportMode.Card), so a fresh VM starts as auto-recommended.
     [ObservableProperty] private QrContentPreset   _qrContentPreset = QrContentPreset.CameraLensPhotoInfoAndRecipe;
     [ObservableProperty] private string            _qrCustomUrl     = "";
     [ObservableProperty] private bool              _qrIncludeNote   = false;
     [ObservableProperty] private string            _qrNoteText      = "";
 
-    // False once the user changes the preset.
     private bool _qrPresetIsAutoRecommended = true;
     private bool _settingQrPresetAutomatically;
 
     public bool IsQrCustomUrlMode => QrContentSource == QrContentSource.CustomUrl;
 
-    // Generated-link presets only: advisory hint that the preset repeats data the mode already prints.
     public bool ShowQrDuplicateHint => !IsQrCustomUrlMode && QrModeGuidance.DuplicatesCardText(ExportMode, QrContentPreset);
 
-    // Hidden, not disabled: a disabled field reads as a bug.
     public bool ShowQrNoteTextBox => QrIncludeNote && !IsQrCustomUrlMode;
 
     public int QrPlacementIndex
@@ -261,7 +237,6 @@ public partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty] private bool _showRecipeCard = true;
 
-    // The editable subset of the metadata; the rest always comes from EXIF.
     [ObservableProperty] private bool   _isMetadataEditorExpanded;
     [ObservableProperty] private string _metaCameraText   = "";
     [ObservableProperty] private string _metaLensText     = "";
@@ -271,7 +246,6 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private string _metaIsoText      = "";
     [ObservableProperty] private string _metaDateText     = "";
 
-    // Focal length and ISO are steppers, aperture and shutter validated text; all stored as strings.
     public decimal? FocalMm
     {
         get => ParseLeadingNumber(MetaFocalText);
@@ -295,7 +269,6 @@ public partial class SettingsViewModel : ViewModelBase
             System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : null;
     }
 
-    // Invalid typing is reverted; values loaded from EXIF are left as they are.
     private string _lastValidAperture = "";
     private string _lastValidShutter  = "";
     private bool   _revertingAperture;
@@ -334,7 +307,6 @@ public partial class SettingsViewModel : ViewModelBase
     private PhotoMetadata? _detectedMetadata;
     private FilmRecipe?    _detectedRecipe;
 
-    // Tells a bulk load from a user edit.
     public bool IsBulkLoading { get; private set; }
 
     private static readonly PhotoMetadata EmptyMetadata = new("", "", "", "", "", "", "", "", "", "", "", "");
@@ -361,7 +333,7 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
-    // Read from EXIF. Not an [ObservableProperty], which would persist it and trigger Regenerate.
+    // Not an [ObservableProperty], which would persist it and trigger Regenerate.
     public FilmRecipe? DetectedRecipe
     {
         get => _detectedRecipe;
@@ -383,7 +355,6 @@ public partial class SettingsViewModel : ViewModelBase
 
     public bool HasRecipe => DetectedRecipe != null;
 
-    // Recipe mode without a detectable recipe: the stage explains it and offers manual entry.
     public bool ShowNoRecipeHint => HasPhoto && IsRecipeMode && !HasRecipe;
 
     [RelayCommand]
@@ -396,9 +367,7 @@ public partial class SettingsViewModel : ViewModelBase
     public string RecipeTitleText =>
         string.IsNullOrEmpty(DetectedRecipe?.FilmSimulation) ? Loc.T("Custom Recipe") : DetectedRecipe!.FilmSimulation!;
 
-    // A small copy of RecipeCardRenderer.BuildRows, which is internal.
     [ObservableProperty] private string _hiddenRecipeFields = "";
-    // A user's choice disables the automatic B&W preset.
     [ObservableProperty] private bool _recipeVisibilityUserSet;
 
     partial void OnHiddenRecipeFieldsChanged(string value) => RaiseRecipeFieldsChanged();
@@ -442,7 +411,6 @@ public partial class SettingsViewModel : ViewModelBase
         HiddenRecipeFields = RecipeFields.JoinKeys(set);
     }
 
-    // Presets only set the visibility.
     [RelayCommand]
     private void ApplyRecipePreset(string preset)
     {
@@ -456,7 +424,6 @@ public partial class SettingsViewModel : ViewModelBase
         HiddenRecipeFields = RecipeFields.JoinKeys(hidden);
     }
 
-    // First time a recipe is opened: B&W hides the colour fields.
     private void ApplyAutoRecipeVisibility(FilmRecipe? recipe)
     {
         if (RecipeVisibilityUserSet || recipe == null) return;
@@ -482,13 +449,11 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private int     _editWhiteBalanceShiftRed;
     [ObservableProperty] private int     _editWhiteBalanceShiftBlue;
 
-    // Forwarded so XAML can bind to them.
     public IReadOnlyList<string> FilmSimulationOptions => PhSpectre.Camera.FujiSlotCodec.FilmSimulationNames;
     public IReadOnlyList<string> WhiteBalanceOptions  => RecipeFieldOptions.WhiteBalance;
     public IReadOnlyList<string> DynamicRangeOptions  => RecipeFieldOptions.DynamicRange;
     public IReadOnlyList<string> ThreeLevelOptions    => RecipeFieldOptions.ThreeLevel;
 
-    // Inspector-only state: no preview rebuild.
     public static bool IsUiOnlyProperty(string? name) =>
         name is null
         || name.StartsWith("Edit", StringComparison.Ordinal)
@@ -498,7 +463,6 @@ public partial class SettingsViewModel : ViewModelBase
             or nameof(HasPhoto) or nameof(ShowNoRecipeHint) or nameof(IsMetadataEditorExpanded)
             or nameof(CameraExperimental) or nameof(IsCameraMode) or nameof(RestoreKeepLast) or nameof(RestoreKeepIndex)
             or nameof(RecipeStatusText) or nameof(HasRecipeStatus)
-        // Navigation state: no Regenerate.
         || name is "CardTopIndex" or "CardTabIndex" or "FrameTypeIndex" or "CardShowsOptions"
             or "CardTabsVisible" or "ShowLegacyInspector" or "ShowLegacyExport"
             or "ShowRecipeCardReasonInFrame" or "TopModeIndex" or "TopModeSelection"
@@ -511,7 +475,6 @@ public partial class SettingsViewModel : ViewModelBase
     [RelayCommand]
     private void OpenRecipeEditor() => OpenRecipeEditorFor(DetectedRecipe, false);
 
-    /// <summary>Opens the form on a recipe (or empty). From the Camera mode the result is handed back to its picker instead of the photo.</summary>
     public void OpenRecipeEditorFor(FilmRecipe? r, bool forCamera)
     {
         _editForCamera = forCamera;
@@ -537,7 +500,6 @@ public partial class SettingsViewModel : ViewModelBase
         IsRecipeEditorOpen = true;
     }
 
-    // With unsaved edits the first Cancel only asks to confirm.
     [ObservableProperty] private bool _showDiscardConfirm;
     private string _editSnapshot = "";
     public double FieldHeight => IsMobile ? 44 : 40;
@@ -585,7 +547,6 @@ public partial class SettingsViewModel : ViewModelBase
             ColorChromeEffect: EditColorChromeEffect,
             ColorChromeFxBlue: EditColorChromeFxBlue,
             BwAdjustment: EditBwAdjustment,
-            // Keep settings the editor has no fields for.
             GrainSize: prev?.GrainSize,
             SmoothSkinEffect: prev?.SmoothSkinEffect,
             ColorTemperature: prev?.ColorTemperature);
@@ -620,8 +581,6 @@ public partial class SettingsViewModel : ViewModelBase
 
     partial void OnIsMetadataEditorExpandedChanged(bool value) => OnPropertyChanged(nameof(MetadataEditorToggleLabel));
 
-    // Shell state: appearance, inspector tabs, mode switch, card chips
-    // Applied at the next start: XAML text is resolved once.
     [ObservableProperty] private AppLanguage _language = AppLanguage.System;
     public IReadOnlyList<string> LanguageLabels { get; } = [Loc.T("System"), "English", "Русский", "Español"];
     public int LanguageIndex
@@ -648,7 +607,6 @@ public partial class SettingsViewModel : ViewModelBase
     [RelayCommand]
     private void SetAppearance(AppAppearance value) => Appearance = value;
 
-    // Session only.
     [ObservableProperty] private InspectorTab _activeTab = InspectorTab.Style;
     public int ActiveTabIndex
     {
@@ -670,11 +628,7 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsExportTab));
     }
 
-    [RelayCommand]
-    private void ShowExportTab() => ActiveTab = InspectorTab.Export;
-
-    // The top bar shows three modes plus "Show palette"; ExportMode itself is unchanged.
-    private bool _paletteMemory = true; // what "Show palette" reads while Recipe (no palette) is active
+    private bool _paletteMemory = true;
 
     public bool ShowPalette
     {
@@ -693,7 +647,6 @@ public partial class SettingsViewModel : ViewModelBase
     }
     public bool IsPaletteSwitchVisible => ExportMode != ExportMode.Recipe;
 
-    // 0 Edit, 1 Collage, 2 Camera. Collage stays selected while the tray is open; Camera is not an ExportMode.
     [ObservableProperty] private bool _isCameraMode;
 
     partial void OnIsCameraModeChanged(bool value)
@@ -703,7 +656,6 @@ public partial class SettingsViewModel : ViewModelBase
         else if (IsProcessMode) Process.Refresh();
     }
 
-    // The Camera tab stays selected while its setup dialog is open.
     public int TopModeIndex => IsCameraMode || _camera?.SetupOpen == true ? 2 : IsCollageLike ? 1 : 0;
 
     public int TopModeSelection
@@ -716,7 +668,6 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
-    // Without a handler the mode is simply set.
     public Action<int>? TopModeHandler { get; set; }
 
     [RelayCommand]
@@ -733,7 +684,6 @@ public partial class SettingsViewModel : ViewModelBase
             return;
         }
         IsCameraMode = false;
-        // Legacy index: 0 Card, 1 Recipe, 2 Collage.
         int legacy = index == 1 ? 2 : FrameType == FrameType.RecipeCard ? 1 : 0;
         if (TopModeHandler != null) TopModeHandler(legacy); else ApplyTopMode(legacy);
         RaiseLayoutChanged();
@@ -747,7 +697,6 @@ public partial class SettingsViewModel : ViewModelBase
         _ => ShowPalette ? ExportMode.Card : ExportMode.InfoOnly,
     };
 
-    // "Blurred photo" is a separate switch.
     public int CardChoiceIndex
     {
         get => BackgroundMode == BackgroundMode.Custom ? 2 : IsDarkTheme ? 0 : 1;
@@ -772,7 +721,6 @@ public partial class SettingsViewModel : ViewModelBase
     }
     public bool IsBlurredBackdropEnabled => !IsCustomBackgroundMode;
 
-    // Auto, 3, 4, 5, 6 or 8 colours
     private static readonly int[] ColorCountStops = { 0, 3, 4, 5, 6, 8 };
     public int ColorCountSegment
     {
@@ -780,7 +728,6 @@ public partial class SettingsViewModel : ViewModelBase
         set => ColorCount = ColorCountStops[Math.Clamp(value, 0, ColorCountStops.Length - 1)];
     }
 
-    // Export tab. The loaded photo's pixel size, for the size labels.
     [ObservableProperty] private int _sourceWidth;
     [ObservableProperty] private bool _hasPhoto;
     partial void OnHasPhotoChanged(bool value) => OnPropertyChanged(nameof(ShowNoRecipeHint));
@@ -808,7 +755,6 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private bool   _showInFolderAfterSave = false;
     public bool CanChooseSaveFolder => !IsMobile;
 
-    // Two columns on the narrow mobile sheet.
     public int RecipeColumns => IsMobile ? 2 : 3;
     public string SaveFolderDisplay => IsMobile
         ? Loc.T("Photos · PhSpectre")
@@ -836,7 +782,6 @@ public partial class SettingsViewModel : ViewModelBase
     public Theme Theme    => IsDarkTheme ? Theme.Dark : Theme.Light;
     public int?  Colors   => ColorCount == 0 ? null : ColorCount;
 
-    // Android shows this in Settings; desktop uses a banner.
     public string AppVersionText      => $"PhSpectre {AppUpdateService.Instance.CurrentVersionText}";
     public bool   IsUpdateAvailable   => AppUpdateService.Instance.IsAvailable;
     public string UpdateAvailableText => Loc.F("Update available: {0}", AppUpdateService.Instance.LatestVersionText);
@@ -866,7 +811,6 @@ public partial class SettingsViewModel : ViewModelBase
 
     public string FileExtension    => OutputFormat == OutputFormat.Jpeg ? ".jpg" : ".png";
 
-    // The label says what the click produces.
     public string SaveButtonLabel  => ShowCollageOptions || ExportMode is ExportMode.Collage or ExportMode.CollageInfoOnly
         ? Loc.T("Save collage")
         : IsRecipeMode ? Loc.T("Save recipe card") : Loc.T("Save palette card");
@@ -889,7 +833,6 @@ public partial class SettingsViewModel : ViewModelBase
         set => ExportPreset = (ExportPreset)value;
     }
 
-    // Size list. Desktop: Original, Half, Square, IG post, Story, TG landscape. Mobile has no Half.
     public int ExportSizeIndex
     {
         get
@@ -933,7 +876,6 @@ public partial class SettingsViewModel : ViewModelBase
 
     public bool IsCustomBackgroundMode => BackgroundMode == BackgroundMode.Custom;
 
-    // While the text is invalid the last valid colour is used.
     private string _lastValidCustomHex = "#FFFFFF";
     public string LastValidCustomHex => _lastValidCustomHex;
     public bool IsCustomHexValid => HexColorInput.TryParse(CustomBackgroundHex, out _);
@@ -956,7 +898,6 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowCustomHexError));
     }
 
-    // Touch screens have no tooltips.
     public bool ShowBlurredIgnoredForCollageHint => ShowCollageOptions && BackgroundMode == BackgroundMode.BlurredPhoto;
 
     public int SwatchShapeIndex

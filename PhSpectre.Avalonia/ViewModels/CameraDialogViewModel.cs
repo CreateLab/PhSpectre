@@ -17,10 +17,8 @@ using PhSpectre.Recipes;
 
 namespace PhSpectre.Avalonia.ViewModels;
 
-/// <summary>The write dialog: warning, progress, result.</summary>
 public enum CameraStep { Closed, Warning, Writing, Done, Error }
 
-/// <summary>What the Camera tab shows.</summary>
 public enum CameraTabState { Off, Searching, WrongMode, Ready, ReadOnly }
 
 public enum WriteStepState { Pending, Active, Done }
@@ -42,7 +40,6 @@ public sealed partial class CameraSlotItem : ObservableObject
     public bool IsEmpty => Info.IsEmpty;
     public bool IsOccupied => !Info.IsEmpty;
 
-    /// <summary>Key parameters under the name: "Classic Neg. · DR400 · Daylight".</summary>
     public string Detail
     {
         get
@@ -70,7 +67,6 @@ public sealed partial class RestorePointItem : ObservableObject
     internal RestorePointEntry Entry { get; }
     public ICommand RestoreCommand { get; }
 
-    // Restoring replaces a slot, so the first press only asks.
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ButtonText))] private bool _isArmed;
     public string ButtonText => IsArmed ? Loc.T("Replace slot?") : Loc.T("Restore");
 
@@ -119,10 +115,6 @@ public sealed partial class ManualStepItem : ObservableObject
     [ObservableProperty] private bool _isDone;
 }
 
-/// <summary>
-/// The Camera tab and the write dialog. While enabled it watches the USB port in the background, which also drives
-/// the indicator in the top bar.
-/// </summary>
 public sealed partial class CameraDialogViewModel : ObservableObject
 {
     private const int ManualPreviewCount = 5;
@@ -141,7 +133,6 @@ public sealed partial class CameraDialogViewModel : ObservableObject
     private string? _restorePath;
     private FujiSlotBackup? _restorePoint;
     private string _errorDetails = "";
-    private FilmRecipe? _writing;
 
     public CameraDialogViewModel(SettingsViewModel settings, Action<string> toast)
     {
@@ -152,7 +143,6 @@ public sealed partial class CameraDialogViewModel : ObservableObject
 
     [ObservableProperty] private CameraTabState _tabState = CameraTabState.Off;
     [ObservableProperty] private string _connectStatus = Loc.T("Looking for a camera…");
-    // Details of the last failed camera check, for "Copy error".
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasConnectError))] private string _connectErrorDetails = "";
     public bool HasConnectError => ConnectErrorDetails.Length > 0;
     [ObservableProperty] private string _cameraName = "";
@@ -164,12 +154,9 @@ public sealed partial class CameraDialogViewModel : ObservableObject
     public ObservableCollection<ManualStepItem> ManualSteps { get; } = [];
     public ObservableCollection<RestorePointItem> RestorePoints { get; } = [];
 
-    public bool IsTabOff => TabState == CameraTabState.Off;
-    public bool IsTabSearching => TabState is CameraTabState.Searching or CameraTabState.WrongMode;
     public bool IsTabReady => TabState == CameraTabState.Ready;
     public bool IsTabReadOnly => TabState == CameraTabState.ReadOnly;
     public bool IsTabConnected => TabState is CameraTabState.Ready or CameraTabState.ReadOnly;
-    public bool ShowSlots => IsTabConnected && Slots.Count > 0;
     public bool IsSingleSlot => Slots.Count == 1;
     public bool HasReadOnlyText => ReadOnlyText.Length > 0;
     public bool HasManualMore => _manualAll.Count > ManualPreviewCount && !_manualExpanded;
@@ -185,14 +172,12 @@ public sealed partial class CameraDialogViewModel : ObservableObject
         }
     }
 
-    // The setup dialog shown while the feature is off.
     [ObservableProperty] private bool _setupOpen;
     public void OpenSetup() => SetupOpen = true;
     public void CloseSetup() => SetupOpen = false;
     [RelayCommand]
     private void CloseSetupDialog() => SetupOpen = false;
 
-    /// <summary>Under the slot list: what the chosen slot holds and that it is saved first.</summary>
     public string SlotNote => SelectedSlot is { IsOccupied: true } s ? Loc.F("{0} “{1}” will be replaced. It is saved first.", s.Label, s.Title) : "";
     public bool HasSlotNote => SlotNote.Length > 0;
     public bool HasRestorePoints => RestorePoints.Count > 0;
@@ -200,7 +185,6 @@ public sealed partial class CameraDialogViewModel : ObservableObject
     public string RestoreFolder => RestorePointStore.DisplayFolder;
     public bool CanOpenRestoreFolder => !OperatingSystem.IsAndroid();
 
-    /// <summary>Badge on the camera card: green when ready, amber when it can only be read.</summary>
     public string CameraBadge => TabState switch
     {
         CameraTabState.Ready => Loc.T("Ready"),
@@ -254,7 +238,6 @@ public sealed partial class CameraDialogViewModel : ObservableObject
     public bool HasSkipped => SkippedCount > 0;
     public string SkippedBadge => Loc.F("{0} SKIPPED", SkippedCount);
 
-    // With a recipe the first empty slot is suggested, so nothing named is replaced by accident.
     private void SuggestSlot()
     {
         if (SelectedSlot == null && HasRecipe && IsTabReady && Slots.FirstOrDefault(s => s.IsEmpty) is { } empty) SelectSlot(empty);
@@ -276,7 +259,6 @@ public sealed partial class CameraDialogViewModel : ObservableObject
         OnPropertyChanged(nameof(WriteButtonText));
     }
 
-
     public bool CanWrite => IsTabReady && SelectedSlot != null && HasRecipe;
     public bool CanRead => IsTabConnected && SelectedSlot is { IsOccupied: true };
     public string WriteButtonText =>
@@ -285,8 +267,6 @@ public sealed partial class CameraDialogViewModel : ObservableObject
         : IsSingleSlot ? Loc.F("Replace {0}", SelectedSlot.Label)
         : Loc.F("Write “{0}” to {1}", RecipeName, SelectedSlot.Label);
     public string ReadButtonText => SelectedSlot is { IsOccupied: true } s ? Loc.F("Read {0} into the app", s.Label) : Loc.T("Read a slot into the app");
-    public bool ShowFooter => IsTabReady;
-    public bool ShowReadOnlyFooter => IsTabReadOnly && Slots.Count > 0;
 
     partial void OnSelectedSlotChanged(CameraSlotItem? value)
     {
@@ -340,13 +320,11 @@ public sealed partial class CameraDialogViewModel : ObservableObject
         CameraDetail = "";
     }
 
-    // Watching the USB port
     private async Task MonitorAsync(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
         {
             var delay = 1500;
-            // The open dialog owns the session.
             if (Step == CameraStep.Closed)
             {
                 try
@@ -365,7 +343,6 @@ public sealed partial class CameraDialogViewModel : ObservableObject
                         }
                         else
                         {
-                            // Known camera: only check that it is still there.
                             await using var session = await CameraService.OpenAsync(ct);
                             if (session == null) NoCamera();
                             delay = 4000;
@@ -445,7 +422,6 @@ public sealed partial class CameraDialogViewModel : ObservableObject
         RebuildManual();
         TabState = reason == null ? CameraTabState.Ready : CameraTabState.ReadOnly;
 
-        // Keep the chosen slot across refreshes.
         var next = Slots.FirstOrDefault(s => s.Number == keep);
         if (next != null) SelectSlot(next);
         SuggestSlot();
@@ -461,7 +437,6 @@ public sealed partial class CameraDialogViewModel : ObservableObject
         SelectedSlot = slot;
     }
 
-    /// <summary>Reads the chosen slot into the app: saved to My recipes and made the current recipe.</summary>
     [RelayCommand]
     private void ReadSlot()
     {
@@ -528,11 +503,9 @@ public sealed partial class CameraDialogViewModel : ObservableObject
 
     public string ErrorDetails => _errorDetails;
 
-    /// <summary>Text for "Copy camera report": what this body reports, so an unverified model can be checked and enabled.</summary>
     public string ReportText => _snapshot == null ? "" : FujiCameraReport.Build(_snapshot, AppVersionInfo.DisplayVersion);
     public bool HasReport => _snapshot != null;
 
-    /// <summary>"Collect camera dump": the report goes to a file (Pictures/PhSpectre/dumps) and to the clipboard, ready to send.</summary>
     public string? SaveReport()
     {
         if (_snapshot == null) return null;
@@ -595,7 +568,7 @@ public sealed partial class CameraDialogViewModel : ObservableObject
         }
         item.IsArmed = false;
         _restorePoint = item.Entry.Backup;
-        await RestorePreviousAsync(fromDone: false, toTab: true);
+        await RestorePreviousAsync(toTab: true);
         RefreshRestorePoints();
     }
 
@@ -637,7 +610,6 @@ public sealed partial class CameraDialogViewModel : ObservableObject
     partial void OnStepChanged(CameraStep value) => OnPropertyChanged(string.Empty);
     partial void OnErrorTitleChanged(string value) => OnPropertyChanged(nameof(HeaderTitle));
 
-    /// <summary>"Write “X” to C2": opens the warning (with what will change) in front of the tab.</summary>
     [RelayCommand]
     private void Continue()
     {
@@ -657,7 +629,6 @@ public sealed partial class CameraDialogViewModel : ObservableObject
         if (CurrentRecipe is not { } recipe || SelectedSlot == null) return;
         var slot = SelectedSlot.Number;
         var label = SelectedSlot.Label;
-        _writing = recipe;
         var encoding = FujiSlotEncoder.Encode(recipe, _snapshot?.Profile);
 
         ProgressItems.Clear();
@@ -681,7 +652,6 @@ public sealed partial class CameraDialogViewModel : ObservableObject
                 await using var session = await CameraService.OpenAsync(CancellationToken.None)
                     ?? throw new FujiWriteException(Loc.T("The camera is no longer connected."));
 
-                // The dry run saves the restore point before the first property is sent.
                 var plan = await FujiRecipeWriter.WriteAsync(session, slot, recipe, new FujiWriteOptions { DryRun = true }, ct);
                 _restorePoint = FujiSlotBackup.From(plan);
                 _restorePath = RestorePointStore.Save(_restorePoint, _settings.RestoreKeepLast);
@@ -717,7 +687,6 @@ public sealed partial class CameraDialogViewModel : ObservableObject
         }
     }
 
-    // Not IProgress<T>: reports must arrive in order.
     private sealed class UiProgress(Action<FujiWriteProgress> report) : IProgress<FujiWriteProgress>
     {
         public void Report(FujiWriteProgress value) => report(value);
@@ -780,12 +749,12 @@ public sealed partial class CameraDialogViewModel : ObservableObject
     private void StopAndRestore() => _cts?.Cancel();
 
     [RelayCommand]
-    private async Task Undo() => await RestorePreviousAsync(fromDone: true, toTab: false);
+    private async Task Undo() => await RestorePreviousAsync(toTab: false);
 
     [RelayCommand]
-    private async Task RestorePrevious() => await RestorePreviousAsync(fromDone: false, toTab: false);
+    private async Task RestorePrevious() => await RestorePreviousAsync(toTab: false);
 
-    private async Task RestorePreviousAsync(bool fromDone, bool toTab)
+    private async Task RestorePreviousAsync(bool toTab)
     {
         if (_restorePoint == null) return;
         try
@@ -795,8 +764,6 @@ public sealed partial class CameraDialogViewModel : ObservableObject
             {
                 await using var session = await CameraService.OpenAsync(CancellationToken.None)
                     ?? throw new FujiWriteException(Loc.T("The camera is not connected. Connect it and try again."));
-                // Restoring from the list overwrites whatever the slot holds now, so that is saved first. Undo and
-                // "Restore previous" go back from our own write.
                 if (toTab)
                     RestorePointStore.Save(await FujiRecipeWriter.BackupAsync(session, _restorePoint.Slot),
                         _settings.RestoreKeepLast);
@@ -838,7 +805,6 @@ public sealed partial class CameraDialogViewModel : ObservableObject
     [RelayCommand]
     private void Close()
     {
-        // While writing, only "Stop and restore" closes the dialog.
         if (Step == CameraStep.Writing) return;
         _hasError = false;
         _needsRefresh = true;

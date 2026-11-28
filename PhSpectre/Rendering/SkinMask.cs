@@ -3,28 +3,22 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace PhSpectre.Rendering;
 
-/// <summary>Finds skin and people in a photo. The app registers an implementation in <see cref="SkinRetouch"/>.</summary>
 public interface ISkinSegmenter
 {
-    /// <summary>Null when the model failed to load.</summary>
     SkinMask? Segment(Image<Rgb24> photo);
 }
 
-// Skin probability on a small grid over the whole photo. Left, Top, Across and Down locate the picture being
-// retouched within that photo, as shares of its size.
 public sealed class SkinMask
 {
     private readonly float[] _values;
 
     public int Width { get; }
     public int Height { get; }
-    /// <summary>Share of the whole photo that is skin, 0..1. Sets the smoothing radius.</summary>
     public float Coverage { get; }
     public double Left { get; private init; }
     public double Top { get; private init; }
     public double Across { get; private init; } = 1;
     public double Down { get; private init; } = 1;
-    // The people in the photo, for background blur; null when the segmenter only found skin.
     internal BackgroundBlur.Subject? Subject { get; private init; }
 
     public SkinMask(float[] values, int width, int height)
@@ -46,7 +40,6 @@ public sealed class SkinMask
         Subject = whole.Subject;
     }
 
-    /// <summary>The same mask knowing where the people are: probabilities on the same grid, and the whole photo.</summary>
     public SkinMask WithPeople(float[] person, Image<Rgb24> photo)
     {
         ArgumentNullException.ThrowIfNull(person);
@@ -55,7 +48,6 @@ public sealed class SkinMask
         return new SkinMask(this) { Subject = new BackgroundBlur.Subject(person, Width, Height, photo) };
     }
 
-    /// <summary>The mask for a rectangle cut out of a photo of the given size.</summary>
     public SkinMask Piece(Rectangle rect, int photoWidth, int photoHeight) => new(this)
     {
         Left = (double)rect.X / photoWidth, Top = (double)rect.Y / photoHeight,

@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using PhSpectre;
 using PhSpectre.Rendering;
 using SixLabors.ImageSharp;
@@ -17,7 +13,6 @@ public class CollageTests
     [Fact]
     public void PlanRows_ThreeEqualSquares_SplitsIntoOnePlusTwoRows()
     {
-        // For 3 squares on a square target, one photo alone (2/3 of the height) above a pair scores best.
         var rows = CollageComposer.PlanRows([1.0, 1.0, 1.0], targetAspect: 1.0);
 
         Assert.Equal(2, rows.Count);
@@ -30,9 +25,9 @@ public class CollageTests
     }
 
     [Theory]
-    [InlineData(new[] { 1.6, 1.6, 1.6 }, 1.0)]           // all landscape, square target
-    [InlineData(new[] { 0.6, 0.6, 0.6, 0.6 }, 0.5625)]   // all portrait, story target
-    [InlineData(new[] { 1.6, 0.6, 1.0, 1.2 }, 1.0)]      // mixed, square target
+    [InlineData(new[] { 1.6, 1.6, 1.6 }, 1.0)]
+    [InlineData(new[] { 0.6, 0.6, 0.6, 0.6 }, 0.5625)]
+    [InlineData(new[] { 1.6, 0.6, 1.0, 1.2 }, 1.0)]
     public void PlanRows_FindsGloballyOptimalPartition(double[] aspects, double targetAspect)
     {
         var rows = CollageComposer.PlanRows(aspects, targetAspect);
@@ -65,7 +60,6 @@ public class CollageTests
         return Math.Abs(Math.Log(overallAspect / targetAspect));
     }
 
-    // Brute-force partition search, to check that PlanRows finds the best-scoring one.
     private static double BruteForceBestScore(double[] aspects, double targetAspect)
     {
         int n = aspects.Length;

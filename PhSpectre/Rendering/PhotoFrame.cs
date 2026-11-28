@@ -5,7 +5,6 @@ using SixLabors.ImageSharp.Processing;
 
 namespace PhSpectre.Rendering;
 
-// A border around a photo; the photo is never resampled. Sizes are relative to its short side.
 public sealed record PhotoFrame
 {
     public const float MaxThicknessPercent = 30f;
@@ -15,12 +14,9 @@ public sealed record PhotoFrame
     public string Id { get; init; } = "";
     public string Name { get; init; } = "";
     public bool IsBuiltIn { get; init; }
-    // Border width on all sides, percent of the short side (0..30).
     public float ThicknessPercent { get; init; } = 4f;
-    // Extra space under the photo (instant-film look), percent of the short side (0..40).
     public float BottomExtraPercent { get; init; }
     public string ColorHex { get; init; } = "#FFFFFF";
-    // Canvas width / height; the canvas only grows to reach it. Null keeps the shape.
     public double? Aspect { get; init; }
 
     public static readonly (string Label, double? Ratio)[] AspectChoices =
@@ -41,7 +37,6 @@ public sealed record PhotoFrame
         new() { Id = "print-10x15", Name = "Print 3:2", IsBuiltIn = true, ThicknessPercent = 3f, ColorHex = "#FFFFFF", Aspect = 3.0 / 2 },
     ];
 
-    // Clamped, so old or hand-edited frames still render.
     public PhotoFrame Normalized() => this with
     {
         ThicknessPercent = Math.Clamp(float.IsFinite(ThicknessPercent) ? ThicknessPercent : 0f, 0f, MaxThicknessPercent),
@@ -52,7 +47,6 @@ public sealed record PhotoFrame
     public bool IsNoOp =>
         Normalized() is { ThicknessPercent: 0f, BottomExtraPercent: 0f, Aspect: null };
 
-    // Output size for a photo of the given size.
     public (int Width, int Height, int PhotoX, int PhotoY) Layout(int photoW, int photoH)
     {
         var f = Normalized();
@@ -82,7 +76,6 @@ public sealed record PhotoFrame
     }
 }
 
-// Saved custom frames, one JSON file.
 public sealed class PhotoFrameStore
 {
     private readonly string _path;

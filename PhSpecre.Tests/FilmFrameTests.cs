@@ -16,7 +16,7 @@ public class FilmFrameTests
     {
         var style = new FilmStyle { SidePercent = 10, TopPercent = 5, BottomPercent = 15 };
         var (w, h, x, y) = FilmFrameRenderer.Layout(style, 1000, 800);
-        Assert.Equal(80, x);               // 10% of the 800 short side
+        Assert.Equal(80, x);
         Assert.Equal(40, y);
         Assert.Equal(1000 + 160, w);
         Assert.Equal(800 + 40 + 120, h);
@@ -38,7 +38,6 @@ public class FilmFrameTests
     {
         var style = new FilmStyle { Zones = { [FilmZone.BottomLeft] = [FilmToken.FilmSim, FilmToken.Iso, FilmToken.Shutter] } };
         Assert.Equal("CLASSIC CHROME  ISO 400  1/60s", FilmFrameRenderer.ZoneText(style, FilmZone.BottomLeft, Meta(), 1));
-        // A non-Fuji photo has no film simulation: the zone just loses that token.
         Assert.Equal("ISO 400  1/60s", FilmFrameRenderer.ZoneText(style, FilmZone.BottomLeft, Meta(sim: ""), 1));
         Assert.Equal("", FilmFrameRenderer.ZoneText(style, FilmZone.TopCenter, Meta(), 1));
         Assert.Equal("", FilmFrameRenderer.ZoneText(style, FilmZone.BottomLeft, null, 1));
@@ -66,8 +65,8 @@ public class FilmFrameTests
             return n;
         }
         int third = canvas.Width / 3;
-        Assert.True(Ink(0, third) > 50);               // look name, left
-        Assert.True(Ink(2 * third, canvas.Width) > 20); // frame number, right
+        Assert.True(Ink(0, third) > 50);
+        Assert.True(Ink(2 * third, canvas.Width) > 20);
     }
 
     [Theory]
@@ -90,7 +89,7 @@ public class FilmFrameTests
         Assert.Equal("5206A", FilmFrameRenderer.ZoneText(style, FilmZone.BottomLeft, null, 18, null, "5206"));
         Assert.Equal("", FilmFrameRenderer.ZoneText(style, FilmZone.TopRight, null, 18, null, ""));
         Assert.Equal("", FilmFrameRenderer.ZoneText(style, FilmZone.BottomLeft, null, 18, null, "  "));
-        Assert.Equal("18", FilmFrameRenderer.ZoneText(style, FilmZone.TopRight, null, 18));   // no label given: plain number
+        Assert.Equal("18", FilmFrameRenderer.ZoneText(style, FilmZone.TopRight, null, 18));
     }
 
     [Fact]
@@ -111,7 +110,6 @@ public class FilmFrameTests
         using var result = FilmFrameRenderer.Render(photo, style, Meta(), 7);
         var (w, h, x, y) = FilmFrameRenderer.Layout(style, 600, 400);
         Assert.Equal((w, h), (result.Width, result.Height));
-        // Photo pixels are untouched (only the corner arcs may be trimmed).
         Assert.Equal(new Rgb24(200, 30, 30), result[x + 300, y + 200]);
         Assert.Equal(new Rgb24(200, 30, 30), result[x + 30, y + 30]);
         Assert.Equal(new Rgb24(200, 30, 30), result[x + 570, y + 370]);
@@ -122,7 +120,6 @@ public class FilmFrameTests
     {
         Assert.Equal(FilmStyle.BuiltIns.Count, FilmStyle.BuiltIns.Select(s => s.Id).Distinct().Count());
         Assert.True(FilmStyle.BuiltIns.Count >= 8);
-        // The name on the edge comes from the Look or the film simulation, never from the frame preset.
         Assert.All(FilmStyle.BuiltIns, s => Assert.True(string.IsNullOrEmpty(s.CustomText), s.Id));
         Assert.All(FilmStyle.BuiltIns, s => Assert.DoesNotContain(FilmToken.Custom, s.Zones.Values.SelectMany(z => z)));
     }
@@ -141,7 +138,7 @@ public class FilmFrameTests
     [Fact]
     public void Rendering_is_deterministic_for_the_same_frame_number()
     {
-        var style = FilmStyle.BuiltIns.Single(s => s.Id == "film-half-amber") with { Realism = 95, Dust = 90 };   // heavy texture + dust
+        var style = FilmStyle.BuiltIns.Single(s => s.Id == "film-half-amber") with { Realism = 95, Dust = 90 };
         using var photo = new Image<Rgb24>(300, 200, new Rgb24(90, 90, 90));
         using var a = FilmFrameRenderer.Render(photo, style, Meta(), 3);
         using var b = FilmFrameRenderer.Render(photo, style, Meta(), 3);
@@ -153,8 +150,8 @@ public class FilmFrameTests
                 if (a[xx, yy] != b[xx, yy]) sameAB = false;
                 if (a[xx, yy] != c[xx, yy]) sameAC = false;
             }
-        Assert.True(sameAB);      // preview and export of one frame match
-        Assert.False(sameAC);     // another frame gets its own dust
+        Assert.True(sameAB);
+        Assert.False(sameAC);
     }
 
     [Fact]
@@ -179,9 +176,9 @@ public class FilmFrameTests
         using var photo = new Image<Rgb24>(400, 400, new Rgb24(255, 255, 255));
         using var result = FilmFrameRenderer.Render(photo, style, null, 1);
         var (_, _, x, y) = FilmFrameRenderer.Layout(style, 400, 400);
-        Assert.Equal(new Rgb24(0, 0, 0), result[x, y]);                       // the very corner is edge again
-        Assert.Equal(new Rgb24(255, 255, 255), result[x + 200, y]);           // straight edge stays photo
-        Assert.Equal(new Rgb24(255, 255, 255), result[x + 40, y + 40]);       // inside the arc stays photo
+        Assert.Equal(new Rgb24(0, 0, 0), result[x, y]);
+        Assert.Equal(new Rgb24(255, 255, 255), result[x + 200, y]);
+        Assert.Equal(new Rgb24(255, 255, 255), result[x + 40, y + 40]);
     }
 
     [Fact]
@@ -237,7 +234,6 @@ public class FilmFrameTests
     [Fact]
     public void Icc_description_is_read_from_v2_desc_tag()
     {
-        // 128-byte header (zeros), 1 tag 'desc' at offset 144, then a v2 'desc' block holding "sRGB".
         var d = new byte[144 + 12 + 5];
         d[131] = 1;
         "desc"u8.CopyTo(d.AsSpan(132));
@@ -251,11 +247,9 @@ public class FilmFrameTests
     [Fact]
     public void Film135_margins_follow_the_real_strip_whatever_the_photo_orientation()
     {
-        var style = FilmStyle.BuiltIns.Single(s => s.Id == "film-dark");          // vertical strip, 135
-        // Portrait 2400x3600 (24 mm across): 5.5 mm of rebate each side = 550 px, 1 mm between frames = 100 px.
+        var style = FilmStyle.BuiltIns.Single(s => s.Id == "film-dark");
         var (pw, ph, px, py) = FilmFrameRenderer.Layout(style, 2400, 3600);
         Assert.Equal((2400 + 2 * 550, 3600 + 2 * 100, 550, 100), (pw, ph, px, py));
-        // Landscape: the strip is turned so the holes still run along the long side.
         var (lw, lh, lx, ly) = FilmFrameRenderer.Layout(style, 3600, 2400);
         Assert.Equal((3600 + 2 * 100, 2400 + 2 * 550), (lw, lh));
         Assert.Equal((100, 550), (lx, ly));
@@ -268,14 +262,13 @@ public class FilmFrameTests
     public void Film135_hole_pitch_is_4_75_mm_on_a_24_mm_picture()
     {
         var style = FilmStyle.BuiltIns.Single(s => s.Id == "film-dark") with { Zones = new(), Realism = 0, Dust = 0, CornerPercent = 0 };
-        using var photo = new Image<Rgb24>(480, 720, new Rgb24(128, 128, 128));   // 20 px per mm
+        using var photo = new Image<Rgb24>(480, 720, new Rgb24(128, 128, 128));
         using var framed = FilmFrameRenderer.Render(photo, style, null, 1);
-        int x = (int)Math.Round((2.36 + 2.794 / 2) * 20);                         // hole centre line, left strip
+        int x = (int)Math.Round((2.36 + 2.794 / 2) * 20);
         var holeColor = new Rgb24(0xFF, 0xFF, 0xFF);
         int starts = 0;
         for (int y = 1; y < framed.Height; y++)
             if (framed[x, y] == holeColor && framed[x, y - 1] != holeColor) starts++;
-        // 38 mm of strip at 4.75 mm pitch is 8 holes.
         Assert.InRange(starts, 7, 9);
     }
 
@@ -283,10 +276,8 @@ public class FilmFrameTests
     public void Half_frame_strip_runs_along_the_short_side()
     {
         var style = FilmStyle.BuiltIns.Single(s => s.Id == "film-half");
-        // 24 x 18 mm at 100 px/mm: the 24 mm side lies across the strip (5.5 mm rebate on each side), 0.5 mm between frames.
         var (w, h, x, y) = FilmFrameRenderer.Layout(style, 2400, 1800);
         Assert.Equal((2400 + 2 * 550, 1800 + 2 * 50, 550, 50), (w, h, x, y));
-        // A portrait photo is turned so the holes still sit along its short edges (top and bottom).
         var (pw, ph, px, py) = FilmFrameRenderer.Layout(style, 1800, 2400);
         Assert.Equal((1800 + 2 * 50, 2400 + 2 * 550, 50, 550), (pw, ph, px, py));
     }

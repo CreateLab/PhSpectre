@@ -2,7 +2,6 @@ using PhSpectre.Localization;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
 using global::Avalonia.Controls;
 using global::Avalonia.Platform.Storage;
@@ -11,7 +10,6 @@ using PhSpectre.Avalonia.ViewModels;
 
 namespace PhSpectre.Avalonia.Views;
 
-// Pickers for the Edit screen, shared by the inspector buttons and the top-bar Export button.
 public static class EditActions
 {
     public static async Task ImportAsync(TopLevel? top, ProcessViewModel vm)
@@ -24,7 +22,6 @@ public static class EditActions
             FileTypeFilter = [new FilePickerFileType(Loc.T("LUTs, presets, archives")) { Patterns = ["*.cube", "*.xmp", "*.phlook", "*.zip"] }]
         });
         if (files.Count == 0) return;
-        // Mobile pickers hand back content addresses without a file path: those are copied to a temporary folder.
         var temporary = Path.Combine(Path.GetTempPath(), "phspectre-import", Guid.NewGuid().ToString("N"));
         try
         {
@@ -51,7 +48,6 @@ public static class EditActions
         }
     }
 
-    // Stops after `limit` bytes: the library then refuses the file as too large.
     private static async Task CopyLimitedAsync(Stream from, Stream to, long limit)
     {
         var buffer = new byte[81920];
@@ -89,7 +85,6 @@ public static class EditActions
     public static async Task ExportAllAsync(TopLevel? top, ProcessViewModel vm)
     {
         if (top == null || !vm.CanExportAll) return;
-        // Mobile: files go straight to Pictures/PhSpectre, no folder to pick.
         if (FileDialogService.GallerySaver is { } gallery)
         {
             await vm.ExportAllAsync("", gallery);

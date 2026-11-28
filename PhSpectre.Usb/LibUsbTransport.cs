@@ -7,13 +7,12 @@ using PhSpectre.Camera;
 
 namespace PhSpectre.Usb;
 
-/// <summary><see cref="ICameraTransport"/> over libusb bulk endpoints. Outside core, so libusb never reaches Android.</summary>
 public sealed class LibUsbTransport : ICameraTransport
 {
     private const int StillImageClass = 6;
     private const int TransferTimeoutMs = 15_000;
 
-    // One context per process: on macOS a second context fails every other time.
+    // One context per process: on macOS a second one fails every other time.
     private static readonly Lazy<UsbContext> SharedContext = new(() => new UsbContext());
 
     private readonly IUsbDevice _device;
@@ -35,7 +34,6 @@ public sealed class LibUsbTransport : ICameraTransport
         Description = description;
     }
 
-    /// <summary>Lists connected devices exposing a Still Image interface, for diagnostics.</summary>
     public static IReadOnlyList<string> ListStillImageDevices()
     {
         var context = SharedContext.Value;
@@ -51,7 +49,6 @@ public sealed class LibUsbTransport : ICameraTransport
             }
             catch (Exception)
             {
-                // A device that cannot be opened is no candidate.
             }
             finally
             {
@@ -61,11 +58,9 @@ public sealed class LibUsbTransport : ICameraTransport
         return result;
     }
 
-    /// <summary>Opens the first device with the given vendor id that exposes a Still Image interface.</summary>
     public static LibUsbTransport Open(ushort vendorId = 0x04CB) =>
         OpenCore(vendorId, throwWhenAbsent: true)!;
 
-    /// <summary>Like <see cref="Open"/>, but returns null when no such device is plugged in. </summary>
     public static LibUsbTransport? OpenIfPresent(ushort vendorId = 0x04CB) =>
         OpenCore(vendorId, throwWhenAbsent: false);
 
@@ -123,7 +118,6 @@ public sealed class LibUsbTransport : ICameraTransport
         }
         finally
         {
-            // The context outlives transports, so release the handles of unused devices.
             foreach (var device in devices)
                 if (opened == null || !ReferenceEquals(device, opened._device)) device.Dispose();
         }
@@ -133,33 +127,14 @@ public sealed class LibUsbTransport : ICameraTransport
             $"No USB device with vendor id 0x{vendorId:X4} exposing a Still Image interface was found or it could not be opened.");
     }
 
-    /// <summary>True when a device with the given vendor id is plugged in; does not open it.</summary>
-    public static bool IsPresent(ushort vendorId = 0x04CB)
-    {
-        var context = SharedContext.Value;
-        foreach (var device in context.List())
-        {
-            try
-            {
-                if (device.VendorId == vendorId) return true;
-            }
-            finally
-            {
-                device.Dispose();
-            }
-        }
-        return false;
-    }
-
     private const int ClaimAttempts = 6;
 
     private static void Claim(IUsbDevice device, int interfaceNumber)
     {
-        // Linux: detach whatever holds the interface.
         if (device is UsbDevice native)
         {
             try { native.SetAutoDetachKernelDriver(true); }
-            catch (Exception) { /* unsupported on this platform */ }
+            catch (Exception) { }
         }
 
         for (var attempt = 1; ; attempt++)
@@ -171,8 +146,7 @@ public sealed class LibUsbTransport : ICameraTransport
             }
             catch (Exception ex) when (ex is not PtpException)
             {
-                // macOS: ptpcamerad grabs every camera and gets restarted when killed; claiming right after the
-                // kill usually wins.
+                // macOS restarts ptpcamerad when killed; claiming right after the kill usually wins.
                 if (OperatingSystem.IsMacOS() && attempt < ClaimAttempts)
                 {
                     StopPtpCameraDaemon();
@@ -199,7 +173,6 @@ public sealed class LibUsbTransport : ICameraTransport
         }
         catch (Exception)
         {
-            // killall failed; the claim will report the error.
         }
     }
 
@@ -213,13 +186,11 @@ public sealed class LibUsbTransport : ICameraTransport
         return "Could not claim the camera's USB interface. " + detail;
     }
 
-    /// <summary>What Linux users must install and allow.</summary>
     public const string LinuxSetupHint =
         "Linux setup: install libusb (Debian/Ubuntu: sudo apt install libusb-1.0-0; Fedora: sudo dnf install libusb1; Arch: sudo pacman -S libusb), " +
         "then add the udev rule SUBSYSTEM==\"usb\", ATTR{idVendor}==\"04cb\", MODE=\"0666\" to /etc/udev/rules.d/70-fujifilm.rules, " +
         "run sudo udevadm control --reload-rules and replug the camera.";
 
-    /// <summary>Explains a libusb load or usage error; null when a missing native library is not the cause.</summary>
     internal static string? MissingLibraryHint(Exception ex)
     {
         for (var e = ex; e != null; e = e.InnerException)
@@ -249,7 +220,6 @@ public sealed class LibUsbTransport : ICameraTransport
         {
             var buffer = new byte[_maxPacket];
             int read;
-            // Skip leftover zero-length packets.
             do
             {
                 ct.ThrowIfCancellationRequested();
@@ -277,7 +247,7 @@ public sealed class LibUsbTransport : ICameraTransport
 
     public ValueTask DisposeAsync()
     {
-        try { _device.ReleaseInterface(_interfaceId); } catch (Exception) { /* device may be unplugged */ }
+        try { _device.ReleaseInterface(_interfaceId); } catch (Exception) { }
         _device.Dispose();
         return ValueTask.CompletedTask;
     }

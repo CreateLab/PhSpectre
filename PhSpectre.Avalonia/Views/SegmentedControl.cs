@@ -5,13 +5,11 @@ using Avalonia.Controls;
 
 namespace PhSpectre.Avalonia.Views;
 
-/// <summary>A segmented switch: set <see cref="Labels"/> ("PNG|JPEG") or put ListBoxItems inside.</summary>
 public class SegmentedControl : ListBox
 {
     public static readonly StyledProperty<string?> LabelsProperty =
         AvaloniaProperty.Register<SegmentedControl, string?>(nameof(Labels));
 
-    /// <summary>Segment captions separated by '|'.</summary>
     public string? Labels { get => GetValue(LabelsProperty); set => SetValue(LabelsProperty, value); }
 
     protected override Type StyleKeyOverride => typeof(ListBox);
@@ -28,7 +26,6 @@ public class SegmentedControl : ListBox
     }
 }
 
-/// <summary>Result | Original switch: SelectedIndex 0 = result, 1 = original.</summary>
 public class CompareSwitch : SegmentedControl
 {
     protected override Type StyleKeyOverride => typeof(ListBox);

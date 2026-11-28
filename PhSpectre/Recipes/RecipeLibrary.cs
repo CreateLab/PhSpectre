@@ -5,7 +5,6 @@ namespace PhSpectre.Recipes;
 
 public enum RecipeOrigin { Bundled, FromCamera, FromImage }
 
-/// <summary>A recipe kept in the app: either shipped with it or saved by the user from a photo or a camera slot.</summary>
 public sealed record RecipeLibraryEntry(
     string Id,
     string Name,
@@ -19,7 +18,6 @@ public enum AddOutcome { Added, Duplicate }
 
 public sealed record AddResult(AddOutcome Outcome, RecipeLibraryEntry Entry);
 
-/// <summary>Saved recipes in a JSON file. A recipe with identical settings is not stored twice.</summary>
 public sealed class RecipeLibrary
 {
     private const int FormatVersion = 1;
@@ -37,7 +35,6 @@ public sealed class RecipeLibrary
 
     public IReadOnlyList<RecipeLibraryEntry> Entries => _entries;
 
-    /// <summary>A missing or unreadable file gives an empty library.</summary>
     public static RecipeLibrary Load(string path)
     {
         var library = new RecipeLibrary(path);
@@ -49,13 +46,11 @@ public sealed class RecipeLibrary
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
         {
-            // A damaged file must not stop the app.
             PhSpectre.Services.SafeFiles.KeepUnreadable(path);
         }
         return library;
     }
 
-    /// <summary>Parses a bundled recipe list; a damaged one gives an empty list.</summary>
     public static IReadOnlyList<RecipeLibraryEntry> ParseEntries(string json)
     {
         try
@@ -68,7 +63,6 @@ public sealed class RecipeLibrary
         }
     }
 
-    /// <summary>The settings without labels, for comparison.</summary>
     public static FilmRecipe ContentKey(FilmRecipe recipe) =>
         recipe with { Source = RecipeSource.Manual, RecipeName = null, CameraMake = "", CameraModel = "" };
 
@@ -123,14 +117,12 @@ public sealed class RecipeLibrary
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            // Temp file first, so a crash cannot leave half a file.
             var temp = _path + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(new FileDto(FormatVersion, _entries), Json));
             File.Move(temp, _path, overwrite: true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            // Keep working in memory.
         }
     }
 }

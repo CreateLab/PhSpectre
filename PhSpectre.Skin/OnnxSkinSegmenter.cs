@@ -7,7 +7,6 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace PhSpectre.Skin;
 
-// Skin and person segmentation with MediaPipe's selfie model on ONNX Runtime. The model is loaded on first use.
 public sealed class OnnxSkinSegmenter : ISkinSegmenter
 {
     private const int Size = 256, Classes = 6, Background = 0, BodySkin = 2, FaceSkin = 3;
@@ -40,11 +39,10 @@ public sealed class OnnxSkinSegmenter : ISkinSegmenter
         }
     }
 
-    // XNNPACK is the fastest on phones; where it is not available the ordinary CPU path does the work.
     private static InferenceSession Create(byte[] model)
     {
         int threads = Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
-        // The Windows build can report usage events to the system's tracing; nothing here may report anything.
+        // The Windows build can report usage events; nothing here may report anything.
         OrtEnv.Instance().DisableTelemetryEvents();
         try
         {
@@ -59,7 +57,6 @@ public sealed class OnnxSkinSegmenter : ISkinSegmenter
         }
     }
 
-    // Averages up to 4 x 4 samples per cell: a full resize of a large photo takes seconds on a phone.
     private static void Shrink(Image<Rgb24> photo, Span<float> into)
     {
         const int samples = 4;

@@ -1,7 +1,5 @@
 name: Build — Windows
 
-# Build-only sanity check on every commit — no version stamping and no release. Versioned
-# releases are published from release.yml, triggered by pushing a vX.Y.Z tag.
 on:
   push:
     branches: [master]

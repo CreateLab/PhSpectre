@@ -4,25 +4,18 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace PhSpectre.Rendering;
 
-// Noise reduction in YCbCr: overlapping 8x8 DCT thresholding for luminance, pyramid shrinkage for colour. Noise is
-// measured once per photo; processing is tiled.
 public static partial class NoiseReduction
 {
     public const int DefaultTile = 384;
-    // Tests compare the vector code with the plain one.
     internal static bool ScalarOnly;
-    // Margin around each tile. Tiles are multiples of Align, so there are no seams.
     public const int Context = 80;
     public const int Align = 16;
     private const int Levels = 4;
     private const int Block = 8;
     private const int Step = 2;
 
-    // Threshold at full colour strength, in units of the measured noise.
     private const float ColorThreshold = 3.5f;
 
-    // Luminance slider to DCT threshold (in noise units). A straight line does nothing at low values; these points,
-    // measured on ISO 10000 JPEGs, make grain fall evenly.
     private static readonly (float Strength, float Threshold)[] LumaCurve =
         [(0f, 0f), (0.1f, 1.1f), (0.25f, 1.55f), (0.5f, 2.05f), (0.75f, 2.55f), (1f, 3.4f)];
 
@@ -34,15 +27,13 @@ public static partial class NoiseReduction
         return a.Threshold + (b.Threshold - a.Threshold) * (strength - a.Strength) / (b.Strength - a.Strength);
     }
 
-    // Noise of a whole picture, to clean a part of it exactly like the whole.
     public static NoiseProfile Measure(Image<Rgb24> src)
     {
         ArgumentNullException.ThrowIfNull(src);
         return NoiseProfile.Of(src);
     }
 
-    // Returns a new image, strengths 0..100. A part matches the whole if it starts on a multiple of 16 with Context
-    // pixels to spare.
+    // A part matches the whole if it starts on a multiple of 16 with Context pixels to spare.
     public static Image<Rgb24> Apply(Image<Rgb24> src, float luminance, float color,
         CancellationToken ct = default, int tile = DefaultTile, NoiseProfile? profile = null)
     {
@@ -60,7 +51,6 @@ public static partial class NoiseReduction
             var options = new ParallelOptions
             {
                 CancellationToken = ct,
-                // Each worker holds its own tile buffers (about 15 MB), so the count is capped.
                 MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount * 3 / 4, 1, 12),
             };
             Parallel.For(0, cols * rows, options, () => new Workspace(), (i, _, ws) =>
@@ -72,7 +62,7 @@ public static partial class NoiseReduction
                 ws.Load(src, x0, y0, x1 - x0, y1 - y0);
                 if (lum > 0f) ws.DenoiseLuma(profile, LumaThreshold(lum));
                 if (col > 0f) ws.DenoiseColor(profile, col * ColorThreshold);
-                ws.Store(result, cx, cy, cw, ch, cx - x0, cy - y0, lum > 0f, col > 0f);
+                ws.Store(result, cx, cy, cw, ch, cx - x0, cy - y0, lum > 0f);
                 return ws;
             }, _ => { });
             return result;
@@ -89,14 +79,11 @@ public static partial class NoiseReduction
         private const int Bins = 8;
         private const int Patch = 128;
         private const int PatchesPerSide = 8;
-        // The quietest blocks are flat areas.
         private const float QuietShare = 0.3f;
 
         private readonly float[] _luma = new float[Bins];
-        // Typical energy of colour noise in each detail layer.
         internal readonly float[] Color = new float[Levels];
 
-        // Standard deviation of the luminance noise at this brightness (0..255), interpolated between bins.
         internal float LumaSigma(float mean)
         {
             float p = Math.Clamp(mean / 256f * Bins - 0.5f, 0f, Bins - 1);
@@ -135,10 +122,8 @@ public static partial class NoiseReduction
                         foreach (var v in row) mean += v;
                     }
                     mean /= Block * Block;
-                    // Clipped blocks have no noise left to measure.
                     if (mean < 3f || mean > 252f) continue;
                     Dct.Forward(block);
-                    // Low and middle frequencies: camera JPEGs keep little noise in the finest.
                     int n = 0;
                     for (int v = 0; v < Block; v++)
                         for (int u = 0; u < Block; u++)
@@ -174,7 +159,6 @@ public static partial class NoiseReduction
         private int _w, _h;
         public float[] Y = [];
         private float[] _sum = [], _weight = [];
-        // Cb and Cr at every scale (0 = full size, Levels = the coarsest rest) and the detail between scales.
         private readonly float[][] _cb = new float[Levels + 1][], _cr = new float[Levels + 1][];
         private readonly float[][] _dcb = new float[Levels][], _dcr = new float[Levels][];
         private readonly int[] _lw = new int[Levels + 1], _lh = new int[Levels + 1];
@@ -201,9 +185,8 @@ public static partial class NoiseReduction
             }
         }
 
-        public void Store(Image<Rgb24> dst, int dx, int dy, int w, int h, int ox, int oy, bool luma, bool color)
+        public void Store(Image<Rgb24> dst, int dx, int dy, int w, int h, int ox, int oy, bool luma)
         {
-            // Luminance ends up in _sum, colour in _cb[0] and _cr[0].
             var yp = luma && _w >= Block && _h >= Block ? _sum : Y;
             var cb = _cb[0]; var cr = _cr[0];
             for (int y = 0; y < h; y++)
@@ -219,7 +202,6 @@ public static partial class NoiseReduction
 
         private static byte Byte(float v) => (byte)Math.Clamp((int)(v + 0.5f), 0, 255);
 
-        // Each pixel is the weighted mean of the thresholded blocks covering it; flat blocks weigh more.
         public void DenoiseLuma(NoiseProfile profile, float k)
         {
             int w = _w, h = _h;
@@ -241,7 +223,6 @@ public static partial class NoiseReduction
                 {
                     for (int r = 0; r < Block; r++) Y.AsSpan((by + r) * w + bx, Block).CopyTo(block.Slice(r * Block, Block));
                     Dct.Forward(block);
-                    // The DC term is the block's mean times Block.
                     float t = k * profile.LumaSigma(block[0] / Block);
                     int kept = 1;
                     for (int i = 1; i < block.Length; i++)
@@ -267,7 +248,6 @@ public static partial class NoiseReduction
             for (int i = 0; i < n; i++) _sum[i] /= _weight[i];
         }
 
-        // Splits Cb and Cr into detail layers plus a coarse rest.
         public void Decompose()
         {
             _lw[0] = _w; _lh[0] = _h;
@@ -284,7 +264,6 @@ public static partial class NoiseReduction
             }
         }
 
-        // Local energy (3x3 mean) of the two colour details together, into _energy.
         private void Energy(int level)
         {
             int w = _lw[level], h = _lh[level];
@@ -311,7 +290,6 @@ public static partial class NoiseReduction
             for (int i = 0; i < n; i += 3) sink.Add(_energy[i]);
         }
 
-        // Shrinks detail layers by how far their energy exceeds the noise, then rebuilds. k = 0 is lossless.
         public void DenoiseColor(NoiseProfile profile, float k)
         {
             Decompose();
@@ -344,13 +322,11 @@ public static partial class NoiseReduction
             }
         }
 
-        // Writes other - enlarged (subtract) or other + enlarged into dst, where enlarged is `small` doubled bilinearly.
         private static void Expand(float[] small, int sw, int sh, float[] other, float[] dst, int w, int h, bool subtract)
         {
             float sign = subtract ? -1f : 1f;
             for (int y = 0; y < h; y++)
             {
-                // A pixel sits a quarter of a coarse pixel away from its nearest coarse centre.
                 int near = y / 2, far = Math.Clamp(near + ((y & 1) == 0 ? -1 : 1), 0, sh - 1);
                 int rn = near * sw, rf = far * sw;
                 for (int x = 0, i = y * w; x < w; x++, i++)
@@ -363,7 +339,6 @@ public static partial class NoiseReduction
         }
     }
 
-    // Orthonormal 8x8 DCT-II on a row-major block, split into even and odd halves to save half the multiplications.
     private static class Dct
     {
         private static readonly float A = 0.5f * MathF.Cos(MathF.PI / 4);

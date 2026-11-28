@@ -4,11 +4,8 @@ using PhSpectre.ColorGrading;
 
 namespace PhSpectre.Rendering;
 
-// A point of a tone curve, both axes 0..255.
 public readonly record struct CurvePoint(float X, float Y);
 
-// Hue, saturation and luminance of eight colour ranges, and the tone curves. Compared by content, so equal settings
-// are equal in history and caches.
 public sealed record ColorMix
 {
     public const int Bands = 8;
@@ -20,12 +17,10 @@ public sealed record ColorMix
     private static readonly CurvePoint[] Straight = [new(0, 0), new(255, 255)];
     private static ColorMix Untouched => new();
 
-    // -100..100 per band, in the order of BandNames.
     public IReadOnlyList<float> Hue { get; init; } = NoShift;
     public IReadOnlyList<float> Saturation { get; init; } = NoShift;
     public IReadOnlyList<float> Luminance { get; init; } = NoShift;
 
-    // Control points in order of X. Two points on the diagonal leave the picture as it is.
     public IReadOnlyList<CurvePoint> Master { get; init; } = Straight;
     public IReadOnlyList<CurvePoint> Red { get; init; } = Straight;
     public IReadOnlyList<CurvePoint> Green { get; init; } = Straight;
@@ -41,7 +36,6 @@ public sealed record ColorMix
         _ => this with { Master = points },
     };
 
-    // `channel`: 0 hue, 1 saturation, 2 luminance.
     public float Band(int channel, int band) => (channel switch { 1 => Saturation, 2 => Luminance, _ => Hue })[band];
 
     public ColorMix WithBand(int channel, int band, float value)
@@ -58,7 +52,6 @@ public sealed record ColorMix
     public static bool IsStraight(IReadOnlyList<CurvePoint> points) =>
         points.Count < 2 || (points[0].X <= 0f && points[^1].X >= 255f && points.All(p => MathF.Abs(p.X - p.Y) < 0.5f));
 
-    // Values inside their ranges; null for untouched settings. A curve with points still on the diagonal is kept.
     public static ColorMix? Normalize(ColorMix? mix)
     {
         if (mix == null) return null;
@@ -98,7 +91,6 @@ public sealed record ColorMix
         return sorted.Length >= 2 ? sorted : Straight;
     }
 
-    // Colour and curves as one lookup table, computed by the preset engine and kept with this value.
     private static readonly ConditionalWeakTable<ColorMix, CubeLut> Baked = new();
 
     internal CubeLut Lut => Baked.GetValue(this, static mix =>
@@ -122,7 +114,7 @@ public sealed record ColorMix
 
     public override int GetHashCode() => ToString().GetHashCode();
 
-    // Content, not type names: previews use the text of a PhotoAdjust as a cache key.
+    // Previews use the text of a PhotoAdjust as a cache key.
     public override string ToString() => string.Join(';',
         new[] { Hue, Saturation, Luminance }.Select(l => string.Join(',', l))
             .Concat(new[] { Master, Red, Green, Blue }.Select(c => string.Join(',', c.Select(p => $"{p.X}:{p.Y}")))));

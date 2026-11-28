@@ -1,6 +1,3 @@
-using System;
-using System.IO;
-using System.Linq;
 using PhSpectre.Models;
 using PhSpectre.Rendering;
 using SixLabors.ImageSharp;
@@ -10,7 +7,6 @@ using Xunit;
 
 namespace PhSpecre.Tests;
 
-// Same proportions at any resolution: the layout derives from the card width.
 public class CardGridTests
 {
     private static ColorPalette Palette(int n) => new(Enumerable.Range(0, n)

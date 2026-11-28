@@ -1,4 +1,3 @@
-using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
@@ -13,7 +12,6 @@ public sealed record UpdateCheckResult(UpdateStatus Status, Version? Version = n
     public static readonly UpdateCheckResult UpToDate = new(UpdateStatus.UpToDate);
 }
 
-// Comparison is separate from the network call for testing. Any failure gives Unknown, which callers ignore.
 public static class UpdateChecker
 {
     private const string LatestReleaseUrl = "https://api.github.com/repos/CreateLab/PhSpectre/releases/latest";

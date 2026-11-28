@@ -22,7 +22,6 @@ public partial class ChoiceRow : UserControl
     public string? Label { get => GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
     public IEnumerable? ItemsSource { get => GetValue(ItemsSourceProperty); set => SetValue(ItemsSourceProperty, value); }
     public int SelectedIndex { get => GetValue(SelectedIndexProperty); set => SetValue(SelectedIndexProperty, value); }
-    /// <summary>Name read by screen readers; the label is used when this is empty.</summary>
     public string? AccessibleName { get => GetValue(AccessibleNameProperty); set => SetValue(AccessibleNameProperty, value); }
     public double LabelWidth { get => GetValue(LabelWidthProperty); set => SetValue(LabelWidthProperty, value); }
 

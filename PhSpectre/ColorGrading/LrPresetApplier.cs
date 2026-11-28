@@ -7,22 +7,17 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace PhSpectre.ColorGrading;
 
-// Approximates an .xmp preset (not a pixel match). Colour and tone are baked into a 33^3 LUT; noise reduction
-// and skin run before it, sharpening, vignette and grain after.
 public static class LrPresetApplier
 {
     private const int BakeSize = 33;
     private static readonly string[] BandNames = ["Red", "Orange", "Yellow", "Green", "Aqua", "Blue", "Purple", "Magenta"];
     private static readonly float[] BandHue = [0f, 30f, 60f, 120f, 180f, 240f, 270f, 300f];
 
-    // A preset never changes, and building its LUT costs more than applying it to a preview.
     private static readonly ConditionalWeakTable<LrPreset, CubeLut> Baked = new();
 
-    // The preset has noise reduction or skin smoothing.
     public static bool Cleans(LrPreset preset) =>
         preset.Get("LuminanceSmoothing") > 0f || preset.Get("ColorNoiseReduction") > 0f || preset.Get("SkinSmoothing") > 0f;
 
-    // Noise reduction and skin smoothing of the preset, in place.
     public static void Clean(Image<Rgb24> image, LrPreset preset, float strength = 1f,
         NoiseReduction.NoiseProfile? noise = null, SkinMask? skin = null)
     {
@@ -31,13 +26,9 @@ public static class LrPresetApplier
         strength = Math.Clamp(strength, 0f, 1f);
         if (strength == 0f) return;
         ReduceNoise(image, preset, strength, noise);
-        // PhSpectre's own setting; other programs ignore it.
         SkinRetouch.Apply(image, preset.Get("SkinSmoothing") / 100f * strength, skin);
     }
 
-    // `strength` scales everything. For a piece of a photo pass vignetteAndGrain = false with the long side, noise
-    // profile and skin mask. detail = false skips what a thumbnail cannot show; clean = false leaves out noise
-    // reduction and skin smoothing, for a picture that has had them already.
     public static void Apply(Image<Rgb24> image, LrPreset preset, float strength = 1f, bool vignetteAndGrain = true,
         bool detail = true, int photoLongSide = 0, NoiseReduction.NoiseProfile? noise = null, SkinMask? skin = null,
         bool clean = true)
@@ -50,7 +41,6 @@ public static class LrPresetApplier
         if (photoLongSide <= 0) photoLongSide = Math.Max(image.Width, image.Height);
         if (detail && clean) Clean(image, preset, strength, noise, skin);
         LutApplier.Apply(image, Baked.GetValue(preset, Bake), strength);
-        // The sharpening amount in presets goes to 150.
         float sharpen = Math.Clamp(preset.Get("Sharpness") / 150f, 0f, 1f) * strength;
         if (detail && sharpen > 0f) PhotoAdjust.Sharpen(image, sharpen, photoLongSide);
         if (vignetteAndGrain) ApplyVignetteAndGrain(image, preset, strength, photoLongSide);
@@ -67,7 +57,6 @@ public static class LrPresetApplier
                 .CopyTo(image.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span);
     }
 
-    // 256 outputs (0..1) of a monotone cubic (Fritsch-Carlson) through at least two points in 0..255, in order of X.
     public static float[] CurveTable((float X, float Y)[] pts)
     {
         int n = pts.Length;
@@ -107,7 +96,6 @@ public static class LrPresetApplier
         return table;
     }
 
-    // The colour and tone part as a LUT.
     public static CubeLut Bake(LrPreset p)
     {
         var f = new Grader(p);
@@ -177,7 +165,7 @@ public static class LrPresetApplier
         private readonly float[]? _master, _red, _green, _blue;
         private readonly float[] _bandH = new float[8], _bandS = new float[8], _bandL = new float[8];
         private readonly bool _hasHsl, _hasGrading;
-        private readonly (float hue, float sat, float lum)[] _grade = new (float, float, float)[4]; // shadow, mid, high, global
+        private readonly (float hue, float sat, float lum)[] _grade = new (float, float, float)[4];
         private readonly float _blending, _balance;
 
         public Grader(LrPreset p)
@@ -211,7 +199,6 @@ public static class LrPresetApplier
             {
                 string key = "ColorGrade" + regions[i];
                 float hue = p.Get(key + "Hue"), sat = p.Get(key + "Sat");
-                // Preset files keep shadow and highlight tinting under the older split toning names.
                 if (regions[i] is "Shadow" or "Highlight")
                 {
                     hue = First(p, key + "Hue", $"SplitToning{regions[i]}Hue");
@@ -231,7 +218,6 @@ public static class LrPresetApplier
         {
             if (_p.Monochrome) c = new Vector3(Luma(c));
 
-            // White balance + exposure in linear light.
             if (_exposureGain != 1f || _wbGain != Vector3.One)
                 c = Encode(Decode(c) * _wbGain * _exposureGain);
 
@@ -243,8 +229,6 @@ public static class LrPresetApplier
             return Vector3.Clamp(c, Vector3.Zero, Vector3.One);
         }
 
-        // JPEGs carry no as-shot white balance: -100..100 is the relative slider, larger values are Kelvin against
-        // 5500. Positive tint is magenta.
         private static Vector3 WhiteBalanceGain(LrPreset p)
         {
             float warmth = 0f;
@@ -253,11 +237,9 @@ public static class LrPresetApplier
             float tint = p.Get("Tint") / 100f * 0.3f;
             const float k = 0.5f;
             var g = new Vector3(MathF.Pow(2f, warmth * k), MathF.Pow(2f, -tint), MathF.Pow(2f, -warmth * k));
-            // Normalised so white keeps its luma.
             return g / Luma(g);
         }
 
-        // Tone sliders act on luma; colour follows by scaling.
         private Vector3 Tone(Vector3 c)
         {
             if (_contrast == 0 && _highlights == 0 && _shadows == 0 && _whites == 0 && _blacks == 0) return c;
@@ -299,7 +281,6 @@ public static class LrPresetApplier
             RgbToHsv(c, out float h, out float s, out float v);
             if (s < 1e-4f) return c;
 
-            // Interpolate between the two neighbouring hue bands.
             int i1 = 0;
             for (int i = 0; i < 8; i++) if (BandHue[i] <= h) i1 = i;
             int i2 = (i1 + 1) % 8;

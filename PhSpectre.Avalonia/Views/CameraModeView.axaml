@@ -7,8 +7,6 @@
              x:Class="PhSpectre.Avalonia.Views.CameraModeView"
              x:DataType="vm:SettingsViewModel">
 
-    <!-- Camera mode (DataContext = Settings): recipes, the chosen recipe, the camera and its slots. On a phone:
-         list, then slots. -->
     <UserControl.Styles>
         <Style Selector="Border.card">
             <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
@@ -85,7 +83,6 @@
             </Border>
         <Grid x:Name="Cols" Grid.Row="1" ColumnDefinitions="320,*,340">
 
-            <!-- Recipes -->
             <Border x:Name="LeftCol" Grid.Column="0" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,1,0"
                     Background="{DynamicResource PanelBrush}" IsVisible="{Binding Library.ShowRecipeStep}">
                 <Grid RowDefinitions="*,Auto" DataContext="{Binding Library}" x:DataType="vm:RecipeLibraryViewModel">
@@ -127,7 +124,6 @@
                                     Command="{Binding ToggleOnlyWithRecipeCommand}"/>
                         </StackPanel>
 
-                        <!-- Photos -->
                         <ListBox x:Name="PhotoList" Grid.Row="3" Margin="0,10,0,0" Classes="photos" ItemsSource="{Binding PhotoRows}"
                                  SelectedItem="{Binding SelectedPhotoRow}" IsVisible="{Binding ShowPhotoList}"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" Background="Transparent">
@@ -216,7 +212,6 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
 
-                                <!-- Empty states -->
                                 <Border Classes="card" Margin="0,8,0,0" IsVisible="{Binding ShowSavedHelp}">
                                     <StackPanel Spacing="10">
                                         <TextBlock Text="{l:T 'No saved recipes yet'}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
@@ -233,7 +228,6 @@
                         </ScrollViewer>
                     </Grid>
 
-                    <!-- Phone, step 1 -->
                     <StackPanel Grid.Row="1">
                     <Border Grid.Row="1" Padding="16,12,16,16" IsVisible="{Binding ShowChooseFooter}"
                             BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0">
@@ -245,7 +239,6 @@
                 </Grid>
             </Border>
 
-            <!-- Chosen recipe -->
             <Grid x:Name="CenterCol" Grid.Column="1" Grid.ColumnSpan="{Binding CenterSpan}" RowDefinitions="*,Auto" Margin="32,28,32,16"
                   DataContext="{Binding Library}" x:DataType="vm:RecipeLibraryViewModel" IsVisible="{Binding ShowCenterColumn}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasSelection}"><StackPanel Spacing="20" Margin="0,0,12,0">
@@ -336,14 +329,12 @@
                            Text="{l:T 'Popular recipes are shared by their authors. Settings only, credit and source link kept.'}"/>
             </Grid>
 
-            <!-- Camera -->
             <Border x:Name="RightCol" Grid.Column="2" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1,0,0,0"
                     Background="{DynamicResource PanelBrush}" IsVisible="{Binding Library.ShowSlotStep}">
                 <Grid RowDefinitions="*,Auto" DataContext="{Binding Camera}" x:DataType="vm:CameraDialogViewModel">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
                         <StackPanel Spacing="10" Margin="16,16,8,16">
 
-                            <!-- Phone, step 2 -->
                             <Border Classes="card" IsVisible="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).Library.IsNarrow}">
                                 <Grid ColumnDefinitions="*,Auto" DataContext="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).Library}"
                                       x:DataType="vm:RecipeLibraryViewModel">
@@ -357,7 +348,6 @@
                                 </Grid>
                             </Border>
 
-                            <!-- Camera card -->
                             <Border Classes="card" IsVisible="{Binding IsTabConnected}">
                                 <Grid ColumnDefinitions="Auto,*,Auto">
                                     <Border Width="40" Height="40" CornerRadius="8" Background="{DynamicResource SurfaceBrush}" Margin="0,0,12,0">
@@ -377,9 +367,6 @@
                                 </Grid>
                             </Border>
 
-                            <!-- No camera: three steps and the search -->
-
-                            <!-- Model without write: the recipe as a checklist -->
                             <StackPanel IsVisible="{Binding IsTabReadOnly}" Spacing="10">
                                 <Border Classes="card" BorderBrush="{DynamicResource WarningBrush}">
                                     <StackPanel Orientation="Horizontal" Spacing="10">
@@ -423,7 +410,6 @@
                                 </Border>
                             </StackPanel>
 
-                            <!-- Slots -->
                             <StackPanel IsVisible="{Binding IsTabReady}" Spacing="8" Margin="0,6,0,0">
                                 <TextBlock Text="{l:T 'SLOTS ON THE CAMERA'}" Classes="section-title"/>
                                 <ItemsControl ItemsSource="{Binding Slots}">
@@ -458,7 +444,6 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <!-- Pinned bottom: write, read, restore points -->
                     <Border Grid.Row="1" Padding="16,12,16,16" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0">
                         <StackPanel Spacing="10">
                             <TextBlock Text="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).RecipeStatusText}"
@@ -525,7 +510,6 @@
         </Grid>
         </Grid>
 
-        <!-- No camera -->
         <Panel IsVisible="{Binding Library.ShowConnectScreen}" Background="{DynamicResource BackgroundBrush}">
             <StackPanel DataContext="{Binding Camera}" x:DataType="vm:CameraDialogViewModel" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14" Width="380" Margin="24">
                 <Border Width="56" Height="56" CornerRadius="14" Background="{DynamicResource SurfaceBrush}" HorizontalAlignment="Center">
@@ -555,7 +539,6 @@
             </StackPanel>
         </Panel>
 
-        <!-- Phone: a tapped recipe opens as a sheet -->
         <Panel IsVisible="{Binding ShowSheet}" Background="{DynamicResource ScrimBrush}" DataContext="{Binding Library}"
                x:DataType="vm:RecipeLibraryViewModel">
             <Button Classes="text" Opacity="0.01" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Command="{Binding CloseSheetCommand}"/>
@@ -613,7 +596,6 @@
             </Border>
         </Panel>
 
-        <!-- Recipe by hand: the same form as in the inspector, as a dialog -->
         <Panel IsVisible="{Binding IsRecipeEditorOpen}" Background="{DynamicResource ScrimBrush}">
             <Border MaxWidth="560" Margin="16" Padding="18,14" CornerRadius="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                     Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">

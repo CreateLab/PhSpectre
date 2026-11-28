@@ -12,7 +12,6 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using PhSpectre;
 using PhSpectre.Models;
 using PhSpectre.Recipes;
 using PhSpectre.Rendering;
@@ -20,8 +19,6 @@ using PhSpectre.Services;
 using PhSpectre.Avalonia.Models;
 using PhSpectre.Avalonia.Services;
 using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
 
 namespace PhSpectre.Avalonia.ViewModels;
 
@@ -46,7 +43,6 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand]
     private void ToggleCompareToOriginal() => IsComparingToOriginal = !IsComparingToOriginal;
 
-    // Result | Original switch.
     public int CompareIndex
     {
         get => IsComparingToOriginal ? 1 : 0;
@@ -54,7 +50,6 @@ public partial class MainWindowViewModel : ViewModelBase
     }
     public bool CanCompare => !IsCollageMode && OriginalBitmap != null;
 
-    // The error stays off the photo, with the last good result visible.
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
     [RelayCommand]
@@ -93,15 +88,12 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private string?    _outputSizeText;
     [ObservableProperty] private bool       _isRegenerateAvailable;
 
-    // Order is the packing order; the first item supplies the EXIF.
     [ObservableProperty] private bool _isCollageMode;
     [ObservableProperty] private ObservableCollection<FileEntry> _collageItems = [];
 
-    // Layout-only preview, shown until the full render is ready.
     [ObservableProperty] private Bitmap? _collagePreviewBitmap;
     public Bitmap? DisplayedCollageBitmap => PaletteBitmap ?? CollagePreviewBitmap;
 
-    // Loc.T("Generate") before the first render, then Loc.T("Regenerate").
     public string RegenerateButtonLabel => IsCollageMode && PaletteBitmap == null ? Loc.T("Generate") : Loc.T("Regenerate");
 
     [ObservableProperty] private BatchExportState _batchState = BatchExportState.Idle;
@@ -111,7 +103,6 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private string?   _batchResultText;
     [ObservableProperty] private ObservableCollection<BatchExportError> _batchErrors = [];
 
-    // Same check as the Android settings row.
     public bool    IsUpdateAvailable  => AppUpdateService.Instance.IsAvailable;
     public string  UpdateBannerText   => Loc.F("Update available: {0}", AppUpdateService.Instance.LatestVersionText);
     public Func<string, Task>? OpenUrlAsync { get; set; }
@@ -136,12 +127,9 @@ public partial class MainWindowViewModel : ViewModelBase
         !IsGenerating && string.IsNullOrEmpty(ErrorMessage) &&
         (IsCollageMode ? DisplayedCollageBitmap == null : PaletteBitmap == null);
 
-    // Hidden in collage mode: there is no single original.
     public string OriginalPanePlaceholderText => Loc.T("No photo selected");
 
-    // The previous result stays dimmed during a re-render; "Generating…" is for the first one.
     public bool ShowUpdatingPill        => IsGenerating && PaletteBitmap != null && !IsCollageMode;
-    // Collage is regenerated from the pill.
     public bool ShowRegenerate => IsCollageMode && IsRegenerateAvailable;
     public bool ShowPill => ShowUpdatingPill || CanCompare || ShowRegenerate;
     public bool ShowGeneratingTextSingle => IsGenerating && !ShowUpdatingPill;
@@ -220,14 +208,12 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     public bool IsBatchActive     => BatchState is BatchExportState.Running or BatchExportState.Cancelling;
-    // Single photos only.
     public bool ShowSaveAllButton => !IsBatchActive && !IsCollageMode;
     public bool ShowBatchProgress => IsBatchActive;
     public bool ShowBatchResult   => BatchState is BatchExportState.Finished or BatchExportState.Cancelled;
     public bool BatchHasErrors    => BatchErrors.Count > 0;
     public string IdleButtonText   => Loc.N(Files.Count, "Save all · {0} photo", "Save all · {0} photos");
 
-    // Save all, repeated in the Edit inspector.
     private void SyncCardExport()
     {
         Settings.CardCanSaveAll = ShowSaveAllButton && Files.Count > 1;
@@ -257,8 +243,6 @@ public partial class MainWindowViewModel : ViewModelBase
     public Func<string, string, Task<string?>>? SavePngAsync         { get; set; }
     public Func<string, Task<string?>>?          PickBatchFolderAsync { get; set; }
 
-
-    // Reuses the last render when photo and settings are unchanged.
     private string?                  _collageExifSourcePath;
     private CancellationTokenSource? _thumbnailCts;
     private CancellationTokenSource? _batchCts;
@@ -281,7 +265,6 @@ public partial class MainWindowViewModel : ViewModelBase
             SaveAllCommand.NotifyCanExecuteChanged();
         };
 
-        // Add and Clear do not raise a property change.
         _batchErrors.CollectionChanged += (_, _) => OnPropertyChanged(nameof(BatchHasErrors));
 
         _collageItems.CollectionChanged += (_, _) =>
@@ -304,7 +287,6 @@ public partial class MainWindowViewModel : ViewModelBase
                     newExifSource != null ? RecipeReader.Read(newExifSource) : null);
             }
 
-            // A full render is stale once the tray changes.
             PaletteBitmap  = null;
             _cards.Forget();
             OutputSizeText = null;
@@ -324,7 +306,6 @@ public partial class MainWindowViewModel : ViewModelBase
             }
         };
 
-        // A settings change only offers Regenerate.
         Settings.PropertyChanged += OnSettingsPropertyChanged;
         Settings.TopModeHandler = HandleTopMode;
         Settings.PhotosProvider = () => Files;
@@ -368,8 +349,6 @@ public partial class MainWindowViewModel : ViewModelBase
             return;
         }
 
-        // Live preview, debounced; unchanged settings come from the cache. Raising ShowCardBody brings us back
-        // here.
         if (!Settings.ShowCardBody) return;
         ScheduleLiveRender();
     }
@@ -392,7 +371,6 @@ public partial class MainWindowViewModel : ViewModelBase
         catch (OperationCanceledException) { return; }
 
         if (cts.IsCancellationRequested || IsCollageMode || SelectedFile == null || IsBatchActive) return;
-        // Same parameters as the last render.
         if (IsPreviewCurrent(SelectedFile.FullPath)) return;
         await GeneratePaletteAsync(SelectedFile, keepPrevious: true);
     }
@@ -405,16 +383,13 @@ public partial class MainWindowViewModel : ViewModelBase
         Settings.HasPhoto = value != null;
         _liveDebounceCts?.Cancel();
         OnPropertyChanged(nameof(FilePositionText));
-        // File reads run off the UI thread, or switching photos stutters on phones.
         Settings.NotifyPhotoChanged();
         _ = LoadMetadataAsync(value);
-        IsRegenerateAvailable = false; // Already current.
-        // In collage mode only the tray drives the preview.
+        IsRegenerateAvailable = false;
         if (!IsCollageMode)
         {
             Settings.SelectedPhotoCount = value != null ? 1 : 0;
             Settings.ExportMode = ExportModeRules.ClosestValidMode(Settings.ExportMode, value != null ? 1 : 0);
-            // Only the card layout shows this card.
             if (Settings.ShowCardBody) _ = GeneratePaletteAsync(value);
             else { PaletteBitmap = null; }
         }
@@ -425,12 +400,11 @@ public partial class MainWindowViewModel : ViewModelBase
         PaletteImageRenderer.PhotoMetadata? meta = null; FilmRecipe? recipe = null;
         if (file != null)
             (meta, recipe) = await Task.Run(() => (PaletteImageRenderer.ReadMetadata(file.FullPath), RecipeReader.Read(file.FullPath)));
-        if (SelectedFile != file) return; // Switched again meanwhile.
+        if (SelectedFile != file) return;
         Settings.LoadMetadataFields(meta, recipe);
         Settings.NotifyPhotoChanged();
     }
 
-    // Collage seeds the tray with the current photo; Card and Recipe close it first.
     private void HandleTopMode(int index)
     {
         if (index == 2)
@@ -447,9 +421,6 @@ public partial class MainWindowViewModel : ViewModelBase
         Settings.ApplyTopMode(index);
     }
 
-    [RelayCommand]
-    private void ToggleView() => IsListView = !IsListView;
-
     [RelayCommand(CanExecute = nameof(CanOpenFolder))]
     private async Task OpenFolderAsync()
     {
@@ -461,7 +432,6 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public void LoadFolder(string folder)
     {
-        // The tray refers to entries about to be cleared.
         if (IsCollageMode) ExitCollageMode();
 
         _thumbnailCts?.Cancel();
@@ -486,7 +456,6 @@ public partial class MainWindowViewModel : ViewModelBase
         _thumbnailCts = new CancellationTokenSource();
         _ = LoadThumbnailsAsync(_thumbnailCts.Token);
 
-        // Show something after opening a folder.
         if (Files.Count > 0) SelectedFile = Files[0];
     }
 
@@ -504,8 +473,6 @@ public partial class MainWindowViewModel : ViewModelBase
             CollageItems.Remove(entry);
         }
     }
-
-    // Collage mode
 
     private bool CanEnterCollageMode() => !IsBatchActive && !IsCollageMode;
 
@@ -533,11 +500,11 @@ public partial class MainWindowViewModel : ViewModelBase
         foreach (var item in CollageItems.ToList()) item.IsChecked = false;
         CollageItems.Clear();
         IsRegenerateAvailable = false;
-        _ = GeneratePaletteAsync(SelectedFile); // restore the single-photo preview
+        _ = GeneratePaletteAsync(SelectedFile);
     }
 
     [RelayCommand]
-    private void RemoveFromCollage(FileEntry entry) => entry.IsChecked = false; // → OnFileEntryPropertyChanged removes it
+    private void RemoveFromCollage(FileEntry entry) => entry.IsChecked = false;
 
     [RelayCommand]
     private void MoveCollageItemUp(FileEntry entry)
@@ -553,12 +520,10 @@ public partial class MainWindowViewModel : ViewModelBase
         if (i >= 0 && i < CollageItems.Count - 1) CollageItems.Move(i, i + 1);
     }
 
-    // Layout-only preview, run on every tray edit. The newest of it and the full render wins.
     private async Task RenderCollagePreviewAsync()
     {
         var token = _cards.Begin();
 
-        // A cancelled render leaves IsGenerating set, so clear it here.
         IsGenerating = false;
 
         if (CollageItems.Count == 0) return;
@@ -569,14 +534,13 @@ public partial class MainWindowViewModel : ViewModelBase
             CollagePreviewBitmap = await _cards.PreviewCollageAsync(sources, Settings, token);
         }
         catch (OperationCanceledException) { }
-        catch { /* best-effort live preview — Generate will surface a real error if something's actually wrong */ }
+        catch { }
     }
 
     private async Task GenerateCollagePaletteAsync()
     {
         var token = _cards.Begin();
 
-        // A collage has no original; the previews are kept so the screen does not blank.
         OriginalBitmap = null;
         ErrorMessage   = null;
         _cards.Forget();
@@ -613,9 +577,8 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         AppLogger.LogError(what, ex);
         ErrorMessage = ErrorDescription.Of(ex);
-        ErrorDetails = ex.ToString(); // after the message: a new message clears the details
+        ErrorDetails = ex.ToString();
     }
-
 
     private bool CanOpenFolder() => !IsBatchActive;
 
@@ -634,7 +597,7 @@ public partial class MainWindowViewModel : ViewModelBase
                 }, token);
                 entry.ThumbnailBitmap = bmp;
             }
-            catch { /* ignore unreadable files */ }
+            catch { }
         }
     }
 
@@ -655,11 +618,9 @@ public partial class MainWindowViewModel : ViewModelBase
         if (idx < Files.Count - 1) SelectedFile = Files[idx + 1];
     }
 
-    // _lastTempPng is what is on screen, so the file matches the preview.
     [RelayCommand(CanExecute = nameof(CanSavePng))]
     private async Task SavePngAsync2()
     {
-        // Not generated yet: build the file on demand.
         if (IsCollageMode && CollageItems.Count > 0 && (_cards.CurrentPath == null || IsRegenerateAvailable))
         {
             await GenerateCollagePaletteAsync();
@@ -753,7 +714,7 @@ public partial class MainWindowViewModel : ViewModelBase
             else
                 Process.Start(new ProcessStartInfo("xdg-open", new[] { Path.GetDirectoryName(path)! }));
         }
-        catch { /* nothing useful to do if the file manager can't be launched */ }
+        catch { }
     }
 
     private bool CanSavePng() =>
@@ -783,10 +744,8 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             var filePath = entry.FullPath;
 
-            // Decoded once for preview and render.
             var working = await Task.Run(() => Services.FastDecode.LoadUpright(filePath), token);
             if (token.IsCancellationRequested) { working.Dispose(); return; }
-            // Keep the original preview for the same photo.
             if (!keepPrevious || OriginalBitmap == null)
             {
                 OriginalBitmap = Bitmaps.From(working);
@@ -823,7 +782,6 @@ public partial class MainWindowViewModel : ViewModelBase
         var defaultDir = _lastBatchDestFolder ?? Path.Combine(sourceFolder, "palettes");
         Directory.CreateDirectory(defaultDir);
 
-        // Cancelling the picker changes nothing.
         var destFolder = await PickBatchFolderAsync(defaultDir);
         if (destFolder == null) return;
 
@@ -860,7 +818,6 @@ public partial class MainWindowViewModel : ViewModelBase
         BatchEtaText = left >= 90 ? Loc.F("≈ {0} min left", left / 60) : Loc.F("≈ {0} s left", Math.Max(left, 1));
     }
 
-    // A photo without a recipe is a failure, not a different card.
     private static void RenderRecipeCardFile(string sourcePath, string destPath, PaletteExportSettings s,
         PhotoAdjust? adjust)
     {
@@ -880,7 +837,6 @@ public partial class MainWindowViewModel : ViewModelBase
         var exportedLookup = Files.ToDictionary(f => f.FullPath, f => f);
         var exportSettings = PaletteExportSettings.SnapshotFrom(Settings);
         var batchLook = Settings.CardLook;
-        // Rotation, zoom and position belong to one photo; ratio and exposure apply to all.
         var batchAdjust = Settings.CardAdjust is { } ca ? ca with { Quarter = 0, Straighten = 0, Zoom = 1, PanX = 0, PanY = 0 } : null;
         _batchStartedAt = DateTime.UtcNow;
         BatchEtaText = "";
@@ -900,11 +856,9 @@ public partial class MainWindowViewModel : ViewModelBase
         int saved = 0, failed = 0, overwritten = 0, processed = 0;
         bool diskFull = false;
 
-        // Bounded: unlimited parallelism thrashes on 40 MP photos. Cancel only stops new files from starting.
         var degree = Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
         using var gate = new SemaphoreSlim(degree);
         var tasks = new List<Task>();
-        // Two sources with one name (a.jpg and a.heic) must not write the same card.
         var taken = new HashSet<string>();
 
         foreach (var sourcePath in snapshot)
@@ -1012,6 +966,5 @@ public partial class MainWindowViewModel : ViewModelBase
         _batchCancelGuardTimer.Start();
     }
 
-    // ERROR_HANDLE_DISK_FULL and ERROR_DISK_FULL
     private static bool IsDiskFull(IOException ex) => (ex.HResult & 0xFFFF) is 39 or 112;
 }

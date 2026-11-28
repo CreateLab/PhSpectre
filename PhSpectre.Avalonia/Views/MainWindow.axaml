@@ -23,10 +23,8 @@
         <vm:MainWindowViewModel/>
     </Design.DataContext>
 
-    <!-- Desktop layout: top bar, stage with the pill, filmstrip, inspector. -->
     <Grid RowDefinitions="Auto,*">
 
-        <!-- Top bar -->
         <Border x:Name="TopBar" Grid.Row="0" Background="{DynamicResource BackgroundBrush}"
                 BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="16,10">
             <Grid ColumnDefinitions="*,Auto,*">
@@ -46,7 +44,6 @@
                     </Button>
                 </StackPanel>
 
-                <!-- Modes -->
                 <ListBox x:Name="TopModeBox" Grid.Column="1" Classes="seg" Width="340" VerticalAlignment="Center"
                          SelectedIndex="{Binding Settings.TopModeSelection}">
                     <ListBoxItem>
@@ -72,7 +69,6 @@
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10"
                             HorizontalAlignment="Right" VerticalAlignment="Center">
 
-                    <!-- Update banner; dismissal persists per version -->
                     <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center"
                                 IsVisible="{Binding IsUpdateAvailable}">
                         <Button Classes="link" Command="{Binding OpenUpdateUrlCommand}">
@@ -87,7 +83,6 @@
 
                     <views:CameraIndicator DataContext="{Binding Settings}" VerticalAlignment="Center"/>
 
-                    <!-- Appearance popover -->
                     <Button Classes="icon-toolbar" Width="36" Height="36" ToolTip.Tip="{l:T 'Appearance'}">
                         <materialIcons:MaterialIcon Kind="ThemeLightDark" Width="18" Height="18"/>
                         <Button.Flyout>
@@ -117,7 +112,6 @@
                         </Button.Flyout>
                     </Button>
 
-                    <!-- Edit: Undo / Redo and a single Export -->
                     <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding Settings.IsProcessMode}"
                                 VerticalAlignment="Center">
                         <local:IconButton Width="36" Height="36" Command="{Binding Settings.Process.UndoCommand}"
@@ -133,7 +127,6 @@
                         </StackPanel>
                     </Button>
 
-                    <!-- Export ▾ (card / collage) -->
                     <Button Classes="cta" Padding="16,0" Height="36" MinWidth="110" IsVisible="{Binding Settings.ShowLegacyInspector}"
                             IsEnabled="{Binding Settings.IsCollageModeAvailable}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -154,16 +147,12 @@
             </Grid>
         </Border>
 
-        <!-- Body -->
         <Grid Grid.Row="1" ColumnDefinitions="Auto,*,344" IsVisible="{Binding !Settings.IsCameraMode}">
 
-            <!-- Tool rail -->
             <views:EditToolRail Grid.Column="0" DataContext="{Binding Settings.Process}" IsVisible="{Binding Settings.IsEditMode}"/>
 
-            <!-- Stage + filmstrip -->
             <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto">
 
-                <!-- Collage tray: order is packing order, the first photo supplies the EXIF -->
                 <Border Grid.Row="0" IsVisible="{Binding IsCollageMode}" Padding="16,12,16,8"
                         Background="{DynamicResource FilmstripBrush}"
                         BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1">
@@ -220,15 +209,12 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Edit canvas -->
                 <views:EditCanvas Grid.Row="1" DataContext="{Binding Settings.Process}"
                                   IsVisible="{Binding Settings.IsProcessMode}"/>
 
-                <!-- Stage -->
                 <Panel Grid.Row="1" Background="{DynamicResource StageBrush}" ClipToBounds="True"
                        IsVisible="{Binding Settings.ShowCardBody}">
 
-                    <!-- Single photo -->
                     <Panel IsVisible="{Binding !IsCollageMode}" Margin="32,28,32,84">
                         <Border HorizontalAlignment="Center" VerticalAlignment="Center"
                                 BoxShadow="0 18 48 0 #66000000" CornerRadius="2">
@@ -237,7 +223,6 @@
                         </Border>
                     </Panel>
 
-                    <!-- Collage -->
                     <Panel IsVisible="{Binding IsCollageMode}" Margin="32,28,32,84">
                         <Border HorizontalAlignment="Center" VerticalAlignment="Center"
                                 BoxShadow="0 18 48 0 #66000000" CornerRadius="2">
@@ -246,7 +231,6 @@
                         </Border>
                     </Panel>
 
-                    <!-- Empty state -->
                     <StackPanel IsVisible="{Binding ShowResultPlaceholder}" Spacing="12"
                                 HorizontalAlignment="Center" VerticalAlignment="Center">
                         <materialIcons:MaterialIcon Kind="ImageMultipleOutline" Width="40" Height="40"
@@ -257,18 +241,15 @@
                                 Content="{l:T 'Open folder'}"/>
                     </StackPanel>
 
-                    <!-- First render only -->
                     <StackPanel IsVisible="{Binding ShowGeneratingTextSingle}" Spacing="10" Width="180"
                                 HorizontalAlignment="Center" VerticalAlignment="Center">
                         <ProgressBar IsIndeterminate="True" Height="3"/>
                         <TextBlock Text="{l:T 'Generating…'}" Classes="hint" TextAlignment="Center"/>
                     </StackPanel>
-                    <!-- Banners; the last result stays visible -->
                     <StackPanel VerticalAlignment="Top" HorizontalAlignment="Center" Spacing="10" Margin="16,16,16,0">
                         <views:ErrorCard IsVisible="{Binding HasError}" Message="{Binding ErrorMessage}" Details="{Binding ErrorDetails}"
                                          TryAgainCommand="{Binding RetryRenderCommand}"
                                          DismissCommand="{Binding DismissErrorCommand}"/>
-                        <!-- Recipe mode without a recipe in the photo -->
                         <Border Classes="pill" IsVisible="{Binding Settings.ShowNoRecipeHint}" Padding="14,10"
                                 HorizontalAlignment="Center">
                             <StackPanel Orientation="Horizontal" Spacing="14">
@@ -280,7 +261,6 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- Pill: Updating, or Result | Original -->
                     <Border Classes="pill" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18"
                             Padding="10,6" IsVisible="{Binding ShowPill}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
@@ -295,7 +275,6 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Save toast -->
                     <Border Classes="toast" IsVisible="{Binding IsToastVisible}" Padding="14,12" MaxWidth="560" MinWidth="380"
                             HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,76">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
@@ -315,7 +294,6 @@
                         </Grid>
                     </Border>
 
-                    <!-- Export all: progress, then the summary -->
                     <Border Classes="toast" IsVisible="{Binding ShowBatchProgress}" Padding="16,14" MinWidth="420" MaxWidth="560"
                             HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,76">
                         <StackPanel Spacing="10">
@@ -358,7 +336,6 @@
                     </Border>
                 </Panel>
 
-                <!-- Filmstrip -->
                 <Border Grid.Row="2" Background="{DynamicResource FilmstripBrush}" Padding="16,10,16,12"
                         BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0">
                     <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
@@ -398,7 +375,6 @@
                 </Border>
             </Grid>
 
-            <!-- Inspector -->
             <Border Grid.Column="2" Background="{DynamicResource PanelBrush}"
                     BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1,0,0,0">
                 <Panel>
@@ -406,7 +382,6 @@
                 <Grid RowDefinitions="*,Auto" IsVisible="{Binding Settings.ShowLegacyInspector}">
                     <views:SettingsPanel Grid.Row="0" DataContext="{Binding Settings}" Margin="16,14,10,0"/>
 
-                    <!-- Export footer -->
                     <Border Grid.Row="1" IsVisible="{Binding Settings.IsExportTab}" Padding="16,12,16,16"
                             BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0">
                         <StackPanel Spacing="10">
@@ -429,10 +404,8 @@
             </Border>
         </Grid>
 
-        <!-- Camera mode -->
         <views:CameraModeView Grid.Row="1" DataContext="{Binding Settings}" IsVisible="{Binding IsCameraMode}"/>
 
-        <!-- Camera dialogs -->
         <views:CameraOverlay Grid.RowSpan="2" DataContext="{Binding Settings}"/>
     </Grid>
 

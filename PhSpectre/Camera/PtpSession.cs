@@ -1,6 +1,5 @@
 namespace PhSpectre.Camera;
 
-/// <summary>Minimal PTP initiator without events. Non-OK responses throw <see cref="PtpException"/>.</summary>
 public sealed class PtpSession : IAsyncDisposable
 {
     public const ushort OperationGetDeviceInfo = 0x1001;
@@ -27,7 +26,6 @@ public sealed class PtpSession : IAsyncDisposable
     public async Task OpenAsync(uint sessionId = 1, CancellationToken ct = default)
     {
         var response = await _transport.ExecuteAsync(OperationOpenSession, [sessionId], null, ct: ct);
-        // WPD opens the session itself, so "already open" is fine.
         if (response.Code is not (ResponseOk or ResponseSessionAlreadyOpen))
             throw Failure(OperationOpenSession, response.Code);
         _open = true;

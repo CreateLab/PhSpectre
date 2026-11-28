@@ -12,7 +12,6 @@ public class SkinRetouchTests
 {
     private const int W = 640, H = 480;
 
-    // A skin-coloured field with fine fixed texture and a hard dark stripe (an "eye") down the middle.
     private static Image<Rgb24> Photo()
     {
         var img = new Image<Rgb24>(W, H);
@@ -27,7 +26,6 @@ public class SkinRetouchTests
         return img;
     }
 
-    // Skin on the left `share` of the photo, nothing elsewhere.
     private static SkinMask Mask(double share = 1)
     {
         var values = new float[64 * 64];

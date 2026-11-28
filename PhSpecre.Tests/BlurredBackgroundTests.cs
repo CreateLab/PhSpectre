@@ -1,5 +1,3 @@
-using System;
-using System.IO;
 using PhSpectre.Models;
 using PhSpectre.Rendering;
 using SixLabors.ImageSharp;
@@ -10,7 +8,6 @@ using Xunit;
 
 namespace PhSpecre.Tests;
 
-// The tests only check that rendering with a blurred background produces an image of the expected size.
 public class BlurredBackgroundTests
 {
     private static Image<Rgb24> SolidImage(int w, int h, Color color)

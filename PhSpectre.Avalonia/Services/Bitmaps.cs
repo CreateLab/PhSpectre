@@ -9,15 +9,13 @@ namespace PhSpectre.Avalonia.Services;
 
 internal static class Bitmaps
 {
-    // Frees a bitmap the screen has let go of without waiting for the garbage collector. Bindings are updated by the
-    // time the job runs, and a frame still being drawn holds its own reference.
+    // Posted, so bindings have let go of the bitmap by the time it is disposed.
     public static void Retire(Bitmap? old, params Bitmap?[] stillUsed)
     {
         if (old == null || System.Array.IndexOf(stillUsed, old) >= 0) return;
         global::Avalonia.Threading.Dispatcher.UIThread.Post(old.Dispose, global::Avalonia.Threading.DispatcherPriority.Background);
     }
 
-    // Raw BGRA: no encode and decode on the way to the screen.
     public static unsafe WriteableBitmap From(Image<Rgb24> img)
     {
         int w = img.Width, h = img.Height;

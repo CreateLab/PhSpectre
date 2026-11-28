@@ -10,7 +10,6 @@ public enum PtpContainerType : ushort
     Event = 4,
 }
 
-/// <summary>One PTP container: 12-byte little-endian header (length, type, code, transaction id) plus payload.</summary>
 public sealed record PtpContainer(PtpContainerType Type, ushort Code, uint TransactionId, byte[] Payload)
 {
     public const int HeaderSize = 12;

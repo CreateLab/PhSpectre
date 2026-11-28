@@ -15,20 +15,15 @@ internal sealed class KMeansService
         CancellationToken cancellationToken = default)
     {
         var hsl = Array.ConvertAll(pixels, p => RgbToHsl(p.R, p.G, p.B));
-        // Weighted sample for finding centroids; the original pixels give the final percentages.
         var sample = mode == SamplingMode.Standard ? hsl : BuildWeightedSample(hsl, mode);
-        // Hue sin and cos are computed once; only cluster assignments change.
         var (sinH, cosH) = PrecomputeHueTrig(sample);
         cancellationToken.ThrowIfCancellationRequested();
         float[][] centroids = colorCount is int cc
             ? RunKMeans(sample, cc, sinH, cosH, cancellationToken)
-            // Reuse the centroids of the winning k.
             : FindElbowCentroids(sample, sinH, cosH, cancellationToken);
         return BuildPalette(hsl, centroids);
     }
 
-    // Vivid weights saturated pixels up; Contrast takes equal shares of dark, middle and light,
-    // saturation-weighted.
     private static float[][] BuildWeightedSample(float[][] hsl, SamplingMode mode)
     {
         if (mode == SamplingMode.Contrast)
@@ -63,7 +58,6 @@ internal sealed class KMeansService
         return sample;
     }
 
-    // Three lightness bands with equal quotas, saturation-weighted, so rare highlights and vivid minorities show.
     private static float[][] BuildStratifiedByLightness(float[][] hsl)
     {
         var bands = new List<int>[3];
@@ -88,7 +82,6 @@ internal sealed class KMeansService
                 sample[si++] = hsl[WeightedPick(bands[b], cdf, rng)];
         }
 
-        // Fill rounding remainder uniformly
         while (si < hsl.Length)
             sample[si++] = hsl[rng.Next(hsl.Length)];
 
@@ -236,7 +229,7 @@ internal sealed class KMeansService
 
         for (int j = 0; j < k; j++)
         {
-            if (counts[j] == 0) continue; // keep previous centroid on empty cluster
+            if (counts[j] == 0) continue;
             float meanH = (float)(Math.Atan2(sinH[j] / counts[j], cosH[j] / counts[j]) * 180.0 / Math.PI);
             if (meanH < 0) meanH += 360f;
             centroids[j][0] = meanH;
@@ -245,7 +238,6 @@ internal sealed class KMeansService
         }
     }
 
-    // Picks k by the largest second derivative of WCSS.
     private static float[][] FindElbowCentroids(
         float[][] pixels, double[] pixelSinH, double[] pixelCosH, CancellationToken cancellationToken = default)
     {
@@ -328,7 +320,6 @@ internal sealed class KMeansService
         return new ColorPalette(swatches);
     }
 
-    // HSL distance: circular hue, weighted H×2, S×1, L×0.5
     private static double SquaredDistHsl(float[] a, float[] b)
     {
         float dh = Math.Abs(a[0] - b[0]);
@@ -339,7 +330,6 @@ internal sealed class KMeansService
         return dhn * dhn + dsn * dsn + dln * dln;
     }
 
-    // RGB [0,255] → float[3] {H∈[0,360), S∈[0,1], L∈[0,1]}
     private static float[] RgbToHsl(byte r, byte g, byte b)
     {
         float rf = r / 255f, gf = g / 255f, bf = b / 255f;
@@ -364,7 +354,6 @@ internal sealed class KMeansService
         return [h, s, l];
     }
 
-    // HSL → RGB [0,255]
     private static (byte R, byte G, byte B) HslToRgb(float h, float s, float l)
     {
         if (s < 1e-6f)

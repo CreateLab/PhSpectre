@@ -1,4 +1,3 @@
-using System;
 using PhSpectre.ColorGrading;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
@@ -134,7 +133,6 @@ public class LrPresetTests
         Assert.True(o.G < o.R && o.G < o.B, o.ToString());
     }
 
-    // Flat grey halves with an edge between them, plus a little fixed noise.
     private static Image<Rgb24> Picture(int w = 320, int h = 240, int noise = 0)
     {
         var img = new Image<Rgb24>(w, h);
@@ -193,7 +191,6 @@ public class LrPresetTests
         Assert.Equal(0, Changed(before, after));
     }
 
-    // Neighbouring pixels differ less when each grain covers several of them.
     private static double NeighbourStep(int longSide, string attrs)
     {
         using var img = Picture();

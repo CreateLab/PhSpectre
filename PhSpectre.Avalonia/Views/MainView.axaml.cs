@@ -1,7 +1,6 @@
 using System;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Platform;
 using Avalonia.Interactivity;
 using PhSpectre.Avalonia.Services;
 using PhSpectre.Avalonia.ViewModels;
@@ -32,7 +31,6 @@ public partial class MainView : UserControl
         if (DataContext is MainViewModel vm && vm.GoBack()) e.Handled = true;
     }
 
-    // Pad by the system's safe area.
     private void WireSafeArea()
     {
         var topLevel = TopLevel.GetTopLevel(this);
@@ -43,18 +41,15 @@ public partial class MainView : UserControl
         insets.SafeAreaChanged += (_, e) => ApplySafeArea(e.SafeAreaPadding);
     }
 
-    // On Android the window already sits inside the system bars, and Avalonia reports the insets in px, which
-    // doubled them. No margin there.
+    // On Android the window is already inside the system bars, and Avalonia reports the insets in px.
     private void ApplySafeArea(Thickness padding) =>
         RootPanel.Margin = OperatingSystem.IsAndroid() ? default : padding;
 
-    // Tablet layout from 840 dp (an estimate).
     private const double WideBreakpoint = 840;
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
-        // Bottom sheet: the preview above keeps the larger part of the screen.
         SheetBorder.Height = Math.Clamp(e.NewSize.Height * 0.42, 300, 520);
         if (DataContext is MainViewModel vm) vm.IsWide = e.NewSize.Width >= WideBreakpoint;
     }
@@ -64,7 +59,7 @@ public partial class MainView : UserControl
         if (DataContext is not MainViewModel vm) return;
         vm.IsWide = Bounds.Width >= WideBreakpoint;
 
-        // Resolved per call: on Android the control has no TopLevel yet when the DataContext is set.
+        // Resolved per call: on Android there is no TopLevel yet when the DataContext is set.
         vm.PickImageAsync  = () => FileDialogService.PickImageAsync(RequireTopLevel());
         vm.PickImagesAsync = () => FileDialogService.PickImagesAsync(RequireTopLevel());
         vm.SavePngAsync    = (name, path) => FileDialogService.SavePngFromFileAsync(RequireTopLevel(), name, path);

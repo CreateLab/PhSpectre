@@ -8,14 +8,10 @@ using SixLabors.ImageSharp.Processing;
 
 namespace PhSpectre.Rendering;
 
-// Draws a FilmStyle around a photo. Everything is drawn before the photo, which stays untouched except for rounded
-// corners. Randomness is seeded by the frame number, so preview and export match.
 public static class FilmFrameRenderer
 {
-    // Share of a margin taken by sprocket holes.
     private const float HoleLane = 0.66f;
 
-    // A strip runs along the long side: turn the photo, frame it, turn back. Half-frame runs along the short side.
     private static bool NeedsTurn(FilmStyle s, int w, int h) =>
         s.Gauge != FilmGauge.Free && w != h && s.VerticalStrip == (s.Gauge == FilmGauge.Mm135Half ? h > w : w > h);
 
@@ -39,7 +35,6 @@ public static class FilmFrameRenderer
         return (photoW + 2 * side, photoH + top + bottom, side, top);
     }
 
-    // Text for a token, or "" when there is nothing real to print.
     public static string TokenText(FilmToken token, PaletteImageRenderer.PhotoMetadata? m, int frameNumber, string custom,
         string? lookName = null, string? frameLabel = null) => token switch
     {
@@ -73,7 +68,6 @@ public static class FilmFrameRenderer
         string? lookName = null, string? frameLabel = null) =>
         string.Join("  ", ZoneTokens(style, zone, m, frameNumber, lookName, frameLabel));
 
-    // frameNumber also seeds dust and grain; frameLabel, when set, is what gets printed.
     public static Image<Rgb24> Render(Image<Rgb24> photo, FilmStyle style, PaletteImageRenderer.PhotoMetadata? meta, int frameNumber = 1,
         string? lookName = null, string? frameLabel = null)
     {
@@ -107,7 +101,6 @@ public static class FilmFrameRenderer
         bool rowHoles = s.Perforation == FilmPerforation.Rows;
         bool hasGaps = gapTokens.Count > 0;
         bool real135 = s.IsMm135;
-        // Share of a holed margin left for text on the outer side of the holes.
         float outerShare = real135 ? FilmStyle.Mm135HoleEdge / FilmStyle.Mm135Across : 1 - HoleLane;
         HoleRun? gapRun = null;
         if (sideHoles)
@@ -123,7 +116,7 @@ public static class FilmFrameRenderer
         float topLane = rowHoles ? top * outerShare : top;
         float bottomLane = rowHoles ? bottom * outerShare : bottom;
         float sideLane = sideHoles ? side * outerShare : side;
-        float topCy = topLane / 2;                                 // text sits on the outer-edge side of its margin
+        float topCy = topLane / 2;
         float bottomCy = h - bottomLane / 2;
 
         float zoneW = w * 0.32f, inset = w * 0.035f;
@@ -133,11 +126,9 @@ public static class FilmFrameRenderer
         Draw(FilmZone.BottomLeft, inset, bottomCy, bottomLane, zoneW, 0);
         Draw(FilmZone.BottomCenter, w / 2f, bottomCy, bottomLane, zoneW, 0);
         Draw(FilmZone.BottomRight, w - inset, bottomCy, bottomLane, zoneW, 0);
-        // Side text reads like printed edge marks.
         Draw(FilmZone.SideLeft, sideLane / 2, h / 2f, sideLane, h * 0.7f, 270);
         Draw(FilmZone.SideRight, w - sideLane / 2, h / 2f, sideLane, h * 0.7f, 90);
 
-        // One value per gap between holes.
         if (hasGaps && gapRun is { Count: > 1 } run)
         {
             int gaps = run.Count - 1, n = gapTokens.Count;
@@ -165,10 +156,8 @@ public static class FilmFrameRenderer
         {
             var t = ZoneText(s, zone, meta, frameNumber, lookName, frameLabel);
             if (t.Length == 0 || lane < 4f) return;
-            // The Look or film simulation name is large and bold; the rest stays small.
             bool name = s.Zones.TryGetValue(zone, out var toks) && toks.Count > 0
                 && toks[0] is FilmToken.FilmSim or FilmToken.FrameNumber or FilmToken.FrameNumberA;
-            // Corner zones hug the edge, others are centred.
             int align = zone is FilmZone.TopLeft or FilmZone.BottomLeft ? -1 : zone is FilmZone.TopRight or FilmZone.BottomRight ? 1 : 0;
             DrawText(canvas, t, text, s.Glow, real, cx, cy, lane * (name ? 0.78f : 0.55f), maxLen, rotation, bold: name, align: align);
         }
@@ -197,12 +186,10 @@ public static class FilmFrameRenderer
             VerticalAlignment = VerticalAlignment.Center
         };
         layer.Mutate(c => c.DrawText(opts, text, Brushes.Solid(color)));
-        // Printed/exposed ink is never razor sharp.
         if (real > 0) layer.Mutate(c => c.GaussianBlur(Math.Max(0.45f, font.Size * 0.02f * (0.5f + real))).Opacity(0.9f));
         if (rotation == 90) layer.Mutate(c => c.Rotate(RotateMode.Rotate90));
         else if (rotation == 270) layer.Mutate(c => c.Rotate(RotateMode.Rotate270));
 
-        // align -1 or +1 anchors that end of the text at cx.
         float left = align < 0 ? cx - pad : align > 0 ? cx - layer.Width + pad : cx - layer.Width / 2f;
         var at = new Point((int)Math.Round(left), (int)Math.Round(cy - layer.Height / 2f));
         if (glow)
@@ -214,30 +201,24 @@ public static class FilmFrameRenderer
         canvas.Mutate(c => c.DrawImage(layer, at, 1f));
     }
 
-    // Hole positions, so data can go in the gaps.
     private sealed record HoleRun(bool Vertical, float Start, float Pitch, int Count, float Center, float Lane, float HoleLength);
 
-    // Rounded holes along a margin; mirror puts the lane on the far side.
     private static HoleRun DrawHoleRun(Image<Rgb24> canvas, Color hole, bool vertical, int margin, int origin, int length,
         bool hasGaps, float real, Random rng, bool mirror, bool real135)
     {
         float lane = margin * HoleLane;
         var rim = Color.White.WithAlpha(0.10f + 0.12f * real);
-        // Hole across the margin (thickness) and along it (len).
         float thick = lane * 0.86f, along = thick * 0.72f;
         float pitch = thick * 1.2f * (hasGaps ? 3.4f : 1.5f);
-        // The lane hugs the photo.
         float center = mirror ? origin + lane / 2f : origin + margin - lane / 2f;
         if (real135)
         {
-            // KS perforation: the 5.5 mm margin gives the mm scale; holes start 2.01 mm from the film edge.
             float mm = margin / FilmStyle.Mm135Across;
             thick = FilmStyle.Mm135HoleAcross * mm; along = FilmStyle.Mm135HoleAlong * mm; pitch = FilmStyle.Mm135Pitch * mm;
             lane = thick * 1.3f;
             float fromEdge = (FilmStyle.Mm135HoleEdge + FilmStyle.Mm135HoleAcross / 2) * mm;
             center = mirror ? origin + margin - fromEdge : origin + fromEdge;
         }
-        // Holes continue past both ends, cut by the canvas like on a real strip.
         int whole = Math.Max(0, (int)((length - along) / pitch));
         float centred = whole > 0 ? (length - (whole - 1) * pitch) / 2f : length / 2f;
         int first = (int)Math.Floor(-(centred + along / 2) / pitch) + 1;
@@ -249,7 +230,6 @@ public static class FilmFrameRenderer
         {
             for (int i = 0; i < n; i++)
             {
-                // Slight irregularity.
                 float jw = 1 + (float)(rng.NextDouble() - 0.5) * 0.10f * real, jh = 1 + (float)(rng.NextDouble() - 0.5) * 0.10f * real;
                 float jp = (float)(rng.NextDouble() - 0.5) * 0.06f * real * pitch, jc = (float)(rng.NextDouble() - 0.5) * 0.08f * thick * real;
                 float a = along * jw, t = thick * jh, pos = start + i * pitch + jp, cen = center + jc;
@@ -257,14 +237,12 @@ public static class FilmFrameRenderer
                     ? RoundedRect(cen - t / 2, pos - a / 2, t, a, t * 0.26f)
                     : RoundedRect(pos - a / 2, cen - t / 2, a, t, t * 0.26f);
                 c.Fill(hole, path);
-                // Faint light leak around a hole.
                 if (real > 0) c.Draw(rim, Math.Max(0.8f, t * 0.04f), path);
             }
         });
 
         if (real > 0 && n > 0)
         {
-            // Soften the hole edges (punched stock is never a clean vector shape).
             float sigma = Math.Max(0.5f, thick * 0.05f * real);
             var strip = vertical
                 ? new Rectangle((int)(center - lane / 2), 0, (int)lane + 1, length)
@@ -275,7 +253,6 @@ public static class FilmFrameRenderer
         return new HoleRun(vertical, start, pitch, n, center, lane, along);
     }
 
-    // Grain, uneven light and vignette on the edge only.
     private static void Texture(Image<Rgb24> img, Rectangle skip, float real, int seed)
     {
         int w = img.Width, h = img.Height;
@@ -322,7 +299,6 @@ public static class FilmFrameRenderer
 
     private static byte ToByte(float v) => v <= 0 ? (byte)0 : v >= 255 ? (byte)255 : (byte)v;
 
-    // Dust and scratches.
     private static void Dust(Image<Rgb24> canvas, int shortSide, float amount, Color edge, Random rng)
     {
         int w = canvas.Width, h = canvas.Height;
@@ -370,11 +346,9 @@ public static class FilmFrameRenderer
     private static Point[] CornerOrigins(Rectangle p, int r) =>
         [new(p.Left, p.Top), new(p.Right - r, p.Top), new(p.Left, p.Bottom - r), new(p.Right - r, p.Bottom - r)];
 
-    // Restores the edge outside each corner arc.
     private static void RestoreCorners(Image<Rgb24> img, Rectangle p, int r, Rgb24[][] saved)
     {
         var origins = CornerOrigins(p, r);
-        // Arc centre of each corner, in the same order as the origins.
         var centers = new[]
         {
             new PointF(p.Left + r, p.Top + r), new PointF(p.Right - r, p.Top + r),
@@ -387,7 +361,6 @@ public static class FilmFrameRenderer
                     int x = origins[k].X + dx, y = origins[k].Y + dy;
                     float d = MathF.Sqrt(MathF.Pow(x + 0.5f - centers[k].X, 2) + MathF.Pow(y + 0.5f - centers[k].Y, 2));
                     float cov = Math.Clamp(r - d + 0.5f, 0f, 1f);
-                    // Only the outer quadrant of each corner square is outside the arc.
                     bool outer = (k % 2 == 0 ? x + 0.5f < centers[k].X : x + 0.5f > centers[k].X)
                               && (k < 2 ? y + 0.5f < centers[k].Y : y + 0.5f > centers[k].Y);
                     if (!outer || cov >= 1f) continue;

@@ -18,11 +18,9 @@ internal sealed class PersistedSettings
     public MetaVerbosity MetaVerbosity { get; set; } = MetaVerbosity.Default;
     public MetaStyle MetaStyle { get; set; } = MetaStyle.FilmStrip;
     public SamplingMode SamplingMode { get; set; } = SamplingMode.Vivid;
-    // Applies to fresh installs only; a saved settings.json overrides it.
     public bool HalfSize { get; set; } = true;
     public ExportMode ExportMode { get; set; } = ExportMode.Card;
     public bool ShowCameraInfo { get; set; }
-    // JPEG by default: cards are made for sharing, and PNG encoding dominates render time.
     public OutputFormat OutputFormat { get; set; } = OutputFormat.Jpeg;
     public ExportPreset ExportPreset { get; set; } = ExportPreset.Original;
     public float LabelScale { get; set; } = 1.0f;
@@ -30,10 +28,8 @@ internal sealed class PersistedSettings
     public bool ShowPercent { get; set; }
     public SwatchShape SwatchShape { get; set; } = SwatchShape.Rectangle;
     public SortOrder SortOrder { get; set; } = SortOrder.None;
-    // Legacy: only used to migrate a settings.json without BackgroundMode.
     public bool UseCustomBackground { get; set; }
     public string CustomBackgroundHex { get; set; } = "#FFFFFF";
-    // Nullable, to tell a missing key from an explicit choice.
     public BackgroundMode? BackgroundMode { get; set; }
     public CompositionGuide CompositionGuide { get; set; } = CompositionGuide.None;
     public int GutterThickness { get; set; } = 8;
@@ -198,7 +194,6 @@ internal static class SettingsStorage
         {
             var dir = Path.GetDirectoryName(FilePath)!;
             Directory.CreateDirectory(dir);
-            // Written beside and moved over: a crash half way must not leave a broken file.
             var temp = FilePath + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(settings));
             File.Move(temp, FilePath, overwrite: true);

@@ -4,10 +4,6 @@ namespace PhSpectre.Usb;
 
 public static class LibUsbCameraFactory
 {
-    /// <summary>
-    /// Opens the first Fujifilm body over libusb, or returns null. A missing native libusb becomes a
-    /// <see cref="PtpException"/> that says how to install it.
-    /// </summary>
     public static Task<IPtpTransport?> OpenFirstFujifilmAsync(CancellationToken ct) => Task.Run(() =>
     {
         ct.ThrowIfCancellationRequested();

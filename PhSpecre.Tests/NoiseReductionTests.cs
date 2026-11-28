@@ -7,9 +7,10 @@ using Xunit.Abstractions;
 
 namespace PhSpecre.Tests;
 
+[CollectionDefinition(nameof(NoiseReductionTests), DisableParallelization = true)]
+[Collection(nameof(NoiseReductionTests))]
 public class NoiseReductionTests(ITestOutputHelper output)
 {
-    // Flat areas, a hard brightness edge, an edge of colour only and a soft ramp.
     private static Image<Rgb24> Scene(int w, int h)
     {
         var img = new Image<Rgb24>(w, h);
@@ -22,7 +23,6 @@ public class NoiseReductionTests(ITestOutputHelper output)
         return img;
     }
 
-    // Deterministic noise: `luma` moves all channels together, `color` each one on its own, in blobs of `blob` pixels.
     private static Image<Rgb24> AddNoise(Image<Rgb24> clean, float luma, float color, int blob = 1)
     {
         var rnd = new Random(7);
@@ -32,7 +32,6 @@ public class NoiseReductionTests(ITestOutputHelper output)
         for (int i = 0; i < blobs.Length; i++)
         {
             float r = Gauss() * color, g = Gauss() * color, b = Gauss() * color;
-            // Colour noise carries no brightness of its own.
             float y = 0.299f * r + 0.587f * g + 0.114f * b;
             blobs[i] = (r - y, g - y, b - y);
         }
@@ -95,10 +94,10 @@ public class NoiseReductionTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(10f, 0f, 1, 70f, 0f, 6.0)]    // fine luminance noise
-    [InlineData(0f, 12f, 1, 0f, 80f, 4.0)]    // fine colour noise
-    [InlineData(0f, 12f, 4, 0f, 100f, 2.0)]   // colour blotches
-    [InlineData(10f, 12f, 2, 60f, 80f, 3.0)]  // both
+    [InlineData(10f, 0f, 1, 70f, 0f, 6.0)]
+    [InlineData(0f, 12f, 1, 0f, 80f, 4.0)]
+    [InlineData(0f, 12f, 4, 0f, 100f, 2.0)]
+    [InlineData(10f, 12f, 2, 60f, 80f, 3.0)]
     public void NoisyPictures_GetCloserToTheOriginal(float luma, float color, int blob, float lumaStrength, float colorStrength, double gain)
     {
         using var clean = Scene(256, 192);
@@ -114,7 +113,6 @@ public class NoiseReductionTests(ITestOutputHelper output)
     {
         using var clean = new Image<Rgb24>(256, 192, new Rgb24(120, 120, 120));
         using var noisy = AddNoise(clean, 10, 0);
-        // Share of noise (standard deviation) left at each slider position.
         double original = Math.Pow(10, -Psnr(clean, noisy) / 20);
         var left = new[] { 10f, 25f, 50f, 75f, 100f }.Select(s =>
         {
@@ -153,7 +151,6 @@ public class NoiseReductionTests(ITestOutputHelper output)
     [Fact]
     public void EdgesStaySharp_InBrightnessAndInColourAlone()
     {
-        // Two colours of equal luminance side by side: only colour tells them apart.
         var left = new Rgb24(200, 90, 90);
         var right = new Rgb24(60, 150, 123);
         using var clean = new Image<Rgb24>(128, 128, left);
@@ -161,7 +158,6 @@ public class NoiseReductionTests(ITestOutputHelper output)
             for (int x = 64; x < 128; x++) clean[x, y] = right;
         using var noisy = AddNoise(clean, 4, 6);
         using var o = NoiseReduction.Apply(noisy, 60, 80);
-        // Right next to the edge each side must still be its own colour.
         for (int y = 8; y < 120; y++)
         {
             Assert.InRange(o[61, y].R, left.R - 30, left.R + 30);
@@ -209,7 +205,6 @@ public class NoiseReductionTests(ITestOutputHelper output)
         var a = new PhotoAdjust { NoiseLuma = 70, NoiseColor = 80, Exposure = 0.5f, Sharpness = 40 };
         using var full = a.Render(noisy);
 
-        // The same way the 100% view cuts it: Context to spare, starting on the grid.
         var view = new Rectangle(250, 170, 160, 120);
         int x0 = (view.X - NoiseReduction.Context) / NoiseReduction.Align * NoiseReduction.Align;
         int y0 = (view.Y - NoiseReduction.Context) / NoiseReduction.Align * NoiseReduction.Align;

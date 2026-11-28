@@ -11,13 +11,10 @@ using PhSpectre.Rendering;
 
 namespace PhSpectre.Avalonia.ViewModels;
 
-// Frame type Film: shot data printed on a film edge, drawn last like Border.
 public partial class ProcessViewModel
 {
-    /// <summary>A film edge to draw: the style, the photo's metadata and the frame number printed on it.</summary>
     private sealed record FilmLayer(FilmStyle Style, PaletteImageRenderer.PhotoMetadata? Meta, int Number, string? LookName, string Label);
 
-    /// <summary>What a zone can print. Index 0 leaves the zone empty.</summary>
     public static IReadOnlyList<(string Label, FilmToken[] Tokens)> FilmContentChoices { get; } =
     [
         ("Nothing", []),
@@ -49,7 +46,7 @@ public partial class ProcessViewModel
     private FilmStyleStore? _filmStore;
     private FilmStyleStore FilmStore => _filmStore ??= new FilmStyleStore(Path.Combine(LibraryRoot, "film-styles.json"));
     private bool _applyingFilm;
-    private FilmGauge _filmGauge;           // stock of the last chosen style (real hole geometry / strip direction)
+    private FilmGauge _filmGauge;
 
     public ObservableCollection<FilmStyle> FilmStyles { get; } = [];
 
@@ -73,7 +70,7 @@ public partial class ProcessViewModel
     [ObservableProperty] private int _filmSideLeftIndex;
     [ObservableProperty] private int _filmSideRightIndex;
     [ObservableProperty] private int _filmHoleGapsIndex;
-    [ObservableProperty] private int _filmHoleIndex;   // sprocket holes: 0 black, 1 white
+    [ObservableProperty] private int _filmHoleIndex;
     [ObservableProperty] private double _filmRealism = 60;
     [ObservableProperty] private double _filmDust = 30;
     [ObservableProperty] private double _filmCorner = 1;
@@ -97,7 +94,6 @@ public partial class ProcessViewModel
     public string FilmCornerText => $"{FilmCorner:0.#}%";
     public bool CanDeleteFilm => SelectedFilm is { IsBuiltIn: false };
 
-    /// <summary>Frame type Film on/off.</summary>
     public void SetFilm(bool on)
     {
         FilmEnabled = on;
@@ -143,7 +139,6 @@ public partial class ProcessViewModel
         _ => FilmSideRightIndex
     };
 
-    // Id and Name stay empty so identical settings compare equal.
     private FilmStyle CurrentFilmStyle()
     {
         var zones = new Dictionary<FilmZone, List<FilmToken>>();
@@ -182,10 +177,8 @@ public partial class ProcessViewModel
         return names.Count == 0 ? null : string.Join(" + ", names);
     }
 
-    // Frame number: typed, else from the file name or EXIF
     [ObservableProperty] private string _filmFrameText = "";
 
-    /// <summary>The number read from the current photo, or "" when it has none.</summary>
     public string FilmFrameAuto => FilmFrameNumber.Resolve(_loadedPath);
     public string FilmFrameWatermark => FilmFrameAuto.Length > 0 ? Loc.F("Auto: {0}", FilmFrameAuto) : Loc.T("Auto");
     public bool FilmFrameIsManual => !string.IsNullOrWhiteSpace(FilmFrameText);
@@ -203,7 +196,6 @@ public partial class ProcessViewModel
         FilmFrameText = Math.Max(0, cur + d).ToString();
     }
 
-    // The typed value (counting up across a batch), else the photo's number.
     private string FrameLabelFor(string? path, int index)
     {
         var manual = FilmFrameText?.Trim() ?? "";
@@ -211,7 +203,6 @@ public partial class ProcessViewModel
         return FilmFrameNumber.Resolve(path);
     }
 
-    // 1-based position, so each exported frame gets its own number.
     private int FrameNumberOf(string? path)
     {
         if (path == null) return 1;
@@ -235,7 +226,6 @@ public partial class ProcessViewModel
         ScheduleRender();
     }
 
-    // A changed control no longer matches the style.
     private void DetachSelectedFilm()
     {
         if (SelectedFilm == null) return;

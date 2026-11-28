@@ -43,7 +43,6 @@ public class PaletteSortingTests
     {
         var swatches = new[] { Green, Red, Blue };
         var sorted = PaletteImageRenderer.SortSwatches(swatches, SortOrder.Luminance);
-        // Blue is darkest, Red mid, Green brightest per WCAG relative luminance weights.
         Assert.Equal([Blue, Red, Green], sorted);
     }
 

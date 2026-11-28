@@ -11,10 +11,7 @@ using PhSpectre.Camera;
 
 namespace PhSpectre.Android;
 
-/// <summary>
-/// <see cref="ICameraTransport"/> over the bulk endpoints of the camera's PTP interface.
-/// Not yet tried with a real phone and camera.
-/// </summary>
+// Not yet tried with a real phone and camera.
 public sealed class AndroidUsbCameraTransport : ICameraTransport
 {
     private const int FujifilmVendorId = 0x04CB;
@@ -36,7 +33,6 @@ public sealed class AndroidUsbCameraTransport : ICameraTransport
         _out = bulkOut;
     }
 
-    /// <summary>Opens the first Fujifilm body, asking for USB permission. Null when none is attached.</summary>
     public static async Task<IPtpTransport?> OpenFirstFujifilmAsync(CancellationToken ct)
     {
         var context = global::Android.App.Application.Context;
@@ -98,7 +94,7 @@ public sealed class AndroidUsbCameraTransport : ICameraTransport
                 ct.ThrowIfCancellationRequested();
                 read = _connection.BulkTransfer(_in, first, first.Length, TransferTimeoutMs);
                 if (read < 0) throw new PtpException(Loc.T("USB read failed or timed out."));
-            } while (read == 0); // skip zero-length terminators of the previous transfer
+            } while (read == 0);
 
             if (read < PtpContainer.HeaderSize) throw new PtpException(Loc.F("Short USB read ({0} bytes).", read));
 
@@ -121,7 +117,7 @@ public sealed class AndroidUsbCameraTransport : ICameraTransport
 
     public ValueTask DisposeAsync()
     {
-        try { _connection.ReleaseInterface(_interface); } catch (Exception) { /* unplugged */ }
+        try { _connection.ReleaseInterface(_interface); } catch (Exception) { }
         _connection.Close();
         return ValueTask.CompletedTask;
     }

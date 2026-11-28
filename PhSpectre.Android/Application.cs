@@ -27,8 +27,7 @@ namespace PhSpectre.Android
             ImageLoader.FastWorkingCopyDecoder = NativeImageDecoder.TryDecodeWorkingCopy;
             OnnxSkinSegmenter.Register(ex => AppLogger.LogError("Skin model failed", ex));
 
-            // Avalonia's PlatformSettings is unreliable for this on Android. Must run before
-            // base.CustomizeAppBuilder.
+            // Must run before base.CustomizeAppBuilder.
             var nightMode = Resources?.Configuration?.UiMode & UiMode.NightMask;
             App.PreferLightPalette = nightMode != UiMode.NightYes;
 

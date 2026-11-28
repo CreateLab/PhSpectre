@@ -6,9 +6,9 @@ namespace PhSpecre.Tests;
 public class UpdateCheckerTests
 {
     [Theory]
-    [InlineData("1.3.0", "1.2.0", UpdateStatus.UpdateAvailable)] // release newer
-    [InlineData("1.2.0", "1.2.0", UpdateStatus.UpToDate)]        // equal
-    [InlineData("1.1.0", "1.2.0", UpdateStatus.UpToDate)]        // downgrade — release older than current
+    [InlineData("1.3.0", "1.2.0", UpdateStatus.UpdateAvailable)]
+    [InlineData("1.2.0", "1.2.0", UpdateStatus.UpToDate)]
+    [InlineData("1.1.0", "1.2.0", UpdateStatus.UpToDate)]
     public void Compare_ReturnsExpectedStatus(string releaseVersion, string currentVersion, UpdateStatus expected)
     {
         var release = Version.Parse(releaseVersion);

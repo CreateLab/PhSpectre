@@ -39,8 +39,6 @@ public class BundledRecipesTests
     [Fact]
     public void Bundled_EveryRecipeFitsInACameraSlot()
     {
-        // Every value must have a verified encoding, or "Send to camera" would drop settings. The monochrome
-        // warm/cool shift is the known exception.
         Assert.All(Load(), e =>
         {
             Assert.InRange(e.Name.Length, 1, 25);

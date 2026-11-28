@@ -13,32 +13,25 @@ from pathlib import Path
 SIZE = 17
 ASSETS = Path(__file__).resolve().parent.parent / "PhSpectre.Avalonia" / "Assets" / "Looks"
 
-
 def clamp(v, lo=0.0, hi=1.0):
     return lo if v < lo else hi if v > hi else v
-
 
 def smooth(e0, e1, x):
     t = clamp((x - e0) / (e1 - e0))
     return t * t * (3 - 2 * t)
 
-
 def luma(c):
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
-
 
 def rgb(hexcode):
     return tuple(int(hexcode[i:i + 2], 16) / 255 for i in (0, 2, 4))
 
-
 def mix(a, b, t):
     return tuple(x + (y - x) * t for x, y in zip(a, b))
-
 
 def hue_distance(a, b):
     """Signed shortest way from hue a to hue b, in degrees."""
     return (b - a + 180) % 360 - 180
-
 
 def tone(c, look):
     """Contrast, brightness and black / white levels, per channel."""
@@ -51,11 +44,9 @@ def tone(c, look):
         out.append(lo + (hi - lo) * v)
     return tuple(out)
 
-
 def saturate(c, amount):
     g = luma(c)
     return tuple(clamp(g + (v - g) * amount) for v in c)
-
 
 def hue_bands(c, bands):
     """bands: (centre, width, target hue, pull 0..1, saturation factor, brightness factor)."""
@@ -64,7 +55,6 @@ def hue_bands(c, bands):
         return c
     h *= 360
     shift, sat, val = 0.0, 1.0, 1.0
-    # Greys have no meaningful hue: fade the effect in with saturation.
     presence = smooth(0.03, 0.25, s)
     for centre, width, target, pull, sf, vf in bands:
         w = (1 - smooth(width * 0.35, width, abs(hue_distance(centre, h)))) * presence
@@ -75,13 +65,11 @@ def hue_bands(c, bands):
         val *= 1 + (vf - 1) * w
     return colorsys.hsv_to_rgb(((h + shift) % 360) / 360, clamp(s * sat), clamp(v * val))
 
-
 def gradient(stops, t):
     for (p0, c0), (p1, c1) in zip(stops, stops[1:]):
         if t <= p1:
             return mix(c0, c1, clamp((t - p0) / (p1 - p0)))
     return stops[-1][1]
-
 
 def two_tone(c, duo):
     """Draws every hue to one of two poles. duo: (warm hue, cool hue, pull 0..1, saturation factor).
@@ -99,12 +87,10 @@ def two_tone(c, duo):
     s = clamp(s * (1 + (boost * (1 - 0.65 * seam) - 1) * presence))
     return colorsys.hsv_to_rgb(((h + shift) % 360) / 360, s, v)
 
-
 def split_tone(c, look):
     """Pushes shadows, mid-tones and highlights toward a colour without changing their brightness much."""
     l = clamp(luma(c))
     weights = {
-        # Fade to nothing at pure black and white so both ends stay clean.
         "shadows": (1 - smooth(0.15, 0.65, l)) * smooth(0.0, 0.12, l),
         "mids": smooth(0.1, 0.45, l) * (1 - smooth(0.55, 0.9, l)),
         "highs": smooth(0.35, 0.8, l) * (1 - smooth(0.9, 1.0, l)),
@@ -120,7 +106,6 @@ def split_tone(c, look):
             out[i] += (tint[i] - g) * amount * w
     return tuple(clamp(v) for v in out)
 
-
 def skin_weight(c):
     """How much a colour looks like skin: warm hue, moderate saturation, not too dark. Soft edges."""
     h, s, v = colorsys.rgb_to_hsv(*c)
@@ -129,7 +114,6 @@ def skin_weight(c):
     sat = smooth(0.08, 0.22, s) * (1 - smooth(0.65, 0.85, s))
     val = smooth(0.12, 0.32, v)
     return hue * sat * val
-
 
 def grade(c, look):
     out = tone(c, look)
@@ -144,7 +128,6 @@ def grade(c, look):
         stops, amount = look["map"]
         g = luma(out)
         mapped = gradient([(p, rgb(h)) for p, h in stops], g)
-        # Keep the original brightness: only the colour comes from the gradient.
         d = g - luma(mapped)
         mapped = tuple(clamp(v + d * 0.7) for v in mapped)
         out = mix(out, mapped, amount)
@@ -152,18 +135,14 @@ def grade(c, look):
 
     keep = look.get("skin", 0.0)
     if keep > 0:
-        # Skin keeps the look's light and contrast but only a trace of its colour shift.
         natural = tone(c, look)
         natural = saturate(natural, 1 + (look.get("saturation", 1.0) - 1) * 0.3)
         out = mix(out, natural, keep * skin_weight(c))
     return tuple(clamp(v) for v in out)
 
-
-# Hue centres for readability.
 RED, ORANGE, YELLOW, LIME, GREEN, TEAL, CYAN, BLUE, VIOLET, MAGENTA, PINK = 0, 30, 55, 85, 125, 170, 190, 225, 270, 305, 335
 
 LOOKS = [
-    # ── Neon ────────────────────────────────────────────────────────────────────────
     ("Vice Sunset", "Neon", dict(contrast=0.2, black=0.03, saturation=1.2, skin=0.65,
         bands=[(BLUE, 60, CYAN, 0.5, 1.15, 1.0), (GREEN, 55, TEAL, 0.8, 1.0, 0.95), (RED, 30, PINK, 0.6, 1.1, 1.0),
                (YELLOW, 30, ORANGE, 0.6, 1.1, 1.0)],
@@ -191,7 +170,6 @@ LOOKS = [
     ("Red District", "Neon", dict(contrast=0.28, gamma=1.06, saturation=1.1, skin=0.55,
         bands=[(BLUE, 80, VIOLET, 0.8, 0.9, 0.85), (GREEN, 70, 205, 0.7, 0.5, 0.8), (MAGENTA, 50, PINK, 0.6, 1.25, 1.0)],
         shadows=("3a0a5e", 0.28), mids=("c01030", 0.22), highs=("ff5560", 0.25))),
-    # ── Games ───────────────────────────────────────────────────────────────────────
     ("Wasteland", "Games", dict(contrast=0.12, black=0.06, white=0.96, saturation=0.6, skin=0.3,
         bands=[(BLUE, 80, 185, 0.7, 0.55, 1.0), (GREEN, 70, YELLOW, 0.75, 0.8, 1.0)],
         shadows=("5a4a20", 0.18), mids=("c89a3a", 0.22), highs=("ffe0a0", 0.2))),
@@ -213,7 +191,6 @@ LOOKS = [
         bands=[(BLUE, 70, 235, 0.5, 1.3, 1.0), (GREEN, 60, TEAL, 0.9, 1.3, 1.05), (RED, 35, PINK, 0.9, 1.3, 1.05),
                (VIOLET, 40, MAGENTA, 0.7, 1.25, 1.05)],
         shadows=("2020c0", 0.3), mids=("e020a0", 0.1), highs=("40f0e0", 0.2))),
-    # ── Cinema ──────────────────────────────────────────────────────────────────────
     ("Green Code", "Cinema", dict(contrast=0.3, gamma=1.08, saturation=0.5, skin=0.2,
         map=([(0.0, "000a02"), (0.35, "12461f"), (0.65, "5fa860"), (1.0, "e6ffe0")], 0.7))),
     ("Desert Spice", "Cinema", dict(contrast=0.08, black=0.05, white=0.95, saturation=0.7, skin=0.35,
@@ -239,7 +216,6 @@ LOOKS = [
         shadows=("102a48", 0.25), highs=("c8d8e8", 0.12))),
     ("Crimson Room", "Cinema", dict(contrast=0.3, gamma=1.1, saturation=0.9, skin=0.4,
         map=([(0.0, "080004"), (0.35, "5a0818"), (0.65, "c82830"), (1.0, "ffd8c8")], 0.5))),
-    # ── Film and trends ─────────────────────────────────────────────────────────────
     ("Tungsten Night", "Film", dict(contrast=0.2, black=0.045, saturation=1.08, skin=0.55,
         bands=[(ORANGE, 40, 16, 0.45, 1.15, 1.0), (YELLOW, 35, 75, 0.65, 0.85, 1.0), (BLUE, 60, 198, 0.6, 1.2, 1.0)],
         shadows=("0c6890", 0.42), mids=("2870b0", 0.2), highs=("ffb090", 0.18))),
@@ -249,7 +225,6 @@ LOOKS = [
     ("Summer Disposable", "Film", dict(contrast=0.12, gamma=0.95, black=0.09, white=0.98, saturation=1.1, skin=0.45,
         bands=[(GREEN, 65, 90, 0.5, 0.9, 1.0), (BLUE, 60, 190, 0.55, 0.95, 1.0)],
         shadows=("106a40", 0.18), mids=("e8a020", 0.12), highs=("fff090", 0.2))),
-    # ── Two tone: the whole frame pulled to a warm and a cool pole ──────────────────
     ("Blockbuster", "Two Tone", dict(contrast=0.22, black=0.015, saturation=1.05, skin=0.55,
         duo=(28, 190, 0.7, 1.12), shadows=("00a0b0", 0.28), highs=("ff9a40", 0.24))),
     ("Heat Wave", "Two Tone", dict(contrast=0.42, gamma=1.05, saturation=1.2, skin=0.35,
@@ -262,7 +237,6 @@ LOOKS = [
         duo=(42, 222, 0.82, 1.18), shadows=("1c3cc0", 0.38), highs=("ffc23c", 0.36))),
     ("Red Wire", "Two Tone", dict(contrast=0.38, gamma=1.05, saturation=1.15, skin=0.4,
         duo=(356, 184, 0.82, 1.22), shadows=("007c86", 0.38), highs=("ff4a38", 0.28))),
-    # ── Games, second set ───────────────────────────────────────────────────────────
     ("Coast Day", "Games", dict(contrast=-0.04, gamma=0.9, black=0.045, saturation=1.14, skin=0.55,
         bands=[(BLUE, 60, 198, 0.65, 1.1, 1.06), (GREEN, 65, 160, 0.6, 0.9, 1.05), (RED, 35, 355, 0.5, 1.05, 1.04),
                (ORANGE, 35, 22, 0.4, 1.1, 1.04)],
@@ -283,7 +257,6 @@ LOOKS = [
         bands=[(YELLOW, 40, 80, 0.7, 1.0, 0.96), (GREEN, 70, 105, 0.6, 1.15, 0.9), (BLUE, 70, 190, 0.7, 0.55, 1.0),
                (RED, 30, 12, 0.3, 0.9, 0.95)],
         shadows=("26382a", 0.26), mids=("6a7850", 0.12), highs=("d6dcc8", 0.16))),
-    # ── Cinema, second set ──────────────────────────────────────────────────────────
     ("Late Noodles", "Cinema", dict(contrast=0.18, gamma=1.14, black=0.055, saturation=1.1, skin=0.4,
         bands=[(RED, 35, 4, 0.5, 1.35, 1.0), (YELLOW, 40, 70, 0.6, 0.9, 0.95), (GREEN, 70, 150, 0.6, 1.1, 0.92),
                (BLUE, 70, 215, 0.5, 0.8, 0.9)],
@@ -309,7 +282,6 @@ LOOKS = [
         highs=("fff0d0", 0.08))),
     ("Two Strip", "Cinema", dict(contrast=0.14, black=0.035, saturation=0.95, skin=0.4,
         duo=(14, 172, 0.92, 1.05), shadows=("0c5a50", 0.18), highs=("ffd8b8", 0.2))),
-    # ── Trends ──────────────────────────────────────────────────────────────────────
     ("Burgundy Fall", "Trends", dict(contrast=0.18, gamma=1.08, black=0.04, saturation=0.92, skin=0.55,
         bands=[(GREEN, 75, 38, 0.75, 0.75, 0.92), (YELLOW, 35, 30, 0.65, 1.05, 0.96), (ORANGE, 25, 18, 0.35, 1.1, 0.97),
                (RED, 35, 348, 0.55, 1.15, 0.85), (BLUE, 80, 205, 0.3, 0.45, 0.95)],
@@ -322,10 +294,8 @@ LOOKS = [
         shadows=("5a3a28", 0.22), mids=("a07858", 0.14), highs=("f8e6c8", 0.2))),
 ]
 
-
 def slug(name):
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-
 
 def cube_text(name, look):
     lines = [f"# {name} - generated for PhSpectre (original work)", f'TITLE "{name}"', f"LUT_3D_SIZE {SIZE}"]
@@ -335,7 +305,6 @@ def cube_text(name, look):
             for r in range(SIZE):
                 lines.append("%.4f %.4f %.4f" % grade((r / n, g / n, b / n), look))
     return "\n".join(lines) + "\n"
-
 
 def main():
     index_path = ASSETS / "looks.json"
@@ -349,7 +318,6 @@ def main():
         index.append(dict(id=f"bundled-lut-{slug(name)}", name=name, kind="lut", category=category, file=file, skipped=[]))
     index_path.write_text(json.dumps(index, ensure_ascii=False, indent=4) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(LOOKS)} looks written, {len(index)} in the index")
-
 
 if __name__ == "__main__":
     main()

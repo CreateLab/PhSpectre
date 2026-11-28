@@ -7,7 +7,6 @@ namespace PhSpecre.Tests;
 
 public class HistogramTests
 {
-    // A grey ramp between two levels.
     private static Image<Rgb24> Ramp(int from, int to)
     {
         var img = new Image<Rgb24>(256, 64);

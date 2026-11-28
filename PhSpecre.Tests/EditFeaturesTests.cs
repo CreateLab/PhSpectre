@@ -1,4 +1,3 @@
-using System.Text.Json;
 using PhSpectre.ColorGrading;
 using PhSpectre.Rendering;
 using PhSpectre.Services;
@@ -200,7 +199,7 @@ public sealed class EditFeaturesTests : IDisposable
         var settings = new ToneMath.ToneSettings(linear ? new System.Numerics.Vector3(1.4f, 1.2f, 0.9f) : System.Numerics.Vector3.One,
             linear, light != 0f, saturation != 0f || vibrance != 0f, light, -light, light, light / 2, -light / 2, saturation, vibrance);
         var random = new Random(5);
-        var fast = new Rgb24[4001]; // a length that leaves a remainder
+        var fast = new Rgb24[4001];
         for (int i = 0; i < fast.Length; i++) fast[i] = new Rgb24((byte)random.Next(256), (byte)random.Next(256), (byte)random.Next(256));
         fast[0] = new Rgb24(0, 0, 0);
         fast[1] = new Rgb24(255, 255, 255);
@@ -221,7 +220,6 @@ public sealed class EditFeaturesTests : IDisposable
     {
         Assert.True(new PhotoAdjust { Mix = new ColorMix() }.Normalized().Mix == null);
         Assert.True(new PhotoAdjust { Mix = new ColorMix() }.IsNoOp);
-        // A point still on the diagonal is kept for the editor but changes nothing.
         var pointed = new PhotoAdjust { Mix = new ColorMix().WithCurve(0, [new(0, 0), new(100, 100), new(255, 255)]) };
         Assert.NotNull(pointed.Normalized().Mix);
         Assert.True(pointed.IsNoOp);
@@ -243,7 +241,7 @@ public sealed class EditFeaturesTests : IDisposable
         using var grey = new PhotoAdjust { Mix = new ColorMix().WithBand(1, 0, -100) }.Render(source);
         Assert.True(Math.Abs(grey[0, 0].R - grey[0, 0].G) < 6, grey[0, 0].ToString());
 
-        using var other = new PhotoAdjust { Mix = new ColorMix().WithBand(1, 5, -100) }.Render(source); // blue
+        using var other = new PhotoAdjust { Mix = new ColorMix().WithBand(1, 5, -100) }.Render(source);
         Same(source, other, tolerance: 2);
 
         using var darker = new PhotoAdjust { Mix = new ColorMix().WithCurve(1, [new(0, 0), new(255, 128)]) }.Render(source);
@@ -273,12 +271,11 @@ public sealed class EditFeaturesTests : IDisposable
         var lut = System.Text.Encoding.UTF8.GetBytes(Cube());
         var look = SavedLook.Parse(SavedLook.Pack("Evening", Sliders, preset, 0.8f, lut, 0.6f));
         Assert.Equal("Evening", look.Name);
-        Assert.Equal(0, look.Adjust.Quarter); // the crop stays with the photo
+        Assert.Equal(0, look.Adjust.Quarter);
 
         var stack = new GradeStack { Preset = LrPreset.Parse(Warm), PresetStrength = 0.8f, Lut = CubeLut.Parse(Cube()), LutStrength = 0.6f };
         using var source = Photo();
         var turned = new PhotoAdjust { Quarter = 1 };
-        // The sliders' own cleaning comes before geometry in both.
         using var original = PhotoPipeline.Develop(source.Clone(), Sliders, stack);
         using var repeated = PhotoPipeline.Develop(source.Clone(), turned, new GradeStack { Saved = look });
         Same(original, repeated);

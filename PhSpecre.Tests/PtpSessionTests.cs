@@ -174,14 +174,14 @@ public class PtpSessionTests
     {
         var ms = new MemoryStream();
         var w = new BinaryWriter(ms, Encoding.Unicode);
-        w.Write((ushort)100); w.Write(0x0Eu); w.Write((ushort)100); // version, ext id, ext version
+        w.Write((ushort)100); w.Write(0x0Eu); w.Write((ushort)100);
         WriteString(w, "fujifilm.co.jp: 1.0;");
-        w.Write((ushort)0);                                          // functional mode
-        WriteArray(w, 0x1001, 0x1002);                               // operations
-        WriteArray(w);                                               // events
-        WriteArray(w, 0xD18C, 0xD18E);                               // device properties
-        WriteArray(w);                                               // capture formats
-        WriteArray(w);                                               // image formats
+        w.Write((ushort)0);
+        WriteArray(w, 0x1001, 0x1002);
+        WriteArray(w);
+        WriteArray(w, 0xD18C, 0xD18E);
+        WriteArray(w);
+        WriteArray(w);
         WriteString(w, "FUJIFILM");
         WriteString(w, "X-T5");
         WriteString(w, "1.10");

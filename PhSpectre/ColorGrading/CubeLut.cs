@@ -2,8 +2,6 @@ using System.Numerics;
 
 namespace PhSpectre.ColorGrading;
 
-// A ".cube" lookup table, 3D (red varying fastest) or 1D. Evaluate takes RGB in 0..1 and returns it unclamped. 3D
-// uses tetrahedral interpolation, which avoids the fringing trilinear shows on coarse grids.
 public sealed class CubeLut
 {
     public string? Title { get; }
@@ -12,7 +10,6 @@ public sealed class CubeLut
     public Vector3 DomainMin { get; }
     public Vector3 DomainMax { get; }
 
-    // Interleaved RGB. 3D: index = (r + g*N + b*N*N) * 3. 1D: index = i * 3.
     private readonly float[] _data;
 
     internal CubeLut(string? title, bool is3D, int size, Vector3 domainMin, Vector3 domainMax, float[] data)
@@ -39,7 +36,6 @@ public sealed class CubeLut
 
     public Vector3 Evaluate(float r, float g, float b)
     {
-        // Values outside the domain take the edge entry.
         float x = Normalize(r, DomainMin.X, DomainMax.X);
         float y = Normalize(g, DomainMin.Y, DomainMax.Y);
         float z = Normalize(b, DomainMin.Z, DomainMax.Z);
@@ -63,15 +59,12 @@ public sealed class CubeLut
     {
         int max = Size - 1;
         float fx = x * max, fy = y * max, fz = z * max;
-        // Clamped so x == 1 lands in the last cell.
         int ix = Math.Min((int)fx, max - 1), iy = Math.Min((int)fy, max - 1), iz = Math.Min((int)fz, max - 1);
         float dx = fx - ix, dy = fy - iy, dz = fz - iz;
 
         var c000 = At(ix, iy, iz);
         var c111 = At(ix + 1, iy + 1, iz + 1);
 
-        // Six tetrahedra along the main diagonal, chosen by the order of the offsets; walk 000 to 111 along the
-        // axes in that order.
         if (dx >= dy)
         {
             if (dy >= dz)

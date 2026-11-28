@@ -6,29 +6,20 @@ using SixLabors.ImageSharp.Processing;
 
 namespace PhSpectre.Rendering;
 
-// Geometry, exposure, tone and effects applied before the Look and frame. Straightening crops to the largest inner
-// rectangle. Everything is relative, so preview and export match.
 public sealed record PhotoAdjust
 {
     public const float MaxStraighten = 15f;
     public const float MaxExposure = 3f;
     public const float MaxZoom = 4f;
 
-    // Quarter turns clockwise (0..3).
     public int Quarter { get; init; }
-    // Degrees, positive turns the picture clockwise.
     public float Straighten { get; init; }
-    // Crop ratio width / height of the result; null keeps the shape of the photo.
     public double? Aspect { get; init; }
-    // 1 = the whole frame, 2 = the middle half of it, and so on.
     public float Zoom { get; init; } = 1f;
-    // Exposure compensation in stops, applied in linear light.
     public float Exposure { get; init; }
-    // Crop position as a shift of its centre in crop sizes; always kept inside the picture.
     public float PanX { get; init; }
     public float PanY { get; init; }
 
-    // 0 = untouched. -100..100; Sharpness, Grain, Glow and Halation 0..100.
     public float Contrast { get; init; }
     public float Highlights { get; init; }
     public float Shadows { get; init; }
@@ -43,14 +34,10 @@ public sealed record PhotoAdjust
     public float Grain { get; init; }
     public float Glow { get; init; }
     public float Halation { get; init; }
-    // Colour ranges and curves, after light and colour; null leaves the picture as it is.
     public ColorMix? Mix { get; init; }
-    // Noise reduction 0..100, on the photo before geometry.
     public float NoiseLuma { get; init; }
     public float NoiseColor { get; init; }
-    // Skin smoothing 0..100, also before geometry.
     public float SkinSmoothing { get; init; }
-    // Behind the people, also before geometry: blur 0..100, brightness and saturation -100..100.
     public float BackgroundBlur { get; init; }
     public float BackgroundLight { get; init; }
     public float BackgroundSaturation { get; init; }
@@ -83,7 +70,6 @@ public sealed record PhotoAdjust
 
     [JsonIgnore] public bool HasGeometry => Normalized() is { Quarter: not 0 } or { Straighten: not 0f } or { Aspect: not null } or { Zoom: > 1f } or { PanX: not 0f } or { PanY: not 0f };
     [JsonIgnore] public bool HasExposure => Normalized().Exposure != 0f;
-    // Anything the tone pass does: exposure, light, colour, sharpness, glow, halation, vignette, grain.
     [JsonIgnore] public bool HasTone => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f }
         or { Whites: not 0f } or { Blacks: not 0f } or { Saturation: not 0f } or { Vibrance: not 0f } or { Temperature: not 0f }
         or { Tint: not 0f } or { Sharpness: not 0f } or { Vignette: not 0f } or { Grain: not 0f }
@@ -94,13 +80,10 @@ public sealed record PhotoAdjust
     [JsonIgnore] public bool HasNoiseReduction => Normalized() is { NoiseLuma: > 0f } or { NoiseColor: > 0f };
     [JsonIgnore] public bool HasSkinSmoothing => Normalized() is { SkinSmoothing: > 0f };
     [JsonIgnore] public bool HasBackground => Normalized() is { BackgroundBlur: > 0f } or { BackgroundLight: not 0f } or { BackgroundSaturation: not 0f };
-    // These work from what the segmentation model finds.
     [JsonIgnore] public bool NeedsMask => HasSkinSmoothing || HasBackground;
-    // Cleaning is what happens to the pixels of the photo itself: noise reduction, skin smoothing and the background.
     [JsonIgnore] public bool HasCleaning => HasNoiseReduction || HasSkinSmoothing || HasBackground;
     [JsonIgnore] public bool IsNoOp => !HasGeometry && !HasTone && !HasCleaning;
 
-    // Cleaning is slow and independent of everything else, so a preview can run it once and keep the result.
     public PhotoAdjust CleaningOnly() => new()
     {
         NoiseLuma = NoiseLuma, NoiseColor = NoiseColor, SkinSmoothing = SkinSmoothing,
@@ -111,7 +94,6 @@ public sealed record PhotoAdjust
         NoiseLuma = 0, NoiseColor = 0, SkinSmoothing = 0, BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0
     };
 
-    // The geometry half and the tone half, so a preview can cache the slow geometry and redo only the tone.
     public PhotoAdjust WithoutTone() => this with
     {
         Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0, Saturation = 0, Vibrance = 0,
@@ -123,7 +105,6 @@ public sealed record PhotoAdjust
         Saturation = Saturation, Vibrance = Vibrance, Temperature = Temperature, Tint = Tint, Sharpness = Sharpness, Vignette = Vignette, Grain = Grain, Glow = Glow, Halation = Halation, Mix = Mix
     };
 
-    // Size of the cropped result for a photo of the given size (before any resizing).
     public (int Width, int Height) OutputSize(int photoW, int photoH)
     {
         var a = Normalized();
@@ -132,7 +113,6 @@ public sealed record PhotoAdjust
         return CropSize(w, h, a);
     }
 
-    // The pan after it has been pulled back so the crop stays inside the straightened picture.
     public (float X, float Y) ClampedPan(int photoW, int photoH)
     {
         var a = Normalized();
@@ -143,7 +123,6 @@ public sealed record PhotoAdjust
         return (cw == 0 ? 0f : (float)(dx / cw), ch == 0 ? 0f : (float)(dy / ch));
     }
 
-    // Shrinks the offset until the crop's corners lie inside the picture.
     private static (double, double) FitOffset(int w, int h, int cw, int ch, float degrees, double dx, double dy)
     {
         if (dx == 0 && dy == 0) return (0, 0);
@@ -161,7 +140,6 @@ public sealed record PhotoAdjust
         return (dx * lo, dy * lo);
     }
 
-    // Largest centred rectangle of the ratio inside the rotated picture, shrunk by zoom.
     private static (int, int) CropSize(int w, int h, PhotoAdjust a)
     {
         double r = a.Aspect ?? (double)w / h;
@@ -174,15 +152,12 @@ public sealed record PhotoAdjust
         return (Math.Min(outW, w), Math.Min(outH, h));
     }
 
-    // Returns a new image; the source is untouched. A preview passes the skin mask it has already found, and
-    // `alsoClean` adds the Look's cleaning, which also comes before geometry and tone.
     public Image<Rgb24> Render(Image<Rgb24> photo, SkinMask? skin = null, Action<Image<Rgb24>>? alsoClean = null)
     {
         ArgumentNullException.ThrowIfNull(photo);
         return RenderOwned(photo.Clone(), skin, alsoClean);
     }
 
-    // Takes over `owned`: works in it where it can and disposes it where it cannot.
     internal Image<Rgb24> RenderOwned(Image<Rgb24> owned, SkinMask? skin = null, Action<Image<Rgb24>>? alsoClean = null)
     {
         var a = Normalized();
@@ -199,7 +174,6 @@ public sealed record PhotoAdjust
                 var (dx, dy) = FitOffset(img.Width, img.Height, cw, ch, a.Straighten, a.PanX * cw, a.PanY * ch);
                 if (a.Straighten != 0f)
                 {
-                    // Rotate only the area the crop needs: rotating the whole frame is slow.
                     double t = a.Straighten * Math.PI / 180.0, cos = Math.Cos(t), sin = Math.Sin(t);
                     double sx = img.Width / 2.0 + dx * cos + dy * sin, sy = img.Height / 2.0 - dx * sin + dy * cos;
                     double bw = cw * Math.Abs(cos) + ch * Math.Abs(sin), bh = cw * Math.Abs(sin) + ch * Math.Abs(cos);
@@ -209,7 +183,6 @@ public sealed record PhotoAdjust
                     if (region.X >= 0 && region.Y >= 0 && region.Right <= img.Width && region.Bottom <= img.Height
                         && (region.Width < img.Width || region.Height < img.Height))
                     {
-                        // Keep the sub-pixel part of the centre.
                         img.Mutate(x => x.Crop(region).Rotate(a.Straighten));
                         double ox = (sx - px) * cos - (sy - py) * sin, oy = (sx - px) * sin + (sy - py) * cos;
                         int rx = Math.Clamp((int)Math.Round((img.Width - cw) / 2.0 + ox), 0, Math.Max(0, img.Width - cw));
@@ -231,8 +204,6 @@ public sealed record PhotoAdjust
         catch { img.Dispose(); throw; }
     }
 
-    // A piece shown at 100%, processed like the export. Whole-frame effects and geometry are left out; `profile`,
-    // `photoLongSide` and `skin` describe the whole photo.
     public Image<Rgb24> RenderDetail(Image<Rgb24> piece, int photoLongSide, NoiseReduction.NoiseProfile profile, SkinMask? skin = null,
         Action<Image<Rgb24>>? alsoClean = null)
     {
@@ -249,8 +220,6 @@ public sealed record PhotoAdjust
         catch { img.Dispose(); throw; }
     }
 
-    // The tone pass alone, in place: a saved Look runs it on a picture that already has its geometry. Whole-frame
-    // effects make no sense on a piece of a photo.
     internal void ToneInPlace(Image<Rgb24> img, bool wholeFrameEffects, int photoLongSide)
     {
         var a = Normalized();
@@ -258,7 +227,6 @@ public sealed record PhotoAdjust
         ApplyTone(img, a, photoLongSide);
     }
 
-    // Noise reduction, skin smoothing and the background, in place.
     internal void CleanInPlace(Image<Rgb24> img, NoiseReduction.NoiseProfile? profile, SkinMask? skin)
     {
         var a = Normalized();
@@ -284,7 +252,6 @@ public sealed record PhotoAdjust
         if (HasBackground) Rendering.BackgroundBlur.Apply(img, BackgroundBlur, BackgroundLight, BackgroundSaturation, skin);
     }
 
-    // Order: exposure and white balance (linear), light, colour, sharpen, glow and halation, vignette and grain.
     private static void ApplyTone(Image<Rgb24> img, PhotoAdjust a, int photoLongSide = 0)
     {
         bool light = a.Contrast != 0f || a.Highlights != 0f || a.Shadows != 0f || a.Whites != 0f || a.Blacks != 0f;
@@ -308,7 +275,6 @@ public sealed record PhotoAdjust
                 FilmGrain.CellSize(photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height)));
     }
 
-    // Unsharp mask; the blur radius follows the picture size so the same slider looks the same on preview and full size.
     internal static void Sharpen(Image<Rgb24> img, float amount, int photoLongSide)
     {
         float sigma = Math.Max(0.6f, photoLongSide / 2200f);
@@ -352,15 +318,14 @@ public sealed record PhotoAdjust
         });
     }
 
-    // Exposure is applied in linear light through one table.
     private static void ApplyExposure(Image<Rgb24> img, float stops)
     {
         var table = new byte[256];
         float gain = MathF.Pow(2f, stops);
         for (int i = 0; i < 256; i++)
         {
-            float lin = SrgbToLinear(i / 255f) * gain;
-            table[i] = (byte)Math.Clamp((int)MathF.Round(LinearToSrgb(Math.Min(lin, 1f)) * 255f), 0, 255);
+            float lin = ToneMath.SrgbToLinear(i / 255f) * gain;
+            table[i] = (byte)Math.Clamp((int)MathF.Round(ToneMath.LinearToSrgb(Math.Min(lin, 1f)) * 255f), 0, 255);
         }
         Parallel.For(0, img.Height, y =>
         {
@@ -369,7 +334,4 @@ public sealed record PhotoAdjust
                 row[x] = new Rgb24(table[row[x].R], table[row[x].G], table[row[x].B]);
         });
     }
-
-    private static float SrgbToLinear(float v) => v <= 0.04045f ? v / 12.92f : MathF.Pow((v + 0.055f) / 1.055f, 2.4f);
-    private static float LinearToSrgb(float v) => v <= 0.0031308f ? v * 12.92f : 1.055f * MathF.Pow(v, 1f / 2.4f) - 0.055f;
 }

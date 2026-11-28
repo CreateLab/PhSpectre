@@ -5,7 +5,6 @@ using Xunit;
 
 namespace PhSpecre.Tests;
 
-// Preset to field selection and the payload encoder.
 public class QrLinkBuilderTests
 {
     private static readonly PaletteImageRenderer.PhotoMetadata Metadata = new(
