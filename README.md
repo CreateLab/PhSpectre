@@ -141,7 +141,7 @@ GitHub APKs. One-time setup: create an upload key (`keytool -genkeypair -v -keys
 Then:
 
 ```powershell
-.\scripts\build-play-aab.ps1 -VersionCode 24      # versionCode must be higher than the last upload
+.\scripts\build-play-aab.ps1 -VersionCode 25      # versionCode must be higher than the last upload
 ```
 
 It builds with `-p:PlayStoreBuild=true` (no INTERNET permission, no GitHub update check) and prints the signed

@@ -2,3 +2,4 @@
 • Zoom into the photo anywhere in the editor: pinch, scroll or double-tap
 • Add, subtract and invert parts of a mask
 • Everything runs on your device
+• Crop: pinch to zoom, and a new ratio shows at once

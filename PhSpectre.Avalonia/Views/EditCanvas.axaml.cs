@@ -5,6 +5,7 @@ using global::Avalonia.Controls;
 using global::Avalonia.Input;
 using global::Avalonia.Media;
 using PhSpectre.Avalonia.ViewModels;
+using PhSpectre.Rendering;
 
 namespace PhSpectre.Avalonia.Views;
 
@@ -14,9 +15,8 @@ public partial class EditCanvas : UserControl
     private readonly Border? _window;
     private readonly Canvas? _canvas;
     private readonly Image? _image;
+    private readonly ViewGesture _gesture = new();
     private ProcessViewModel? _vm;
-    private Point? _last;
-    private double? _pinchStart;
     private double _dispW, _dispH;
 
     public EditCanvas()
@@ -31,23 +31,12 @@ public partial class EditCanvas : UserControl
         _host.PointerPressed += OnPressed;
         _host.PointerMoved += OnMoved;
         _host.PointerReleased += OnReleased;
-        _host.PointerCaptureLost += (_, _) => _last = null;
+        _host.PointerCaptureLost += (_, e) => _gesture.Up(e.Pointer.Id);
         _host.PointerWheelChanged += (_, e) =>
         {
-            if (_vm == null) return;
-            _vm.Adjust.Zoom = Math.Clamp(_vm.Adjust.Zoom * Math.Pow(1.1, e.Delta.Y), 1, 4);
+            ZoomCrop(Math.Pow(1.1, e.Delta.Y));
             e.Handled = true;
         };
-        _host.GestureRecognizers.Add(new PinchGestureRecognizer());
-        _host.AddHandler(InputElement.PinchEvent, (_, e) =>
-        {
-            if (_vm == null) return;
-            _last = null;
-            _pinchStart ??= _vm.Adjust.Zoom;
-            _vm.Adjust.Zoom = Math.Clamp(_pinchStart.Value * e.Scale, 1, 4);
-            e.Handled = true;
-        });
-        _host.AddHandler(InputElement.PinchEndedEvent, (_, _) => _pinchStart = null);
         DataContextChanged += (_, _) =>
         {
             if (_vm != null) { _vm.PropertyChanged -= OnVmChanged; _vm.Adjust.PropertyChanged -= OnAdjustChanged; }
@@ -66,7 +55,7 @@ public partial class EditCanvas : UserControl
     private void OnAdjustChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName is nameof(AdjustViewModel.Straighten) or nameof(AdjustViewModel.Zoom)
-            or nameof(AdjustViewModel.PanX) or nameof(AdjustViewModel.PanY))
+            or nameof(AdjustViewModel.CropIndex) or nameof(AdjustViewModel.PanX) or nameof(AdjustViewModel.PanY))
             Relayout();
     }
 
@@ -96,27 +85,37 @@ public partial class EditCanvas : UserControl
 
     private void OnPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (_host == null || !e.GetCurrentPoint(_host).Properties.IsLeftButtonPressed) return;
-        _last = e.GetPosition(_host);
+        if (_host == null) return;
+        var point = e.GetCurrentPoint(_host);
+        if (e.Pointer.Type == PointerType.Mouse && !point.Properties.IsLeftButtonPressed) return;
+        _gesture.Down(e.Pointer.Id, point.Position.X, point.Position.Y, tool: false);
         e.Pointer.Capture(_host);
+        e.PreventGestureRecognition();
         _host.Cursor = new Cursor(StandardCursorType.SizeAll);
         e.Handled = true;
     }
 
     private void OnMoved(object? sender, PointerEventArgs e)
     {
-        if (_host == null || _last is not { } last || _vm == null || _dispW <= 0 || _dispH <= 0) return;
+        if (_host == null || !_gesture.IsActive) return;
         var p = e.GetPosition(_host);
-        _vm.PanBy((p.X - last.X) / _dispW, (p.Y - last.Y) / _dispH);
-        _last = p;
+        var gesture = _gesture.Move(e.Pointer.Id, p.X, p.Y);
+        if (gesture.Step == GestureStep.Pinch) ZoomCrop(gesture.Scale);
+        if (gesture.Step is GestureStep.Pan or GestureStep.Pinch && _dispW > 0 && _dispH > 0)
+            _vm?.PanBy(gesture.Dx / _dispW, gesture.Dy / _dispH);
         e.Handled = true;
     }
 
     private void OnReleased(object? sender, PointerReleasedEventArgs e)
     {
         if (_host == null) return;
-        _last = null;
+        _gesture.Up(e.Pointer.Id);
         e.Pointer.Capture(null);
-        _host.Cursor = Cursor.Default;
+        if (!_gesture.IsActive) _host.Cursor = Cursor.Default;
+    }
+
+    private void ZoomCrop(double factor)
+    {
+        if (_vm != null) _vm.Adjust.Zoom = Math.Clamp(_vm.Adjust.Zoom * factor, 1, _vm.MaxZoom);
     }
 }
