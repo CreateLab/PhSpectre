@@ -26,6 +26,7 @@ The app has three modes: **Edit** (one photo, three tabs: Look · Frame · Expor
 - **Export** — JPEG or PNG, original size, half size or a social preset (square, IG post, story, TG landscape). One Export button for everything, and "Export all" for a whole folder. The exported photo keeps its date, camera and lens; the location is never copied.
 - **Each photo keeps its edits** — also after a restart. Copy the settings and paste them to one photo or to all.
 - **Colour** — hue, saturation and luminance of eight colour ranges, and tone curves. Save the current settings, preset and LUT as a look of your own and share it as a `.phlook` file.
+- **AI denoise** — our own on-device model, under Effects; the result shows in the 100% view and in the export. It runs on the GPU or NPU on Windows and supported Android devices (the button is hidden elsewhere) and on the CPU on Linux and macOS.
 - **Background** — blur, darken or fade what is behind the people in a photo. The on-device model that finds skin also finds the people; nothing is sent anywhere.
 - **Palette** — dominant colors from any JPEG or HEIF/HEIC photo, k-means++ in HSL space, auto or fixed color count.
 - **Recipe** — auto-detects a Fujifilm JPEG/HEIF's in-camera film simulation recipe straight from the MakerNote (white balance + shift, dynamic range, tone curve, sharpness, grain, color chrome, all of it) and renders it as its own card.
@@ -138,7 +139,7 @@ GitHub APKs. One-time setup: create an upload key (`keytool -genkeypair -v -keys
 Then:
 
 ```powershell
-.\scripts\build-play-aab.ps1 -VersionCode 22      # versionCode must be higher than the last upload
+.\scripts\build-play-aab.ps1 -VersionCode 23      # versionCode must be higher than the last upload
 ```
 
 It builds with `-p:PlayStoreBuild=true` (no INTERNET permission, no GitHub update check) and prints the signed

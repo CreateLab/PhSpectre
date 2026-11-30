@@ -18,7 +18,25 @@
         </PackageReference>
     </ItemGroup>
 
+    <PropertyGroup>
+        <UsesDirectML Condition="'$(RuntimeIdentifier)' == 'win-x64' Or ('$(RuntimeIdentifier)' == '' And $([MSBuild]::IsOSPlatform('Windows')))">true</UsesDirectML>
+        <Microsoft_AI_DirectML_SkipDebugLayerCopy>true</Microsoft_AI_DirectML_SkipDebugLayerCopy>
+    </PropertyGroup>
+
+    <!-- Both packages ship onnxruntime.dll, so exactly one may be referenced. -->
+    <ItemGroup Condition="'$(UsesDirectML)' == 'true'">
+        <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" Version="1.23.0" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(UsesDirectML)' != 'true'">
+        <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.23.2" />
+    </ItemGroup>
+
     <ItemGroup>
+        <EmbeddedResource Include="..\PhSpectre.Denoise\Models\denoiser.onnx" LogicalName="denoiser.onnx" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\PhSpectre.Denoise\PhSpectre.Denoise.csproj" />
         <ProjectReference Include="..\PhSpectre.Skin\PhSpectre.Skin.csproj" />
         <ProjectReference Include="..\PhSpectre.Avalonia\PhSpectre.Avalonia.csproj"/>
         <ProjectReference Include="..\PhSpectre.Heif\PhSpectre.Heif.csproj"/>

@@ -36,4 +36,6 @@ $merged = Get-ChildItem "$root\PhSpectre.Android\obj\Release" -Recurse -Filter A
 if (-not $merged) { throw "Merged AndroidManifest.xml not found; cannot check the permissions" }
 $network = Select-String -Path $merged.FullName -Pattern 'android\.permission\.(INTERNET|ACCESS_NETWORK_STATE)|TelemetryInitializer'
 if ($network) { throw "The Play build must not use the network:`n$($network.Line -join "`n")" }
-Get-ChildItem "$root\PhSpectre.Android\bin\Release" -Recurse -Filter *-Signed.aab | Select-Object -ExpandProperty FullName
+$bundle = Get-ChildItem "$root\PhSpectre.Android\bin\Release" -Recurse -Filter *-Signed.aab | Select-Object -ExpandProperty FullName
+$bundle | ForEach-Object { & (Join-Path $PSScriptRoot 'check-android-package.ps1') $_ }
+$bundle

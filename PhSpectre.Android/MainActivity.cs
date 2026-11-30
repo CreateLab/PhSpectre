@@ -1,6 +1,10 @@
-﻿using Android.App;
+﻿using System;
+using Android.App;
 using Android.Content.PM;
+using Android.OS;
+using Android.Views;
 using Avalonia.Android;
+using PhSpectre.Avalonia.Services;
 
 #if !PLAY_STORE
 [assembly: global::Android.App.UsesPermission(global::Android.Manifest.Permission.Internet)]
@@ -17,4 +21,18 @@ namespace PhSpectre.Android;
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.ScreenSize | ConfigChanges.UiMode)]
 public class MainActivity : AvaloniaMainActivity
 {
+    protected override void OnCreate(Bundle? savedInstanceState)
+    {
+        base.OnCreate(savedInstanceState);
+        ScreenAwake.Request = () =>
+        {
+            RunOnUiThread(() => Window?.AddFlags(WindowManagerFlags.KeepScreenOn));
+            return new Release(() => RunOnUiThread(() => Window?.ClearFlags(WindowManagerFlags.KeepScreenOn)));
+        };
+    }
+
+    private sealed class Release(Action action) : IDisposable
+    {
+        public void Dispose() => action();
+    }
 }

@@ -703,5 +703,11 @@
   "Brightness": "Яркость",
   "Background brightness": "Яркость фона",
   "Background saturation": "Насыщенность фона",
-  "Detail and texture": "Детали и фактура"
+  "AI denoise": "AI-шумодав",
+  "Visible in 100% view and on export.": "Видно в режиме 100% и после экспорта.",
+  "Denoising…": "Шумоподавление…",
+  "AI denoise isn't available on this device.": "AI-шумодав недоступен на этом устройстве.",
+  "AI denoise failed.": "Не удалось выполнить AI-шумоподавление.",
+  "Cancelled": "Отменено",
+  "Portrait": "Портрет"
 }

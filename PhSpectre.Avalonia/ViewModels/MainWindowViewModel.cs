@@ -819,14 +819,13 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     private static void RenderRecipeCardFile(string sourcePath, string destPath, PaletteExportSettings s,
-        PhotoAdjust? adjust)
+        PhotoAdjust? adjust, CancellationToken ct)
     {
         var recipe = RecipeReader.Read(sourcePath)
             ?? throw new InvalidOperationException(Loc.T("No film recipe found in this photo"));
-        using var loaded = Services.FastDecode.LoadUpright(sourcePath);
-        using var adjusted = adjust is { IsNoOp: false } ? adjust.Render(loaded) : null;
+        using var developed = PhotoPipeline.Develop(Services.FastDecode.LoadUpright(sourcePath), adjust, null, ct: ct);
         var qr = s.BuildQrRenderOptions(PaletteImageRenderer.ReadMetadata(sourcePath), recipe);
-        PaletteExportService.RenderRecipeCard(adjusted ?? loaded, recipe, destPath, s, null, qr);
+        PaletteExportService.RenderRecipeCard(developed, recipe, destPath, s, null, qr);
     }
 
     private async Task RunBatchAsync(string destFolder)
@@ -856,7 +855,10 @@ public partial class MainWindowViewModel : ViewModelBase
         int saved = 0, failed = 0, overwritten = 0, processed = 0;
         bool diskFull = false;
 
-        var degree = Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
+        bool ai = AiDenoiser.Current != null && (batchAdjust is { HasAiDenoise: true } || batchLook is { AiDenoise: > 0f });
+        var renderToken = ai ? cancelToken : CancellationToken.None;
+        using var awake = ai ? ScreenAwake.Hold() : null;
+        var degree = ai ? 1 : Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
         using var gate = new SemaphoreSlim(degree);
         var tasks = new List<Task>();
         var taken = new HashSet<string>();
@@ -879,9 +881,9 @@ public partial class MainWindowViewModel : ViewModelBase
                     bool existed = File.Exists(destPath);
 
                     if (exportSettings.Mode == ExportMode.Recipe)
-                        await Task.Run(() => RenderRecipeCardFile(sourcePath, destPath, exportSettings, batchAdjust));
+                        await Task.Run(() => RenderRecipeCardFile(sourcePath, destPath, exportSettings, batchAdjust, renderToken));
                     else
-                        await PaletteExportService.ExportAsync(sourcePath, destPath, exportSettings, CancellationToken.None, look: batchLook, adjust: batchAdjust);
+                        await PaletteExportService.ExportAsync(sourcePath, destPath, exportSettings, renderToken, look: batchLook, adjust: batchAdjust);
 
                     var exportedEntry = exportedLookup.GetValueOrDefault(sourcePath);
                     if (exportedEntry != null) await Dispatcher.UIThread.InvokeAsync(() => exportedEntry.IsExported = true);
@@ -889,6 +891,7 @@ public partial class MainWindowViewModel : ViewModelBase
                     Interlocked.Increment(ref saved);
                     if (existed) Interlocked.Increment(ref overwritten);
                 }
+                catch (OperationCanceledException) when (cancelToken.IsCancellationRequested) { }
                 catch (IOException ex) when (IsDiskFull(ex))
                 {
                     Interlocked.Increment(ref failed);

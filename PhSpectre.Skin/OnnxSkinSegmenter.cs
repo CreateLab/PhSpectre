@@ -11,39 +11,55 @@ public sealed class OnnxSkinSegmenter : ISkinSegmenter
 {
     private const int Size = 256, Classes = 6, Background = 0, BodySkin = 2, FaceSkin = 3;
 
-    private readonly Lazy<InferenceSession?> _session;
     private readonly Action<Exception>? _onError;
+    private readonly Func<SessionOptions>? _accelerator;
+    private readonly object _gate = new();
+    private InferenceSession? _session;
+    private bool _loaded, _accelerated;
 
-    public OnnxSkinSegmenter(Action<Exception>? onError = null)
+    public OnnxSkinSegmenter(Action<Exception>? onError = null, Func<SessionOptions>? accelerator = null)
     {
         _onError = onError;
-        _session = new Lazy<InferenceSession?>(Load);
+        _accelerator = accelerator;
     }
 
-    public static void Register(Action<Exception>? onError = null) => SkinRetouch.Segmenter = new OnnxSkinSegmenter(onError);
+    public static void Register(Action<Exception>? onError = null, Func<SessionOptions>? accelerator = null) =>
+        SkinRetouch.Segmenter = new OnnxSkinSegmenter(onError, accelerator);
 
-    private InferenceSession? Load()
+    private void Load(bool accelerate)
     {
+        _loaded = true;
         try
         {
             using var stream = typeof(OnnxSkinSegmenter).Assembly.GetManifestResourceStream("selfie_multiclass.onnx")
                                ?? throw new InvalidOperationException("The skin model is missing from the program.");
             using var bytes = new MemoryStream();
             stream.CopyTo(bytes);
-            return Create(bytes.ToArray());
+            var model = bytes.ToArray();
+            // The Windows build can report usage events; nothing here may report anything.
+            OrtEnv.Instance().DisableTelemetryEvents();
+            if (accelerate && _accelerator != null)
+            {
+                try
+                {
+                    using var options = _accelerator();
+                    _session = new InferenceSession(model, options);
+                    _accelerated = true;
+                    return;
+                }
+                catch (Exception ex) { _onError?.Invoke(ex); }
+            }
+            _session = OnProcessor(model);
         }
         catch (Exception ex)
         {
             _onError?.Invoke(ex);
-            return null;
         }
     }
 
-    private static InferenceSession Create(byte[] model)
+    private static InferenceSession OnProcessor(byte[] model)
     {
         int threads = Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
-        // The Windows build can report usage events; nothing here may report anything.
-        OrtEnv.Instance().DisableTelemetryEvents();
         try
         {
             using var options = new SessionOptions { IntraOpNumThreads = 1 };
@@ -85,7 +101,22 @@ public sealed class OnnxSkinSegmenter : ISkinSegmenter
     public SkinMask? Segment(Image<Rgb24> photo)
     {
         ArgumentNullException.ThrowIfNull(photo);
-        var session = _session.Value;
+        lock (_gate)
+        {
+            if (!_loaded) Load(accelerate: true);
+            var mask = Run(photo);
+            if (mask != null || !_accelerated) return mask;
+            _session?.Dispose();
+            _session = null;
+            _accelerated = false;
+            Load(accelerate: false);
+            return Run(photo);
+        }
+    }
+
+    private SkinMask? Run(Image<Rgb24> photo)
+    {
+        var session = _session;
         if (session == null) return null;
         try
         {

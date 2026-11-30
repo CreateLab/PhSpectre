@@ -6,8 +6,8 @@
         <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
         <Nullable>enable</Nullable>
         <ApplicationId>com.createlab.phspectre</ApplicationId>
-        <ApplicationVersion>22</ApplicationVersion>
-        <ApplicationDisplayVersion>3.2.0</ApplicationDisplayVersion>
+        <ApplicationVersion>23</ApplicationVersion>
+        <ApplicationDisplayVersion>3.3.0</ApplicationDisplayVersion>
         <AndroidPackageFormat>apk</AndroidPackageFormat>
         <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
         <AndroidSdkDirectory Condition="'$(CI)' != 'true'">C:\Android\sdk</AndroidSdkDirectory>
@@ -25,7 +25,13 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\PhSpectre.Denoise\PhSpectre.Denoise.csproj" />
         <ProjectReference Include="..\PhSpectre.Skin\PhSpectre.Skin.csproj" />
         <ProjectReference Include="..\PhSpectre.Avalonia\PhSpectre.Avalonia.csproj"/>
     </ItemGroup>
+    <ItemGroup>
+        <AndroidAsset Include="..\PhSpectre.Denoise\Models\denoiser.onnx" Link="Assets\denoiser.onnx" />
+    </ItemGroup>
+
+    <Import Project="OnnxNative.targets" />
 </Project>

@@ -30,6 +30,8 @@ public sealed class GradeStack
         (Preset != null && PresetEnabled && PresetStrength > 0f && Preset.Get("SkinSmoothing") > 0f)
         || (ActiveSaved is { } look && (look.Adjust.HasSkinSmoothing || Inside(look).SmoothsSkin));
 
+    public float AiDenoise => ActiveSaved is { } look ? look.Adjust.AiDenoise * SavedStrength : 0f;
+
     public bool Cleans =>
         (Preset != null && PresetEnabled && PresetStrength > 0f && LrPresetApplier.Cleans(Preset))
         || (ActiveSaved is { } look && (look.Adjust.HasCleaning || Inside(look).Cleans));

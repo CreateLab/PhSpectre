@@ -1,8 +1,4 @@
-• Blur, darken or fade the background behind people
-• Color by hue (HSL) and tone curves
-• Your own looks: save and share them
-• Edits are kept for every photo; copy them to others
-• Export all shows progress and can be cancelled
-• The Back button closes panels
-• Faster preview, less memory on export
-• Fix: exports keep the date and camera data, without location
+• AI noise reduction, right on your device (supported devices)
+• See it in the 100% view before you export
+• New Portrait tab: skin smoothing and background
+• Export shows progress and can be cancelled

@@ -1,0 +1,55 @@
+<Project>
+
+    <!-- No file may be named libonnxruntime.so: .NET Android would load it and never ask AndroidAiRuntime which one to use. -->
+    <PropertyGroup>
+        <OrtVersion>1.23.2</OrtVersion>
+        <QnnRuntimeVersion>2.37.1</QnnRuntimeVersion>
+        <OrtNativeDir>$(MSBuildThisFileDirectory)..\artifacts\onnx-android\$(OrtVersion)-$(QnnRuntimeVersion)\</OrtNativeDir>
+        <OrtQnnUrl>https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android-qnn/$(OrtVersion)</OrtQnnUrl>
+        <QnnRuntimeUrl>https://repo1.maven.org/maven2/com/qualcomm/qti/qnn-runtime/$(QnnRuntimeVersion)</QnnRuntimeUrl>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageDownload Include="Microsoft.ML.OnnxRuntime" Version="[$(OrtVersion)]" />
+    </ItemGroup>
+
+    <Target Name="PrepareOnnxNative" BeforeTargets="PreBuildEvent">
+        <PropertyGroup>
+            <OrtBaseAar>$(NuGetPackageRoot)microsoft.ml.onnxruntime\$(OrtVersion)\runtimes\android\native\onnxruntime.aar</OrtBaseAar>
+            <OrtQnnAar>$(OrtNativeDir)onnxruntime-android-qnn.aar</OrtQnnAar>
+            <QnnRuntimeAar>$(OrtNativeDir)qnn-runtime.aar</QnnRuntimeAar>
+        </PropertyGroup>
+
+        <DownloadFile SourceUrl="$(OrtQnnUrl)/onnxruntime-android-qnn-$(OrtVersion).aar" DestinationFolder="$(OrtNativeDir)"
+                      DestinationFileName="onnxruntime-android-qnn.aar" Retries="3" Condition="!Exists('$(OrtQnnAar)')" />
+        <DownloadFile SourceUrl="$(QnnRuntimeUrl)/qnn-runtime-$(QnnRuntimeVersion).aar" DestinationFolder="$(OrtNativeDir)"
+                      DestinationFileName="qnn-runtime.aar" Retries="3" Condition="!Exists('$(QnnRuntimeAar)')" />
+        <VerifyFileHash File="$(OrtQnnAar)" Algorithm="SHA256" Hash="66F16D022A0D9532AF73C473B002DB53B3D3C46AD400BBF3E40A1E81A647B6AE" />
+        <VerifyFileHash File="$(QnnRuntimeAar)" Algorithm="SHA256" Hash="9A8129B7FFE52C40A8100F0E71D72C047AD0570F6E8B25FD38FD11B5021F0EC3" />
+
+        <Unzip SourceFiles="$(OrtBaseAar)" DestinationFolder="$(OrtNativeDir)std"
+               Include="jni/arm64-v8a/libonnxruntime.so;jni/x86_64/libonnxruntime.so" SkipUnchangedFiles="true" />
+        <Unzip SourceFiles="$(OrtQnnAar)" DestinationFolder="$(OrtNativeDir)qnn"
+               SkipUnchangedFiles="true" />
+        <Unzip SourceFiles="$(QnnRuntimeAar)" DestinationFolder="$(OrtNativeDir)gpu"
+               Include="jni/arm64-v8a/libQnnGpu.so;jni/arm64-v8a/libQnnSystem.so;LICENSE.pdf;NOTICE.txt" SkipUnchangedFiles="true" />
+
+        <Copy SourceFiles="$(OrtNativeDir)std\jni\arm64-v8a\libonnxruntime.so" SkipUnchangedFiles="true"
+              DestinationFiles="$(OrtNativeDir)lib\arm64-v8a\libonnxruntime_std.so" />
+        <Copy SourceFiles="$(OrtNativeDir)std\jni\x86_64\libonnxruntime.so" SkipUnchangedFiles="true"
+              DestinationFiles="$(OrtNativeDir)lib\x86_64\libonnxruntime_std.so" />
+        <Copy SourceFiles="$(OrtNativeDir)qnn\jni\arm64-v8a\libonnxruntime.so" SkipUnchangedFiles="true"
+              DestinationFiles="$(OrtNativeDir)lib\arm64-v8a\libonnxruntime_qnn.so" />
+
+        <ItemGroup>
+            <AndroidNativeLibrary Include="$(OrtNativeDir)lib\arm64-v8a\libonnxruntime_std.so" Abi="arm64-v8a" />
+            <AndroidNativeLibrary Include="$(OrtNativeDir)lib\x86_64\libonnxruntime_std.so" Abi="x86_64" />
+            <AndroidNativeLibrary Include="$(OrtNativeDir)lib\arm64-v8a\libonnxruntime_qnn.so" Abi="arm64-v8a" />
+            <AndroidNativeLibrary Include="$(OrtNativeDir)gpu\jni\arm64-v8a\libQnnGpu.so" Abi="arm64-v8a" />
+            <AndroidNativeLibrary Include="$(OrtNativeDir)gpu\jni\arm64-v8a\libQnnSystem.so" Abi="arm64-v8a" />
+            <AndroidAsset Include="$(OrtNativeDir)gpu\LICENSE.pdf" Link="Assets\licenses\qualcomm\LICENSE.pdf" />
+            <AndroidAsset Include="$(OrtNativeDir)gpu\NOTICE.txt" Link="Assets\licenses\qualcomm\NOTICE.txt" />
+        </ItemGroup>
+    </Target>
+
+</Project>

@@ -2,7 +2,6 @@
 using Avalonia;
 using PhSpectre.Avalonia;
 using PhSpectre.Avalonia.Services;
-using PhSpectre.Skin;
 using PhSpectre.Usb;
 using PhSpectre.Wpd;
 using PhSpectre.Heif;
@@ -16,7 +15,7 @@ sealed class Program
     {
         HeifDesktopSupport.Register();
 
-        OnnxSkinSegmenter.Register(ex => AppLogger.LogError("Skin model failed", ex));
+        DesktopAiRuntime.Register();
 
         CameraService.TransportFactory = OperatingSystem.IsWindows()
             ? WpdCameraFactory.OpenFirstFujifilmAsync

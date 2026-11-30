@@ -703,5 +703,11 @@
   "Brightness": "Brillo",
   "Background brightness": "Brillo del fondo",
   "Background saturation": "Saturación del fondo",
-  "Detail and texture": "Detalle y textura"
+  "AI denoise": "Reducción de ruido con IA",
+  "Visible in 100% view and on export.": "Se ve en la vista al 100 % y al exportar.",
+  "Denoising…": "Reduciendo ruido…",
+  "AI denoise isn't available on this device.": "La reducción de ruido con IA no está disponible en este dispositivo.",
+  "AI denoise failed.": "Falló la reducción de ruido con IA.",
+  "Cancelled": "Cancelado",
+  "Portrait": "Retrato"
 }

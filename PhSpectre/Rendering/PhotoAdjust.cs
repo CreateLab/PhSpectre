@@ -35,6 +35,7 @@ public sealed record PhotoAdjust
     public float Glow { get; init; }
     public float Halation { get; init; }
     public ColorMix? Mix { get; init; }
+    public float AiDenoise { get; init; }
     public float NoiseLuma { get; init; }
     public float NoiseColor { get; init; }
     public float SkinSmoothing { get; init; }
@@ -61,7 +62,7 @@ public sealed record PhotoAdjust
         Saturation = Slider(Saturation), Vibrance = Slider(Vibrance), Temperature = Slider(Temperature), Tint = Slider(Tint),
         Vignette = Slider(Vignette), Sharpness = Slider(Sharpness, 0f), Grain = Slider(Grain, 0f),
         Glow = Slider(Glow, 0f), Halation = Slider(Halation, 0f),
-        NoiseLuma = Slider(NoiseLuma, 0f), NoiseColor = Slider(NoiseColor, 0f), SkinSmoothing = Slider(SkinSmoothing, 0f),
+        AiDenoise = Slider(AiDenoise, 0f), NoiseLuma = Slider(NoiseLuma, 0f), NoiseColor = Slider(NoiseColor, 0f), SkinSmoothing = Slider(SkinSmoothing, 0f),
         BackgroundBlur = Slider(BackgroundBlur, 0f), BackgroundLight = Slider(BackgroundLight), BackgroundSaturation = Slider(BackgroundSaturation),
         Mix = ColorMix.Normalize(Mix),
     };
@@ -76,13 +77,14 @@ public sealed record PhotoAdjust
         or { Glow: not 0f } or { Halation: not 0f } or { Mix.IsNeutral: false };
     [JsonIgnore] public bool HasLight => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f } or { Whites: not 0f } or { Blacks: not 0f };
     [JsonIgnore] public bool HasColor => Normalized() is { Saturation: not 0f } or { Vibrance: not 0f } or { Temperature: not 0f } or { Tint: not 0f } or { Mix.IsNeutral: false };
-    [JsonIgnore] public bool HasEffects => Normalized() is { Sharpness: not 0f } or { Vignette: not 0f } or { Grain: not 0f } or { Glow: not 0f } or { Halation: not 0f } or { NoiseLuma: not 0f } or { NoiseColor: not 0f } or { SkinSmoothing: not 0f } || HasBackground;
+    [JsonIgnore] public bool HasEffects => Normalized() is { Sharpness: not 0f } or { Vignette: not 0f } or { Grain: not 0f } or { Glow: not 0f } or { Halation: not 0f } or { NoiseLuma: not 0f } or { NoiseColor: not 0f } or { SkinSmoothing: not 0f } || HasBackground || HasAiDenoise;
+    [JsonIgnore] public bool HasAiDenoise => Normalized() is { AiDenoise: > 0f };
     [JsonIgnore] public bool HasNoiseReduction => Normalized() is { NoiseLuma: > 0f } or { NoiseColor: > 0f };
     [JsonIgnore] public bool HasSkinSmoothing => Normalized() is { SkinSmoothing: > 0f };
     [JsonIgnore] public bool HasBackground => Normalized() is { BackgroundBlur: > 0f } or { BackgroundLight: not 0f } or { BackgroundSaturation: not 0f };
     [JsonIgnore] public bool NeedsMask => HasSkinSmoothing || HasBackground;
     [JsonIgnore] public bool HasCleaning => HasNoiseReduction || HasSkinSmoothing || HasBackground;
-    [JsonIgnore] public bool IsNoOp => !HasGeometry && !HasTone && !HasCleaning;
+    [JsonIgnore] public bool IsNoOp => !HasGeometry && !HasTone && !HasCleaning && !HasAiDenoise;
 
     public PhotoAdjust CleaningOnly() => new()
     {
@@ -91,7 +93,7 @@ public sealed record PhotoAdjust
     };
     public PhotoAdjust WithoutCleaning() => this with
     {
-        NoiseLuma = 0, NoiseColor = 0, SkinSmoothing = 0, BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0
+        AiDenoise = 0, NoiseLuma = 0, NoiseColor = 0, SkinSmoothing = 0, BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0
     };
 
     public PhotoAdjust WithoutTone() => this with
@@ -158,13 +160,14 @@ public sealed record PhotoAdjust
         return RenderOwned(photo.Clone(), skin, alsoClean);
     }
 
-    internal Image<Rgb24> RenderOwned(Image<Rgb24> owned, SkinMask? skin = null, Action<Image<Rgb24>>? alsoClean = null)
+    internal Image<Rgb24> RenderOwned(Image<Rgb24> owned, SkinMask? skin = null, Action<Image<Rgb24>>? alsoClean = null,
+        NoiseReduction.NoiseProfile? noise = null)
     {
         var a = Normalized();
         var img = owned;
         try
         {
-            a.Clean(ref img, null, skin);
+            a.Clean(ref img, noise, skin);
             alsoClean?.Invoke(img);
             if (a.HasGeometry)
             {

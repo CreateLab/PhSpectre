@@ -46,6 +46,7 @@ public sealed partial class AdjustViewModel : ObservableObject
     public double Grain { get => Value.Grain; set => Set(Value with { Grain = (float)value }); }
     public double Glow { get => Value.Glow; set => Set(Value with { Glow = (float)value }); }
     public double Halation { get => Value.Halation; set => Set(Value with { Halation = (float)value }); }
+    public double AiDenoise { get => Value.AiDenoise; set => Set(Value with { AiDenoise = (float)value }); }
     public double NoiseLuma { get => Value.NoiseLuma; set => Set(Value with { NoiseLuma = (float)value }); }
     public double NoiseColor { get => Value.NoiseColor; set => Set(Value with { NoiseColor = (float)value }); }
     public double SkinSmoothing { get => Value.SkinSmoothing; set => Set(Value with { SkinSmoothing = (float)value }); }
@@ -57,7 +58,11 @@ public sealed partial class AdjustViewModel : ObservableObject
     public bool HasGeometry => Value.Normalized().HasGeometry;
     public bool HasLight => Value.Normalized().HasLight;
     public bool HasColor => Value.Normalized().HasColor;
-    public bool HasEffects => Value.Normalized().HasEffects;
+    public bool HasEffects => WithoutPortrait(Value).Normalized().HasEffects;
+    public bool HasPortrait => Value.NeedsMask;
+    public bool HasAiDenoise => Value.Normalized().HasAiDenoise;
+
+    [RelayCommand] private void EnableAiDenoise() => Apply(Value with { AiDenoise = 100 });
 
     [RelayCommand] private void RotateLeft() => Quarter = (Quarter + 3) % 4;
     [RelayCommand] private void RotateRight() => Quarter = (Quarter + 1) % 4;
@@ -74,9 +79,14 @@ public sealed partial class AdjustViewModel : ObservableObject
     [RelayCommand]
     private void ResetEffects() => Apply(Value with
     {
-        Sharpness = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, NoiseLuma = 0, NoiseColor = 0, SkinSmoothing = 0,
-        BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0
+        Sharpness = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, AiDenoise = 0, NoiseLuma = 0, NoiseColor = 0
     });
+
+    [RelayCommand]
+    private void ResetPortrait() => Apply(WithoutPortrait(Value));
+
+    private static PhotoAdjust WithoutPortrait(PhotoAdjust value) =>
+        value with { SkinSmoothing = 0, BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0 };
 
     public void Apply(PhotoAdjust value, bool geometry = false) => Set(value, commit: true, geometry, all: true);
 
@@ -103,7 +113,7 @@ public sealed partial class AdjustViewModel : ObservableObject
         {
             OnPropertyChanged(name);
             OnPropertyChanged(nameof(HasGeometry)); OnPropertyChanged(nameof(HasLight));
-            OnPropertyChanged(nameof(HasColor)); OnPropertyChanged(nameof(HasEffects));
+            OnPropertyChanged(nameof(HasColor)); OnPropertyChanged(nameof(HasEffects)); OnPropertyChanged(nameof(HasAiDenoise)); OnPropertyChanged(nameof(HasPortrait));
         }
         Changed?.Invoke(new AdjustChange(commit, geometry));
     }

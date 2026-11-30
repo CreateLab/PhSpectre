@@ -6,7 +6,7 @@ Package: `com.createlab.phspectre` (fixed in Play Console, do not change). Targe
 ## Build the signed AAB
 
 ```powershell
-.\scripts\build-play-aab.ps1 -VersionCode 22
+.\scripts\build-play-aab.ps1 -VersionCode 23
 ```
 
 The script runs `dotnet publish -c Release -p:PlayStoreBuild=true -p:AndroidPackageFormat=aab -p:ApplicationVersion=<code>`
@@ -28,7 +28,7 @@ Never commit `*.jks`, `*.keystore` or passwords.
 
 - `ApplicationVersion` (versionCode) is passed with `-VersionCode`; every Play upload must be strictly higher than
   the previous one. Play tracks its own codes, so reusing numbers from GitHub releases is fine.
-- `ApplicationDisplayVersion` comes from the csproj (currently 3.2.0).
+- `ApplicationDisplayVersion` comes from the csproj (currently 3.3.0).
 
 ## Checks before uploading
 
@@ -42,6 +42,10 @@ Verified for 3.0.0 / code 18 (Play build):
 
 Re-check after dependency updates: unzip the AAB, parse ELF program headers of `base/lib/*/*.so` (Align must be
 `>= 0x4000`) and read `obj/Release/net10.0-android36.0/android/AndroidManifest.xml`.
+
+The AI denoiser adds native libraries from NuGet and Maven Central (`PhSpectre.Android/OnnxNative.targets`, pinned
+by SHA-256; the first build needs the network). `scripts/check-android-package.ps1` checks that the package holds them.
+Qualcomm's libraries come under the Qualcomm AI Stack License: ship them only inside the app, with their notices.
 
 ## Rollout
 

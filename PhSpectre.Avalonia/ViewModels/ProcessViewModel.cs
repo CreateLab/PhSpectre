@@ -265,14 +265,15 @@ public partial class ProcessViewModel : ViewModelBase
     public bool LookIsLight => LookSection == 2;
     public bool LookIsColor => LookSection == 3;
     public bool LookIsEffects => LookSection == 4;
+    public bool LookIsPortrait => LookSection == 5;
     public int EditSection
     {
-        get => _settings.EditTab == 0 ? LookSection : _settings.EditTab + 4;
+        get => _settings.EditTab == 0 ? LookSection : _settings.EditTab + 5;
         set
         {
             if (value < 0) return;
-            if (value <= 4) { _settings.EditTab = 0; LookSection = value; }
-            else _settings.EditTab = value - 4;
+            if (value <= 5) { _settings.EditTab = 0; LookSection = value; }
+            else _settings.EditTab = value - 5;
             OnPropertyChanged();
         }
     }
@@ -287,13 +288,14 @@ public partial class ProcessViewModel : ViewModelBase
         OnPropertyChanged(nameof(EditSection));
         OnPropertyChanged(nameof(LookIsLooks)); OnPropertyChanged(nameof(LookIsCrop));
         OnPropertyChanged(nameof(LookIsLight)); OnPropertyChanged(nameof(LookIsColor));
-        OnPropertyChanged(nameof(LookIsEffects));
+        OnPropertyChanged(nameof(LookIsEffects)); OnPropertyChanged(nameof(LookIsPortrait));
         OnPropertyChanged(nameof(ShowCropView)); RaiseHistogram();
         if (!IsDetailActive) DropDetailPixels();
         RaiseDetailVisibility();
         ScheduleRender();
         LookChanged?.Invoke();
         if (value == 0) ScheduleThumbs();
+        if (LookIsEffects) _ = CheckAiDenoiseAsync();
     }
 
     [ObservableProperty] private Bitmap? _cropBase;

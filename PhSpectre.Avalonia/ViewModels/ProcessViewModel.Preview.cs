@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using PhSpectre.ColorGrading;
 using PhSpectre.Rendering;
@@ -9,9 +10,10 @@ namespace PhSpectre.Avalonia.ViewModels;
 
 public partial class ProcessViewModel
 {
-    private static Image<Rgb24> RenderAll(Image<Rgb24> photo, GradeStack stack, PhotoFrame? frame, FilmLayer? film, PhotoAdjust? adjust)
+    private static Image<Rgb24> RenderAll(Image<Rgb24> photo, GradeStack stack, PhotoFrame? frame, FilmLayer? film, PhotoAdjust? adjust,
+        IProgress<double>? progress = null, CancellationToken ct = default)
     {
-        var developed = PhotoPipeline.Develop(photo, adjust, stack.IsEmpty ? null : stack);
+        var developed = PhotoPipeline.Develop(photo, adjust, stack.IsEmpty ? null : stack, progress: progress, ct: ct);
         if (film == null && frame is not { IsNoOp: false }) return developed;
         using (developed)
             return film != null

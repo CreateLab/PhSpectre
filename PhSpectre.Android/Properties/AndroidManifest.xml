@@ -1,5 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" android:installLocation="auto">
 	<uses-feature android:name="android.hardware.usb.host" android:required="false" />
-	<application android:label="PhSpectre" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:allowBackup="false" />
+	<application android:label="PhSpectre" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:allowBackup="false">
+		<uses-native-library android:name="libOpenCL.so" android:required="false" />
+	</application>
 </manifest>

@@ -26,6 +26,10 @@
             <ListBoxItem Padding="0" MinHeight="44" ToolTip.Tip="{l:T 'Effects'}" AutomationProperties.Name="{l:T 'Effects'}">
                 <materialIcons:MaterialIcon Kind="AutoFix" Width="22" Height="22"/>
             </ListBoxItem>
+            <ListBoxItem Padding="0" MinHeight="44" ToolTip.Tip="{l:T 'Portrait'}" AutomationProperties.Name="{l:T 'Portrait'}"
+                         IsVisible="{Binding HasSkinSupport}">
+                <materialIcons:MaterialIcon Kind="AccountOutline" Width="22" Height="22"/>
+            </ListBoxItem>
             <ListBoxItem Padding="0" MinHeight="44" ToolTip.Tip="{l:T 'Frame'}" AutomationProperties.Name="{l:T 'Frame'}">
                 <materialIcons:MaterialIcon Kind="ImageFrame" Width="22" Height="22"/>
             </ListBoxItem>

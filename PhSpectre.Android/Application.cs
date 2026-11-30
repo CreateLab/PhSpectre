@@ -6,7 +6,6 @@ using Avalonia.Android;
 using PhSpectre.Avalonia;
 using PhSpectre.Avalonia.Services;
 using PhSpectre.Services;
-using PhSpectre.Skin;
 
 namespace PhSpectre.Android
 {
@@ -25,7 +24,7 @@ namespace PhSpectre.Android
             FileDialogService.GallerySaver = GallerySaver.SaveAsync;
             PhSpectre.Avalonia.Services.CameraService.TransportFactory = AndroidUsbCameraTransport.OpenFirstFujifilmAsync;
             ImageLoader.FastWorkingCopyDecoder = NativeImageDecoder.TryDecodeWorkingCopy;
-            OnnxSkinSegmenter.Register(ex => AppLogger.LogError("Skin model failed", ex));
+            AndroidAiRuntime.Register(this);
 
             // Must run before base.CustomizeAppBuilder.
             var nightMode = Resources?.Configuration?.UiMode & UiMode.NightMask;

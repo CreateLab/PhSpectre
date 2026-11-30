@@ -203,6 +203,12 @@ jobs:
       - name: Install Android workload
         run: dotnet workload install android
 
+      - name: Cache ONNX Android libraries
+        uses: actions/cache@v4
+        with:
+          path: artifacts/onnx-android
+          key: onnx-android-${{ hashFiles('PhSpectre.Android/OnnxNative.targets') }}
+
       - name: Restore
         run: dotnet restore PhSpectre.Android/PhSpectre.Android.csproj
 
@@ -221,6 +227,10 @@ jobs:
         run: |
           apk=$(find publish/android -name "*-Signed.apk" | head -n 1)
           mv "$apk" PhSpectre-${VERSION}-android.apk
+
+      - name: Check the APK contents
+        shell: pwsh
+        run: ./scripts/check-android-package.ps1 PhSpectre-$env:VERSION-android.apk
 
       - uses: actions/upload-artifact@v4
         with:

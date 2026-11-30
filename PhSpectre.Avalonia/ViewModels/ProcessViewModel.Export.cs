@@ -1,4 +1,5 @@
 using PhSpectre.Localization;
+using PhSpectre.Avalonia.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -86,8 +87,10 @@ public partial class ProcessViewModel
         using var cancel = new CancellationTokenSource();
         _exportCancel = cancel;
         ExportProgress = 0;
-        IsExportingAll = true;
+        HasExportProgress = true;
         int done = 0, failed = 0;
+        bool skippedAi = false;
+        IDisposable? awake = null;
         try
         {
             ExportStatus = Loc.T("Preparing…");
@@ -104,13 +107,18 @@ public partial class ProcessViewModel
                 var dest = PhSpectre.Services.SafeFiles.Unused(folder,
                     Path.GetFileNameWithoutExtension(f.FileName) + "_graded" + (png ? ".png" : ".jpg"), taken,
                     avoidExisting: gallery == null);
+                int at = done + failed;
+                var progress = new Progress<double>(v => { if (IsExporting && at == done + failed) ExportProgress = (at + v) / files.Count; });
+                bool ai = AiStrength(plan.Adjust, plan.Stack) > 0f && AiDenoiser.Current != null;
+                if (ai) awake ??= ScreenAwake.Hold();
                 try
                 {
                     await Task.Run(() =>
                     {
                         var film = filmStyle == null ? null
                             : new FilmLayer(filmStyle, PaletteImageRenderer.ReadMetadata(f.FullPath), files.IndexOf(f) + 1, lookName, FrameLabelFor(f.FullPath, files.IndexOf(f)));
-                        using var final = RenderAll(Services.FastDecode.LoadUpright(f.FullPath), plan.Stack, plan.Frame, film, plan.Adjust);
+                        using var final = RenderAll(Services.FastDecode.LoadUpright(f.FullPath), plan.Stack, plan.Frame, film, plan.Adjust,
+                            progress, cancel.Token);
                         ApplyOutputSize(final, preset, half);
                         PhSpectre.Services.ExportMetadata.Carry(f.FullPath, final);
                         if (png) final.SaveAsPng(dest);
@@ -122,28 +130,34 @@ public partial class ProcessViewModel
                         finally { try { File.Delete(dest); } catch { } }
                     }
                     done++;
+                    skippedAi |= ai && !ShowAiDenoise;
                 }
+                catch (OperationCanceledException) when (cancel.IsCancellationRequested) { break; }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UnknownImageFormatException
-                                               or InvalidImageContentException || gallery != null)
-                { failed++; }
+                                               or InvalidImageContentException or AiDenoiseException || gallery != null)
+                {
+                    AppLogger.LogError($"Export failed: {f.FileName}", ex);
+                    failed++;
+                }
                 ExportProgress = (double)(done + failed) / files.Count;
             }
             ExportStatus = cancel.IsCancellationRequested && done + failed < files.Count
                 ? Loc.F("Cancelled · saved {0} of {1}", done, files.Count)
                 : failed == 0 ? Loc.N(done, "Saved {0} photo.", "Saved {0} photos.") : Loc.F("Saved {0}, {1} failed.", done, failed);
+            if (skippedAi) ExportStatus += " " + Loc.T("AI denoise isn't available on this device.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             ExportStatus = Loc.F("Couldn't save: {0}", ex.Message);
         }
-        finally { _exportCancel = null; IsExportingAll = false; IsExporting = false; }
+        finally { awake?.Dispose(); _exportCancel = null; HasExportProgress = false; IsExporting = false; }
     }
 
     private (GradeStack Stack, PhotoFrame? Frame, PhotoAdjust Adjust) PlanFor(PhotoEdit edit) =>
         (StackOf(edit), edit.FrameOn ? edit.Frame : null, edit.Adjust);
 
     private CancellationTokenSource? _exportCancel;
-    [ObservableProperty] private bool _isExportingAll;
+    [ObservableProperty] private bool _hasExportProgress;
     [ObservableProperty] private double _exportProgress;
 
     [RelayCommand]
@@ -166,12 +180,22 @@ public partial class ProcessViewModel
         var preset = _settings.ExportPreset; bool half = _settings.HalfSize && !_settings.IsMobile;
         IsExporting = true;
         ExportStatus = Loc.T("Saving…");
+        bool ai = AiStrength(adjust, stack) > 0f && AiDenoiser.Current != null;
+        using var cancel = new CancellationTokenSource();
+        var progress = new Progress<double>(v => { if (IsExporting) ExportProgress = v; });
+        if (ai)
+        {
+            _exportCancel = cancel;
+            ExportProgress = 0;
+            HasExportProgress = true;
+        }
+        using var awake = ai ? ScreenAwake.Hold() : null;
         try
         {
             await Task.Run(() =>
             {
                 var img = Services.FastDecode.LoadUpright(src);
-                using var final = RenderAll(img, stack, frame, film, adjust);
+                using var final = RenderAll(img, stack, frame, film, adjust, progress, cancel.Token);
                 ApplyOutputSize(final, preset, half);
                 PhSpectre.Services.ExportMetadata.Carry(src, final);
                 if (Path.GetExtension(outPath).Equals(".png", StringComparison.OrdinalIgnoreCase))
@@ -189,12 +213,23 @@ public partial class ProcessViewModel
                 finally { try { File.Delete(outPath); } catch { } }
             }
             else ExportStatus = Loc.F("Saved {0}", Path.GetFileName(outPath));
+            if (ai && !ShowAiDenoise) ExportStatus += " · " + Loc.T("AI denoise isn't available on this device.");
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            ExportStatus = Loc.T("Cancelled");
+        }
+        catch (AiDenoiseException ex)
+        {
+            AppLogger.LogError("AI denoise failed", ex);
+            ExportStatus = Loc.F("Couldn't save: {0}", Loc.T("AI denoise failed."));
+            OnPropertyChanged(nameof(ShowAiDenoise));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UnknownImageFormatException
                                        or InvalidImageContentException || gallery != null)
         {
             ExportStatus = Loc.F("Couldn't save: {0}", ex.Message);
         }
-        finally { IsExporting = false; }
+        finally { _exportCancel = null; HasExportProgress = false; IsExporting = false; }
     }
 }

@@ -38,6 +38,10 @@
                 <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Effects'}" AutomationProperties.Name="{l:T 'Effects'}">
                     <materialIcons:MaterialIcon Kind="AutoFix" Width="20" Height="20"/>
                 </ListBoxItem>
+                <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Portrait'}" AutomationProperties.Name="{l:T 'Portrait'}"
+                             IsVisible="{Binding HasSkinSupport}">
+                    <materialIcons:MaterialIcon Kind="AccountOutline" Width="20" Height="20"/>
+                </ListBoxItem>
                 <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Frame'}" AutomationProperties.Name="{l:T 'Frame'}">
                     <materialIcons:MaterialIcon Kind="ImageFrame" Width="20" Height="20"/>
                 </ListBoxItem>
@@ -194,10 +198,10 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <StackPanel Spacing="12" IsVisible="{Binding LookIsEffects}">
+                    <StackPanel Spacing="12" IsVisible="{Binding LookIsPortrait}">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="{l:T 'Effects'}" Classes="section-title first"/>
-                            <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" IsVisible="{Binding Adjust.HasEffects}" Command="{Binding Adjust.ResetEffectsCommand}"/>
+                            <TextBlock Text="{l:T 'Portrait'}" Classes="section-title first"/>
+                            <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" IsVisible="{Binding Adjust.HasPortrait}" Command="{Binding Adjust.ResetPortraitCommand}"/>
                         </Grid>
                         <CheckBox Content="{l:T '100% view'}" IsChecked="{Binding DetailView}"
                                   ToolTip.Tip="{l:T 'Show a piece of the full-size photo at its real pixels'}"
@@ -206,26 +210,44 @@
                                          Hint="{l:T 'Skin smoothing'}"
                                          Minimum="0" Maximum="100"
                                          Format="0"
-                                         Value="{Binding Adjust.SkinSmoothing}" IsVisible="{Binding HasSkinSupport}"/>
-                        <StackPanel Spacing="12" IsVisible="{Binding HasSkinSupport}">
-                            <TextBlock Text="{l:T 'Background'}" Classes="section-title"/>
-                            <TextBlock Classes="hint" TextWrapping="Wrap" Text="{l:T 'Works on photos with people.'}"/>
-                            <local:SliderRow Label="{l:T 'Blur'}"
-                                             Hint="{l:T 'Background blur'}"
+                                         Value="{Binding Adjust.SkinSmoothing}"/>
+                        <TextBlock Text="{l:T 'Background'}" Classes="section-title"/>
+                        <TextBlock Classes="hint" TextWrapping="Wrap" Text="{l:T 'Works on photos with people.'}"/>
+                        <local:SliderRow Label="{l:T 'Blur'}"
+                                         Hint="{l:T 'Background blur'}"
+                                         Minimum="0" Maximum="100"
+                                         Format="0"
+                                         Value="{Binding Adjust.BackgroundBlur}"/>
+                        <local:SliderRow Label="{l:T 'Brightness'}"
+                                         Hint="{l:T 'Background brightness'}"
+                                         Minimum="-100" Maximum="100"
+                                         Format="0"
+                                         Value="{Binding Adjust.BackgroundLight}"/>
+                        <local:SliderRow Label="{l:T 'Saturation'}"
+                                         Hint="{l:T 'Background saturation'}"
+                                         Minimum="-100" Maximum="100"
+                                         Format="0"
+                                         TrackColors="#8C8C8C,#C0705A,#F0352B,#F2A21B" Value="{Binding Adjust.BackgroundSaturation}"/>
+                    </StackPanel>
+
+                    <StackPanel Spacing="12" IsVisible="{Binding LookIsEffects}">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{l:T 'Effects'}" Classes="section-title first"/>
+                            <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" IsVisible="{Binding Adjust.HasEffects}" Command="{Binding Adjust.ResetEffectsCommand}"/>
+                        </Grid>
+                        <CheckBox Content="{l:T '100% view'}" IsChecked="{Binding DetailView}"
+                                  ToolTip.Tip="{l:T 'Show a piece of the full-size photo at its real pixels'}"
+                                  AutomationProperties.Name="{l:T 'Show the photo at 100 percent'}"/>
+                        <StackPanel Spacing="6" IsVisible="{Binding ShowAiDenoise}">
+                            <Button Classes="secondary" Height="40" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Content="{l:T 'AI denoise'}" Command="{Binding Adjust.EnableAiDenoiseCommand}"
+                                    IsVisible="{Binding !Adjust.HasAiDenoise}"/>
+                            <local:SliderRow Label="{l:T 'AI denoise'}"
                                              Minimum="0" Maximum="100"
                                              Format="0"
-                                             Value="{Binding Adjust.BackgroundBlur}"/>
-                            <local:SliderRow Label="{l:T 'Brightness'}"
-                                             Hint="{l:T 'Background brightness'}"
-                                             Minimum="-100" Maximum="100"
-                                             Format="0"
-                                             Value="{Binding Adjust.BackgroundLight}"/>
-                            <local:SliderRow Label="{l:T 'Saturation'}"
-                                             Hint="{l:T 'Background saturation'}"
-                                             Minimum="-100" Maximum="100"
-                                             Format="0"
-                                             TrackColors="#8C8C8C,#C0705A,#F0352B,#F2A21B" Value="{Binding Adjust.BackgroundSaturation}"/>
-                            <TextBlock Text="{l:T 'Detail and texture'}" Classes="section-title"/>
+                                             Value="{Binding Adjust.AiDenoise}" IsVisible="{Binding Adjust.HasAiDenoise}"/>
+                            <TextBlock Classes="hint" TextWrapping="Wrap" Text="{l:T 'Visible in 100% view and on export.'}"
+                                       IsVisible="{Binding Adjust.HasAiDenoise}"/>
                         </StackPanel>
                         <local:SliderRow Label="{l:T 'Luma noise'}"
                                          Hint="{l:T 'Luminance noise reduction'}"
@@ -634,7 +656,7 @@
                     </StackPanel>
                     <local:CardExportSection DataContext="{Binding Settings}" x:DataType="vm:SettingsViewModel" Margin="0,-8,0,-20"/>
                     <TextBlock Text="{l:T 'The original file is never changed.'}" Classes="hint" TextWrapping="Wrap"/>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding IsExportingAll}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding HasExportProgress}">
                         <ProgressBar Minimum="0" Maximum="1" Value="{Binding ExportProgress}" MinWidth="0" VerticalAlignment="Center"
                                      AutomationProperties.Name="{l:T 'Export progress'}"/>
                         <Button Grid.Column="1" Classes="link" Content="{l:T 'Cancel'}" Command="{Binding CancelExportCommand}"/>

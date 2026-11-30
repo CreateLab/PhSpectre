@@ -24,7 +24,7 @@ public static class PaletteExportService
             using var fs = System.IO.File.OpenRead(sourcePath);
             var img = Image.Load<Rgb24>(fs);
             img.Mutate(ctx => ctx.AutoOrient());
-            return PhotoPipeline.Develop(img, adjust, look);
+            return PhotoPipeline.Develop(img, adjust, look, ct: cancellationToken);
         }, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
