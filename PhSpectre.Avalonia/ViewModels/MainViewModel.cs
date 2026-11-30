@@ -141,7 +141,11 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowTabletExport));
         SyncSheetState();
     }
-    partial void OnIsSheetOpenChanged(bool value) { SyncSheetState(); }
+    partial void OnIsSheetOpenChanged(bool value)
+    {
+        if (!value) Settings.Process.Masks.Compact = false;
+        SyncSheetState();
+    }
 
     [RelayCommand]
     private void OpenAdjust()
@@ -164,8 +168,9 @@ public partial class MainViewModel : ViewModelBase
     public bool GoBack()
     {
         if (Settings.CloseCameraOverlay()) return true;
+        if (ShowSheet && Settings.IsEditMode && Settings.Process.Masks.Compact) { Settings.Process.Masks.Compact = false; return true; }
         if (ShowSheet) { IsSheetOpen = false; return true; }
-        if (Settings.IsEditMode && Settings.Process.IsDetailActive) { Settings.Process.DetailView = false; return true; }
+        if (Settings.IsEditMode && Settings.Process.IsZoomed) { Settings.Process.FitView(); return true; }
         if (Settings.TopModeIndex != 0) { Settings.TopModeSelection = 0; return true; }
         return false;
     }

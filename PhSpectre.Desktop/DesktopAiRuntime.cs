@@ -6,6 +6,7 @@ using PhSpectre.Avalonia.Services;
 using PhSpectre.Denoise;
 using PhSpectre.Rendering;
 using PhSpectre.Skin;
+using PhSpectre.Subject;
 
 namespace PhSpectre.Desktop;
 
@@ -16,6 +17,7 @@ internal static class DesktopAiRuntime
         bool windows = OperatingSystem.IsWindows();
         OnnxSkinSegmenter.Register(ex => AppLogger.LogError("Skin model failed", ex),
             windows ? () => OrtOptions.DirectML(0, acceleratorOnly: false) : null);
+        OnnxSubjectSegmenter.Register(ex => AppLogger.LogError("Subject model failed", ex));
 
         string version = typeof(DesktopAiRuntime).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
         var engine = new OnnxDenoiseEngine($"{version}|{(windows ? "dml" : "cpu")}|{Environment.OSVersion.VersionString}", Model,

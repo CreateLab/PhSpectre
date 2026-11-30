@@ -83,6 +83,7 @@ public partial class ProcessViewModel : ViewModelBase
             OnPropertyChanged();
             OnPropertyChanged(nameof(ShowCompare));
             OnPropertyChanged(nameof(StageMargin));
+            if (LookIsMasks) ScheduleRender();
         }
     }
     private bool _phoneStage;
@@ -121,7 +122,8 @@ public partial class ProcessViewModel : ViewModelBase
     partial void OnShowOriginalChanged(bool value)
     {
         OnPropertyChanged(nameof(Shown)); OnPropertyChanged(nameof(CompareIndex)); RaiseHistogram();
-        if (IsDetailActive) ScheduleRender();
+        TrackSettings();
+        KeepPlaceOnCompare();
     }
 
     public int CompareIndex
@@ -152,7 +154,9 @@ public partial class ProcessViewModel : ViewModelBase
     {
         CommitNow();
         _photoKey = null;
-        ReleaseDetail();
+        ResetView();
+        ForgetMaskSources();
+        Masks.Load(null);
         _source?.Dispose(); _source = null;
         Original = null; Graded = null; _loadedPath = null; PhotoName = ""; _fullSize = (0, 0); UpdateExportSize();
         ResetThumbs();
@@ -224,7 +228,8 @@ public partial class ProcessViewModel : ViewModelBase
             });
             if (_settings.CurrentPhotoProvider?.Invoke()?.FullPath != path) { img.Dispose(); return; }
             CommitNow();
-            ReleaseDetail();
+            ResetView();
+            ForgetMaskSources();
             _source?.Dispose();
             _source = img;
             _photoKey = key;
@@ -266,21 +271,22 @@ public partial class ProcessViewModel : ViewModelBase
     public bool LookIsColor => LookSection == 3;
     public bool LookIsEffects => LookSection == 4;
     public bool LookIsPortrait => LookSection == 5;
+    public bool LookIsMasks => LookSection == 6;
     public int EditSection
     {
-        get => _settings.EditTab == 0 ? LookSection : _settings.EditTab + 5;
+        get => _settings.EditTab == 0 ? LookSection : _settings.EditTab + 6;
         set
         {
             if (value < 0) return;
-            if (value <= 5) { _settings.EditTab = 0; LookSection = value; }
-            else _settings.EditTab = value - 5;
+            if (value <= 6) { _settings.EditTab = 0; LookSection = value; }
+            else _settings.EditTab = value - 6;
             OnPropertyChanged();
         }
     }
     public void RaiseEditSection()
     {
         OnPropertyChanged(nameof(EditSection));
-        DetailStateChanged();
+        ScheduleRender();
     }
 
     partial void OnLookSectionChanged(int value)
@@ -289,9 +295,12 @@ public partial class ProcessViewModel : ViewModelBase
         OnPropertyChanged(nameof(LookIsLooks)); OnPropertyChanged(nameof(LookIsCrop));
         OnPropertyChanged(nameof(LookIsLight)); OnPropertyChanged(nameof(LookIsColor));
         OnPropertyChanged(nameof(LookIsEffects)); OnPropertyChanged(nameof(LookIsPortrait));
+        OnPropertyChanged(nameof(LookIsMasks));
+        Masks.Compact = false;
+        if (LookIsMasks) Masks.Refresh(); else MaskTint = null;
         OnPropertyChanged(nameof(ShowCropView)); RaiseHistogram();
-        if (!IsDetailActive) DropDetailPixels();
-        RaiseDetailVisibility();
+        OnPropertyChanged(nameof(ShowPhotoView));
+        if (LookIsCrop) FitView();
         ScheduleRender();
         LookChanged?.Invoke();
         if (value == 0) ScheduleThumbs();
@@ -300,11 +309,11 @@ public partial class ProcessViewModel : ViewModelBase
 
     [ObservableProperty] private Bitmap? _cropBase;
     public bool ShowCropView => LookIsCrop && HasPhoto && CropBase != null;
-    public bool ShowPhotoView => HasPhoto && !ShowCropView && !ShowDetail;
+    public bool ShowPhotoView => HasPhoto && !ShowCropView;
     partial void OnOriginalChanged(Bitmap? oldValue, Bitmap? newValue) => Services.Bitmaps.Retire(oldValue, CropBase);
     partial void OnGradedChanged(Bitmap? oldValue, Bitmap? newValue) => Services.Bitmaps.Retire(oldValue, CropBase, Original);
     partial void OnCropBaseChanged(Bitmap? oldValue, Bitmap? newValue) => Services.Bitmaps.Retire(oldValue, Original, Graded);
-    partial void OnCropBaseChanged(Bitmap? value) { OnPropertyChanged(nameof(ShowCropView)); OnPropertyChanged(nameof(ShowPhotoView)); }
+    partial void OnCropBaseChanged(Bitmap? value) { OnPropertyChanged(nameof(ShowCropView)); OnPropertyChanged(nameof(ShowPhotoView)); OnPropertyChanged(nameof(ShowZoom)); }
 
     public (int Width, int Height) CropOutputSize() => _source == null ? (0, 0) : CurrentAdjustSettings().OutputSize(_source.Width, _source.Height);
 

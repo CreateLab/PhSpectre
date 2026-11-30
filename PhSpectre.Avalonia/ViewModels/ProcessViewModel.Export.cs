@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PhSpectre.ColorGrading;
+using PhSpectre.Masking;
 using PhSpectre.Rendering;
 using PhSpectre.Services;
 using SixLabors.ImageSharp;
@@ -40,7 +41,7 @@ public partial class ProcessViewModel
     partial void OnIsExportingChanged(bool value) { OnPropertyChanged(nameof(CanExport)); OnPropertyChanged(nameof(CanExportAll)); }
 
     public string SuggestedExportName =>
-        Path.GetFileNameWithoutExtension(PhotoName) + (HasLayers || FrameEnabled || FilmEnabled || CurrentAdjust() != null ? "_graded" : "") + (ExportFormatIndex == 1 ? ".png" : ".jpg");
+        Path.GetFileNameWithoutExtension(PhotoName) + (HasLayers || FrameEnabled || FilmEnabled || CurrentAdjust() != null || ActiveMasks != null ? "_graded" : "") + (ExportFormatIndex == 1 ? ".png" : ".jpg");
 
     public string DefaultExportDir =>
         !string.IsNullOrEmpty(_settings.SaveFolder) && Directory.Exists(_settings.SaveFolder) ? _settings.SaveFolder
@@ -78,6 +79,7 @@ public partial class ProcessViewModel
         var stack = BuildStack();
         var frame = CurrentFrame();
         var adjust = CurrentAdjustSettings() with { Quarter = 0, Straighten = 0, Zoom = 1, PanX = 0, PanY = 0 };
+        var masks = ActiveMasks;
         var filmStyle = FilmEnabled ? CurrentFilmStyle() : null;
         var lookName = CurrentLookName();
         int quality = (int)Math.Round(ExportQuality);
@@ -89,13 +91,13 @@ public partial class ProcessViewModel
         ExportProgress = 0;
         HasExportProgress = true;
         int done = 0, failed = 0;
-        bool skippedAi = false;
+        bool skippedAi = false, skippedMasks = false;
         IDisposable? awake = null;
         try
         {
             ExportStatus = Loc.T("Preparing…");
             var keys = await Task.Run(() => files.Select(f => PhotoEditStore.KeyFor(f.FullPath, f.FileName)).ToList());
-            var plans = keys.Select(k => Edits.Get(k) is { } own ? PlanFor(own) : (Stack: stack, Frame: frame, Adjust: adjust)).ToList();
+            var plans = keys.Select(k => Edits.Get(k) is { } own ? PlanFor(own) : (Stack: stack, Frame: frame, Adjust: adjust, Masks: masks)).ToList();
             if (gallery != null) folder = Path.Combine(Path.GetTempPath(), "phspectre-export");
             Directory.CreateDirectory(folder);
             var taken = new HashSet<string>();
@@ -118,7 +120,7 @@ public partial class ProcessViewModel
                         var film = filmStyle == null ? null
                             : new FilmLayer(filmStyle, PaletteImageRenderer.ReadMetadata(f.FullPath), files.IndexOf(f) + 1, lookName, FrameLabelFor(f.FullPath, files.IndexOf(f)));
                         using var final = RenderAll(Services.FastDecode.LoadUpright(f.FullPath), plan.Stack, plan.Frame, film, plan.Adjust,
-                            progress, cancel.Token);
+                            plan.Masks, progress, cancel.Token);
                         ApplyOutputSize(final, preset, half);
                         PhSpectre.Services.ExportMetadata.Carry(f.FullPath, final);
                         if (png) final.SaveAsPng(dest);
@@ -131,6 +133,7 @@ public partial class ProcessViewModel
                     }
                     done++;
                     skippedAi |= ai && !ShowAiDenoise;
+                    skippedMasks |= LacksModel(plan.Masks);
                 }
                 catch (OperationCanceledException) when (cancel.IsCancellationRequested) { break; }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UnknownImageFormatException
@@ -145,6 +148,7 @@ public partial class ProcessViewModel
                 ? Loc.F("Cancelled · saved {0} of {1}", done, files.Count)
                 : failed == 0 ? Loc.N(done, "Saved {0} photo.", "Saved {0} photos.") : Loc.F("Saved {0}, {1} failed.", done, failed);
             if (skippedAi) ExportStatus += " " + Loc.T("AI denoise isn't available on this device.");
+            if (skippedMasks) ExportStatus += " " + Loc.T("Some AI masks could not be applied.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -153,8 +157,11 @@ public partial class ProcessViewModel
         finally { awake?.Dispose(); _exportCancel = null; HasExportProgress = false; IsExporting = false; }
     }
 
-    private (GradeStack Stack, PhotoFrame? Frame, PhotoAdjust Adjust) PlanFor(PhotoEdit edit) =>
-        (StackOf(edit), edit.FrameOn ? edit.Frame : null, edit.Adjust);
+    private (GradeStack Stack, PhotoFrame? Frame, PhotoAdjust Adjust, MaskSet? Masks) PlanFor(PhotoEdit edit) =>
+        (StackOf(edit), edit.FrameOn ? edit.Frame : null, edit.Adjust, edit.Masks);
+
+    private static bool LacksModel(MaskSet? masks) =>
+        masks?.Items.Any(m => m.IsActive && !m.Components.All(MaskSources.CanRun)) == true;
 
     private CancellationTokenSource? _exportCancel;
     [ObservableProperty] private bool _hasExportProgress;
@@ -176,6 +183,7 @@ public partial class ProcessViewModel
         var frame = CurrentFrame();
         var film = CurrentFilm(src, useSettingsMetadata: true);
         var adjust = CurrentAdjust();
+        var masks = ActiveMasks;
         int quality = (int)Math.Round(ExportQuality);
         var preset = _settings.ExportPreset; bool half = _settings.HalfSize && !_settings.IsMobile;
         IsExporting = true;
@@ -195,7 +203,7 @@ public partial class ProcessViewModel
             await Task.Run(() =>
             {
                 var img = Services.FastDecode.LoadUpright(src);
-                using var final = RenderAll(img, stack, frame, film, adjust, progress, cancel.Token);
+                using var final = RenderAll(img, stack, frame, film, adjust, masks, progress, cancel.Token);
                 ApplyOutputSize(final, preset, half);
                 PhSpectre.Services.ExportMetadata.Carry(src, final);
                 if (Path.GetExtension(outPath).Equals(".png", StringComparison.OrdinalIgnoreCase))
@@ -214,6 +222,7 @@ public partial class ProcessViewModel
             }
             else ExportStatus = Loc.F("Saved {0}", Path.GetFileName(outPath));
             if (ai && !ShowAiDenoise) ExportStatus += " · " + Loc.T("AI denoise isn't available on this device.");
+            if (LacksModel(masks)) ExportStatus += " · " + Loc.T("Some AI masks could not be applied.");
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {

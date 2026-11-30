@@ -20,40 +20,54 @@
     <Border Background="{DynamicResource PanelBrush}">
         <Grid RowDefinitions="Auto,*">
 
-            <ListBox Grid.Row="0" Classes="seg touch" Margin="16,12,16,0"
-                     IsVisible="{Binding !Rail, RelativeSource={RelativeSource AncestorType=local:EditInspector}}"
-                     SelectedIndex="{Binding EditSection}" AutomationProperties.Name="{l:T 'Edit tools'}">
-                <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Looks'}" AutomationProperties.Name="{l:T 'Looks'}">
-                    <materialIcons:MaterialIcon Kind="PaletteOutline" Width="20" Height="20"/>
-                </ListBoxItem>
-                <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Crop'}" AutomationProperties.Name="{l:T 'Crop'}">
-                    <materialIcons:MaterialIcon Kind="Crop" Width="20" Height="20"/>
-                </ListBoxItem>
-                <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Light'}" AutomationProperties.Name="{l:T 'Light'}">
-                    <materialIcons:MaterialIcon Kind="Brightness6" Width="20" Height="20"/>
-                </ListBoxItem>
-                <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Color'}" AutomationProperties.Name="{l:T 'Color'}">
-                    <materialIcons:MaterialIcon Kind="Thermometer" Width="20" Height="20"/>
-                </ListBoxItem>
-                <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Effects'}" AutomationProperties.Name="{l:T 'Effects'}">
-                    <materialIcons:MaterialIcon Kind="AutoFix" Width="20" Height="20"/>
-                </ListBoxItem>
-                <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Portrait'}" AutomationProperties.Name="{l:T 'Portrait'}"
-                             IsVisible="{Binding HasSkinSupport}">
-                    <materialIcons:MaterialIcon Kind="AccountOutline" Width="20" Height="20"/>
-                </ListBoxItem>
-                <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Frame'}" AutomationProperties.Name="{l:T 'Frame'}">
-                    <materialIcons:MaterialIcon Kind="ImageFrame" Width="20" Height="20"/>
-                </ListBoxItem>
-                <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Export'}" AutomationProperties.Name="{l:T 'Export'}">
-                    <materialIcons:MaterialIcon Kind="TrayArrowDown" Width="20" Height="20"/>
-                </ListBoxItem>
-            </ListBox>
+            <Panel Grid.Row="0" Margin="16,12,16,0" IsVisible="{Binding !Masks.Compact}">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                              IsVisible="{Binding !Rail, RelativeSource={RelativeSource AncestorType=local:EditInspector}}">
+                    <ListBox Classes="seg touch" SelectedIndex="{Binding EditSection}" AutomationProperties.Name="{l:T 'Edit tools'}">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem">
+                                <Setter Property="MinWidth" Value="44"/>
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Looks'}" AutomationProperties.Name="{l:T 'Looks'}">
+                            <materialIcons:MaterialIcon Kind="PaletteOutline" Width="20" Height="20"/>
+                        </ListBoxItem>
+                        <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Crop'}" AutomationProperties.Name="{l:T 'Crop'}">
+                            <materialIcons:MaterialIcon Kind="Crop" Width="20" Height="20"/>
+                        </ListBoxItem>
+                        <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Light'}" AutomationProperties.Name="{l:T 'Light'}">
+                            <materialIcons:MaterialIcon Kind="Brightness6" Width="20" Height="20"/>
+                        </ListBoxItem>
+                        <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Color'}" AutomationProperties.Name="{l:T 'Color'}">
+                            <materialIcons:MaterialIcon Kind="Thermometer" Width="20" Height="20"/>
+                        </ListBoxItem>
+                        <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Effects'}" AutomationProperties.Name="{l:T 'Effects'}">
+                            <materialIcons:MaterialIcon Kind="AutoFix" Width="20" Height="20"/>
+                        </ListBoxItem>
+                        <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Portrait'}" AutomationProperties.Name="{l:T 'Portrait'}"
+                                     IsVisible="{Binding HasSkinSupport}">
+                            <materialIcons:MaterialIcon Kind="AccountOutline" Width="20" Height="20"/>
+                        </ListBoxItem>
+                        <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Masks'}" AutomationProperties.Name="{l:T 'Masks'}">
+                            <materialIcons:MaterialIcon Kind="SelectionEllipse" Width="20" Height="20"/>
+                        </ListBoxItem>
+                        <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Frame'}" AutomationProperties.Name="{l:T 'Frame'}">
+                            <materialIcons:MaterialIcon Kind="ImageFrame" Width="20" Height="20"/>
+                        </ListBoxItem>
+                        <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Export'}" AutomationProperties.Name="{l:T 'Export'}">
+                            <materialIcons:MaterialIcon Kind="TrayArrowDown" Width="20" Height="20"/>
+                        </ListBoxItem>
+                    </ListBox>
+                </ScrollViewer>
+            </Panel>
 
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" IsVisible="{Binding Settings.EditIsLook}"
                           IsEnabled="{Binding Settings.HasPhoto}">
                 <StackPanel Margin="16,12,16,16" Spacing="10">
-                    <WrapPanel Orientation="Horizontal">
+                    <WrapPanel Orientation="Horizontal" IsVisible="{Binding !Masks.Compact}">
                         <Button Classes="link" Margin="0,0,16,0" Content="{l:T 'Copy settings'}" Command="{Binding CopySettingsCommand}"
                                 ToolTip.Tip="{l:T 'Look, border and sliders, without crop and rotation'}"/>
                         <Button Classes="link" Margin="0,0,16,0" Content="{l:T 'Paste'}" IsVisible="{Binding CanPaste}"
@@ -129,9 +143,6 @@
                                 </StackPanel>
                             </ToggleButton>
                         </StackPanel>
-                        <CheckBox Content="{l:T '100% view'}" IsChecked="{Binding DetailView}"
-                                  ToolTip.Tip="{l:T 'Show a piece of the full-size photo at its real pixels'}"
-                                  AutomationProperties.Name="{l:T 'Show the photo at 100 percent'}"/>
                         <local:SliderRow Label="{l:T 'Exposure'}"
                                          Minimum="-3" Maximum="3"
                                          Format="+0.0 EV;-0.0 EV;0.0 EV"
@@ -159,9 +170,6 @@
                             <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" IsVisible="{Binding Adjust.HasColor}" Command="{Binding Adjust.ResetColorCommand}"/>
                         </Grid>
                         <local:SegmentedControl Labels="{l:T 'Basic|HSL|Curves'}" SelectedIndex="{Binding Adjust.ColorPage}"/>
-                        <CheckBox Content="{l:T '100% view'}" IsChecked="{Binding DetailView}"
-                                  ToolTip.Tip="{l:T 'Show a piece of the full-size photo at its real pixels'}"
-                                  AutomationProperties.Name="{l:T 'Show the photo at 100 percent'}"/>
                         <StackPanel Spacing="12" IsVisible="{Binding Adjust.ColorIsBasic}">
                             <local:SliderRow Label="{l:T 'Temperature'}"
                                          Minimum="-100" Maximum="100"
@@ -203,9 +211,6 @@
                             <TextBlock Text="{l:T 'Portrait'}" Classes="section-title first"/>
                             <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" IsVisible="{Binding Adjust.HasPortrait}" Command="{Binding Adjust.ResetPortraitCommand}"/>
                         </Grid>
-                        <CheckBox Content="{l:T '100% view'}" IsChecked="{Binding DetailView}"
-                                  ToolTip.Tip="{l:T 'Show a piece of the full-size photo at its real pixels'}"
-                                  AutomationProperties.Name="{l:T 'Show the photo at 100 percent'}"/>
                         <local:SliderRow Label="{l:T 'Smooth skin'}"
                                          Hint="{l:T 'Skin smoothing'}"
                                          Minimum="0" Maximum="100"
@@ -230,14 +235,15 @@
                                          TrackColors="#8C8C8C,#C0705A,#F0352B,#F2A21B" Value="{Binding Adjust.BackgroundSaturation}"/>
                     </StackPanel>
 
+                    <StackPanel IsVisible="{Binding LookIsMasks}">
+                        <local:MaskPanel DataContext="{Binding Masks}"/>
+                    </StackPanel>
+
                     <StackPanel Spacing="12" IsVisible="{Binding LookIsEffects}">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="{l:T 'Effects'}" Classes="section-title first"/>
                             <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" IsVisible="{Binding Adjust.HasEffects}" Command="{Binding Adjust.ResetEffectsCommand}"/>
                         </Grid>
-                        <CheckBox Content="{l:T '100% view'}" IsChecked="{Binding DetailView}"
-                                  ToolTip.Tip="{l:T 'Show a piece of the full-size photo at its real pixels'}"
-                                  AutomationProperties.Name="{l:T 'Show the photo at 100 percent'}"/>
                         <StackPanel Spacing="6" IsVisible="{Binding ShowAiDenoise}">
                             <Button Classes="secondary" Height="40" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                     Content="{l:T 'AI denoise'}" Command="{Binding Adjust.EnableAiDenoiseCommand}"
@@ -246,7 +252,7 @@
                                              Minimum="0" Maximum="100"
                                              Format="0"
                                              Value="{Binding Adjust.AiDenoise}" IsVisible="{Binding Adjust.HasAiDenoise}"/>
-                            <TextBlock Classes="hint" TextWrapping="Wrap" Text="{l:T 'Visible in 100% view and on export.'}"
+                            <TextBlock Classes="hint" TextWrapping="Wrap" Text="{l:T 'Visible when zoomed in and on export.'}"
                                        IsVisible="{Binding Adjust.HasAiDenoise}"/>
                         </StackPanel>
                         <local:SliderRow Label="{l:T 'Luma noise'}"

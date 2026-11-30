@@ -819,11 +819,11 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     private static void RenderRecipeCardFile(string sourcePath, string destPath, PaletteExportSettings s,
-        PhotoAdjust? adjust, CancellationToken ct)
+        PhotoAdjust? adjust, PhSpectre.Masking.MaskSet? masks, CancellationToken ct)
     {
         var recipe = RecipeReader.Read(sourcePath)
             ?? throw new InvalidOperationException(Loc.T("No film recipe found in this photo"));
-        using var developed = PhotoPipeline.Develop(Services.FastDecode.LoadUpright(sourcePath), adjust, null, ct: ct);
+        using var developed = PhotoPipeline.Develop(Services.FastDecode.LoadUpright(sourcePath), adjust, null, ct: ct, masks: masks);
         var qr = s.BuildQrRenderOptions(PaletteImageRenderer.ReadMetadata(sourcePath), recipe);
         PaletteExportService.RenderRecipeCard(developed, recipe, destPath, s, null, qr);
     }
@@ -837,6 +837,7 @@ public partial class MainWindowViewModel : ViewModelBase
         var exportSettings = PaletteExportSettings.SnapshotFrom(Settings);
         var batchLook = Settings.CardLook;
         var batchAdjust = Settings.CardAdjust is { } ca ? ca with { Quarter = 0, Straighten = 0, Zoom = 1, PanX = 0, PanY = 0 } : null;
+        var batchMasks = Settings.CardMasks;
         _batchStartedAt = DateTime.UtcNow;
         BatchEtaText = "";
 
@@ -881,9 +882,10 @@ public partial class MainWindowViewModel : ViewModelBase
                     bool existed = File.Exists(destPath);
 
                     if (exportSettings.Mode == ExportMode.Recipe)
-                        await Task.Run(() => RenderRecipeCardFile(sourcePath, destPath, exportSettings, batchAdjust, renderToken));
+                        await Task.Run(() => RenderRecipeCardFile(sourcePath, destPath, exportSettings, batchAdjust, batchMasks, renderToken));
                     else
-                        await PaletteExportService.ExportAsync(sourcePath, destPath, exportSettings, renderToken, look: batchLook, adjust: batchAdjust);
+                        await PaletteExportService.ExportAsync(sourcePath, destPath, exportSettings, renderToken, look: batchLook, adjust: batchAdjust,
+                            masks: batchMasks);
 
                     var exportedEntry = exportedLookup.GetValueOrDefault(sourcePath);
                     if (exportedEntry != null) await Dispatcher.UIThread.InvokeAsync(() => exportedEntry.IsExported = true);

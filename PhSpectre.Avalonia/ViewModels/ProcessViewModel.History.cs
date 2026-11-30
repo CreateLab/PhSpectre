@@ -22,7 +22,7 @@ public partial class ProcessViewModel
 
     private PhotoEdit Capture() => new(_presetEntry?.Id, PresetStrength, PresetEnabled, _lutEntry?.Id, LutStrength, LutEnabled,
         CurrentFrame(ignoreEnabled: true), FrameEnabled, CurrentAdjustSettings(),
-        _savedEntry?.Id, SavedStrength, SavedEnabled);
+        _savedEntry?.Id, SavedStrength, SavedEnabled, Masks.Value);
 
     private void CommitSoon()
     {
@@ -97,6 +97,7 @@ public partial class ProcessViewModel
             }
             FrameEnabled = s.FrameOn;
             Adjust.Load(s.Adjust);
+            Masks.Load(s.Masks);
             _applyingFrame = true; SelectedFrame = null; _applyingFrame = false;
         }
         finally { _restoring = false; }

@@ -1,5 +1,8 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Text;
 using System.Text.Json;
+using PhSpectre.Masking;
 using PhSpectre.Rendering;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Metadata.Profiles.Exif;
@@ -8,7 +11,7 @@ namespace PhSpectre.Services;
 
 public sealed record PhotoEdit(string? PresetId, double PresetStrength, bool PresetOn,
     string? LutId, double LutStrength, bool LutOn, PhotoFrame? Frame, bool FrameOn, PhotoAdjust Adjust,
-    string? SavedId = null, double SavedStrength = 100, bool SavedOn = true)
+    string? SavedId = null, double SavedStrength = 100, bool SavedOn = true, MaskSet? Masks = null)
 {
     public PhotoEdit WithGeometryOf(PhotoAdjust? other)
     {
@@ -32,6 +35,7 @@ public sealed class PhotoEditStore
 
     private readonly string _path;
     private readonly object _gate = new();
+    private readonly ConditionalWeakTable<Item, string> _written = new();
     private Dictionary<string, Item> _items = [];
 
     public PhotoEditStore(string path)
@@ -93,11 +97,24 @@ public sealed class PhotoEditStore
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             var temp = _path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(_items));
+            File.WriteAllText(temp, Json());
             File.Move(temp, _path, overwrite: true);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
         }
+    }
+
+    // Only changed photos are serialized again: brush strokes make the whole file too slow to rebuild on every change.
+    private string Json()
+    {
+        var text = new StringBuilder("{");
+        foreach (var (key, item) in _items)
+        {
+            if (text.Length > 1) text.Append(',');
+            text.Append(JsonSerializer.Serialize(key)).Append(':')
+                .Append(_written.GetValue(item, static i => JsonSerializer.Serialize(i)));
+        }
+        return text.Append('}').ToString();
     }
 }

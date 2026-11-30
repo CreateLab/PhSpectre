@@ -41,7 +41,7 @@ public partial class ProcessViewModel
         _commitTimer?.Stop();
         _undo.Clear(); _redo.Clear();
         if (stored != null) Show(stored);
-        else Adjust.Load(new PhotoAdjust());
+        else { Adjust.Load(new PhotoAdjust()); Masks.Load(null); }
         _committed = Capture();
         CopyStatus = "";
         _restoring = true;

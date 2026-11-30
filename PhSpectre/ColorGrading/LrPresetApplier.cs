@@ -31,7 +31,7 @@ public static class LrPresetApplier
 
     public static void Apply(Image<Rgb24> image, LrPreset preset, float strength = 1f, bool vignetteAndGrain = true,
         bool detail = true, int photoLongSide = 0, NoiseReduction.NoiseProfile? noise = null, SkinMask? skin = null,
-        bool clean = true)
+        bool clean = true, FramePart? frame = null)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(preset);
@@ -43,7 +43,7 @@ public static class LrPresetApplier
         LutApplier.Apply(image, Baked.GetValue(preset, Bake), strength);
         float sharpen = Math.Clamp(preset.Get("Sharpness") / 150f, 0f, 1f) * strength;
         if (detail && sharpen > 0f) PhotoAdjust.Sharpen(image, sharpen, photoLongSide);
-        if (vignetteAndGrain) ApplyVignetteAndGrain(image, preset, strength, photoLongSide);
+        if (vignetteAndGrain) ApplyVignetteAndGrain(image, preset, strength, photoLongSide, frame);
     }
 
     private static void ReduceNoise(Image<Rgb24> image, LrPreset p, float strength, NoiseReduction.NoiseProfile? noise)
@@ -111,7 +111,7 @@ public static class LrPresetApplier
         return new CubeLut(p.Name, true, BakeSize, Vector3.Zero, Vector3.One, data);
     }
 
-    private static void ApplyVignetteAndGrain(Image<Rgb24> image, LrPreset p, float strength, int photoLongSide)
+    private static void ApplyVignetteAndGrain(Image<Rgb24> image, LrPreset p, float strength, int photoLongSide, FramePart? frame)
     {
         float vig = p.Get("PostCropVignetteAmount") / 100f * strength;
         float mid = p.Values.TryGetValue("PostCropVignetteMidpoint", out var m) ? m / 100f : 0.5f;
@@ -119,12 +119,14 @@ public static class LrPresetApplier
         if (vig == 0f && grain == 0f) return;
         float cell = FilmGrain.CellSize(photoLongSide, p.Values.TryGetValue("GrainSize", out var size) ? size : FilmGrain.DefaultSize);
 
-        int w = image.Width, h = image.Height;
+        var (w, h, left, top) = frame is { Records: false }
+            ? (frame.Frame.Width, frame.Frame.Height, frame.Area.X, frame.Area.Y)
+            : (image.Width, image.Height, 0, 0);
         float cx = (w - 1) / 2f, cy = (h - 1) / 2f;
         float inv = 1f / MathF.Sqrt(cx * cx + cy * cy);
         float start = 0.2f + 0.6f * mid;
 
-        Parallel.For(0, h, y =>
+        Parallel.For(0, image.Height, y =>
         {
             var row = image.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
             for (int x = 0; x < row.Length; x++)
@@ -134,14 +136,14 @@ public static class LrPresetApplier
 
                 if (vig != 0f)
                 {
-                    float dx = x - cx, dy = y - cy;
+                    float dx = left + x - cx, dy = top + y - cy;
                     float t = Smooth(start, 1f, MathF.Sqrt(dx * dx + dy * dy) * inv) * 0.8f;
                     c = vig < 0 ? c * (1f + vig * t) : c + (Vector3.One - c) * (vig * t);
                 }
                 if (grain != 0f)
                 {
                     float luma = Luma(c);
-                    float n = FilmGrain.Sample(x, y, cell);
+                    float n = FilmGrain.Sample(left + x, top + y, cell);
                     c += new Vector3(n * grain * 0.15f * 4f * luma * (1f - luma));
                 }
                 px.R = ToByte(c.X); px.G = ToByte(c.Y); px.B = ToByte(c.Z);

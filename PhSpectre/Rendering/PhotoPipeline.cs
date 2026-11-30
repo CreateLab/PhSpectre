@@ -1,4 +1,5 @@
 using PhSpectre.ColorGrading;
+using PhSpectre.Masking;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 
@@ -7,7 +8,7 @@ namespace PhSpectre.Rendering;
 public static class PhotoPipeline
 {
     public static Image<Rgb24> Develop(Image<Rgb24> photo, PhotoAdjust? adjust, GradeStack? look, SkinMask? skin = null,
-        IProgress<double>? progress = null, CancellationToken ct = default)
+        IProgress<double>? progress = null, CancellationToken ct = default, MaskSet? masks = null, IMaskMaps? maps = null)
     {
         ArgumentNullException.ThrowIfNull(photo);
         var img = photo;
@@ -29,7 +30,20 @@ public static class PhotoPipeline
             if (skin == null && (settings.NeedsMask || look is { SmoothsSkin: true }))
                 skin = SkinRetouch.Segmenter?.Segment(img);
             Action<Image<Rgb24>>? lookCleaning = look is { Cleans: true } ? i => look.Clean(i, noise, skin) : null;
+            var local = masks is { HasActive: true } ? new MaskSet(masks.Items.Where(m => m.IsActive).ToArray()) : null;
+            GeometryMap map = default;
+            if (local != null)
+            {
+                map = GeometryMap.For(settings, img.Width, img.Height);
+                if (maps == null)
+                {
+                    var sources = new MaskSources(img, skin);
+                    sources.Prepare(local, img, ct);
+                    maps = sources;
+                }
+            }
             if (!settings.IsNoOp || lookCleaning != null) img = settings.RenderOwned(img, skin, lookCleaning, noise);
+            if (local != null) MaskRenderer.Apply(img, local, map, maps, ct: ct);
             look?.Apply(img, clean: false);
             return img;
         }

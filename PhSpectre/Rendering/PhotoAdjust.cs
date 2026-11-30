@@ -112,56 +112,24 @@ public sealed record PhotoAdjust
         var a = Normalized();
         int w = a.Quarter % 2 == 1 ? photoH : photoW;
         int h = a.Quarter % 2 == 1 ? photoW : photoH;
-        return CropSize(w, h, a);
+        return GeometryPlan.CropSize(w, h, a);
     }
 
     public (float X, float Y) ClampedPan(int photoW, int photoH)
     {
         var a = Normalized();
-        int w = a.Quarter % 2 == 1 ? photoH : photoW;
-        int h = a.Quarter % 2 == 1 ? photoW : photoH;
-        var (cw, ch) = CropSize(w, h, a);
-        var (dx, dy) = FitOffset(w, h, cw, ch, a.Straighten, a.PanX * cw, a.PanY * ch);
-        return (cw == 0 ? 0f : (float)(dx / cw), ch == 0 ? 0f : (float)(dy / ch));
+        var plan = GeometryPlan.For(a, photoW, photoH);
+        return (plan.CropWidth == 0 ? 0f : (float)(plan.Dx / plan.CropWidth), plan.CropHeight == 0 ? 0f : (float)(plan.Dy / plan.CropHeight));
     }
 
-    private static (double, double) FitOffset(int w, int h, int cw, int ch, float degrees, double dx, double dy)
-    {
-        if (dx == 0 && dy == 0) return (0, 0);
-        double t = degrees * Math.PI / 180.0, cos = Math.Cos(t), sin = Math.Sin(t);
-        bool Fits(double k)
-        {
-            double x = dx * k, y = dy * k;
-            double ex = Math.Abs(x * cos + y * sin) + cw / 2.0 * Math.Abs(cos) + ch / 2.0 * Math.Abs(sin);
-            double ey = Math.Abs(-x * sin + y * cos) + cw / 2.0 * Math.Abs(sin) + ch / 2.0 * Math.Abs(cos);
-            return ex <= w / 2.0 - 1 && ey <= h / 2.0 - 1;
-        }
-        if (Fits(1)) return (dx, dy);
-        double lo = 0, hi = 1;
-        for (int i = 0; i < 24; i++) { double mid = (lo + hi) / 2; if (Fits(mid)) lo = mid; else hi = mid; }
-        return (dx * lo, dy * lo);
-    }
-
-    private static (int, int) CropSize(int w, int h, PhotoAdjust a)
-    {
-        double r = a.Aspect ?? (double)w / h;
-        double t = Math.Abs(a.Straighten) * Math.PI / 180.0;
-        double cos = Math.Cos(t), sin = Math.Sin(t);
-        double ch = Math.Min(h / (r * sin + cos), w / (r * cos + sin));
-        ch /= a.Zoom;
-        int outH = Math.Max(1, (int)Math.Floor(ch));
-        int outW = Math.Max(1, (int)Math.Floor(ch * r));
-        return (Math.Min(outW, w), Math.Min(outH, h));
-    }
-
-    public Image<Rgb24> Render(Image<Rgb24> photo, SkinMask? skin = null, Action<Image<Rgb24>>? alsoClean = null)
+    public Image<Rgb24> Render(Image<Rgb24> photo, SkinMask? skin = null, Action<Image<Rgb24>>? alsoClean = null, FramePart? frame = null)
     {
         ArgumentNullException.ThrowIfNull(photo);
-        return RenderOwned(photo.Clone(), skin, alsoClean);
+        return RenderOwned(photo.Clone(), skin, alsoClean, frame: frame);
     }
 
     internal Image<Rgb24> RenderOwned(Image<Rgb24> owned, SkinMask? skin = null, Action<Image<Rgb24>>? alsoClean = null,
-        NoiseReduction.NoiseProfile? noise = null)
+        NoiseReduction.NoiseProfile? noise = null, FramePart? frame = null)
     {
         var a = Normalized();
         var img = owned;
@@ -171,37 +139,15 @@ public sealed record PhotoAdjust
             alsoClean?.Invoke(img);
             if (a.HasGeometry)
             {
+                var plan = GeometryPlan.For(a, img.Width, img.Height);
                 if (a.Quarter != 0)
                     img.Mutate(x => x.Rotate(a.Quarter switch { 1 => RotateMode.Rotate90, 2 => RotateMode.Rotate180, _ => RotateMode.Rotate270 }));
-                var (cw, ch) = CropSize(img.Width, img.Height, a);
-                var (dx, dy) = FitOffset(img.Width, img.Height, cw, ch, a.Straighten, a.PanX * cw, a.PanY * ch);
-                if (a.Straighten != 0f)
-                {
-                    double t = a.Straighten * Math.PI / 180.0, cos = Math.Cos(t), sin = Math.Sin(t);
-                    double sx = img.Width / 2.0 + dx * cos + dy * sin, sy = img.Height / 2.0 - dx * sin + dy * cos;
-                    double bw = cw * Math.Abs(cos) + ch * Math.Abs(sin), bh = cw * Math.Abs(sin) + ch * Math.Abs(cos);
-                    int hw = (int)Math.Ceiling(bw / 2) + 4, hh = (int)Math.Ceiling(bh / 2) + 4;
-                    int px = (int)Math.Round(sx), py = (int)Math.Round(sy);
-                    var region = new Rectangle(px - hw, py - hh, hw * 2, hh * 2);
-                    if (region.X >= 0 && region.Y >= 0 && region.Right <= img.Width && region.Bottom <= img.Height
-                        && (region.Width < img.Width || region.Height < img.Height))
-                    {
-                        img.Mutate(x => x.Crop(region).Rotate(a.Straighten));
-                        double ox = (sx - px) * cos - (sy - py) * sin, oy = (sx - px) * sin + (sy - py) * cos;
-                        int rx = Math.Clamp((int)Math.Round((img.Width - cw) / 2.0 + ox), 0, Math.Max(0, img.Width - cw));
-                        int ry = Math.Clamp((int)Math.Round((img.Height - ch) / 2.0 + oy), 0, Math.Max(0, img.Height - ch));
-                        img.Mutate(x => x.Crop(new Rectangle(rx, ry, Math.Min(cw, img.Width - rx), Math.Min(ch, img.Height - ry))));
-                        ApplyTone(img, a);
-                        return img;
-                    }
-                    img.Mutate(x => x.Rotate(a.Straighten));
-                }
-                int cx = Math.Clamp((int)Math.Round((img.Width - cw) / 2.0 + dx), 0, Math.Max(0, img.Width - cw));
-                int cy = Math.Clamp((int)Math.Round((img.Height - ch) / 2.0 + dy), 0, Math.Max(0, img.Height - ch));
-                var rect = new Rectangle(cx, cy, Math.Min(cw, img.Width - cx), Math.Min(ch, img.Height - cy));
-                if (rect.Width != img.Width || rect.Height != img.Height) img.Mutate(x => x.Crop(rect));
+                if (plan.Region is { } region) img.Mutate(x => x.Crop(region).Rotate(a.Straighten));
+                else if (a.Straighten != 0f) img.Mutate(x => x.Rotate(a.Straighten));
+                var crop = plan.CropOf(img.Width, img.Height);
+                if (crop.Width != img.Width || crop.Height != img.Height) img.Mutate(x => x.Crop(crop));
             }
-            ApplyTone(img, a);
+            ApplyTone(img, a, frame: frame);
             return img;
         }
         catch { img.Dispose(); throw; }
@@ -223,11 +169,11 @@ public sealed record PhotoAdjust
         catch { img.Dispose(); throw; }
     }
 
-    internal void ToneInPlace(Image<Rgb24> img, bool wholeFrameEffects, int photoLongSide)
+    internal void ToneInPlace(Image<Rgb24> img, bool wholeFrameEffects, int photoLongSide, FramePart? frame = null)
     {
         var a = Normalized();
         if (!wholeFrameEffects) a = a with { Glow = 0, Halation = 0, Vignette = 0, Grain = 0 };
-        ApplyTone(img, a, photoLongSide);
+        ApplyTone(img, a, photoLongSide, frame);
     }
 
     internal void CleanInPlace(Image<Rgb24> img, NoiseReduction.NoiseProfile? profile, SkinMask? skin)
@@ -255,27 +201,30 @@ public sealed record PhotoAdjust
         if (HasBackground) Rendering.BackgroundBlur.Apply(img, BackgroundBlur, BackgroundLight, BackgroundSaturation, skin);
     }
 
-    private static void ApplyTone(Image<Rgb24> img, PhotoAdjust a, int photoLongSide = 0)
+    internal delegate void RowTone(Span<Rgb24> row);
+
+    internal RowTone? ToneRows()
     {
-        bool light = a.Contrast != 0f || a.Highlights != 0f || a.Shadows != 0f || a.Whites != 0f || a.Blacks != 0f;
-        bool colour = a.Saturation != 0f || a.Vibrance != 0f;
-        bool wbOn = a.Temperature != 0f || a.Tint != 0f;
-        if (!light && !colour && !wbOn) { if (a.Exposure != 0f) ApplyExposure(img, a.Exposure); }
-        else
-        {
-            var gain = ToneMath.WhiteBalanceGain(a.Temperature, a.Tint) * MathF.Pow(2f, a.Exposure);
-            bool linear = gain != System.Numerics.Vector3.One;
-            float con = a.Contrast / 100f, hi = a.Highlights / 100f, sh = a.Shadows / 100f, wh = a.Whites / 100f, bl = a.Blacks / 100f;
-            float sat = a.Saturation / 100f, vib = a.Vibrance / 100f;
-            var settings = new ToneMath.ToneSettings(gain, linear, light, colour, con, hi, sh, wh, bl, sat, vib);
-            Parallel.For(0, img.Height, y => ToneMath.ToneRow(img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span, settings));
-        }
+        bool light = Contrast != 0f || Highlights != 0f || Shadows != 0f || Whites != 0f || Blacks != 0f;
+        bool colour = Saturation != 0f || Vibrance != 0f;
+        bool wbOn = Temperature != 0f || Tint != 0f;
+        if (!light && !colour && !wbOn) return Exposure != 0f ? ExposureRows(Exposure) : null;
+        var gain = ToneMath.WhiteBalanceGain(Temperature, Tint) * MathF.Pow(2f, Exposure);
+        var settings = new ToneMath.ToneSettings(gain, gain != System.Numerics.Vector3.One, light, colour, Contrast / 100f,
+            Highlights / 100f, Shadows / 100f, Whites / 100f, Blacks / 100f, Saturation / 100f, Vibrance / 100f);
+        return row => ToneMath.ToneRow(row, settings);
+    }
+
+    private static void ApplyTone(Image<Rgb24> img, PhotoAdjust a, int photoLongSide = 0, FramePart? frame = null)
+    {
+        if (a.ToneRows() is { } tone)
+            Parallel.For(0, img.Height, y => tone(img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span));
         if (a.Mix is { IsNeutral: false } mix) ColorGrading.LutApplier.Apply(img, mix.Lut);
         if (a.Sharpness > 0f) Sharpen(img, a.Sharpness / 100f, photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height));
-        LightEffects.Apply(img, a.Glow / 100f, a.Halation / 100f);
+        LightEffects.Apply(img, a.Glow / 100f, a.Halation / 100f, frame);
         if (a.Vignette != 0f || a.Grain > 0f)
             ApplyVignetteGrain(img, a.Vignette / 100f, a.Grain / 100f,
-                FilmGrain.CellSize(photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height)));
+                FilmGrain.CellSize(photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height)), frame);
     }
 
     internal static void Sharpen(Image<Rgb24> img, float amount, int photoLongSide)
@@ -295,11 +244,13 @@ public sealed record PhotoAdjust
         });
     }
 
-    private static void ApplyVignetteGrain(Image<Rgb24> img, float vig, float grain, float grainCell)
+    private static void ApplyVignetteGrain(Image<Rgb24> img, float vig, float grain, float grainCell, FramePart? frame)
     {
-        int w = img.Width, h = img.Height;
+        var (w, h, left, top) = frame is { Records: false }
+            ? (frame.Frame.Width, frame.Frame.Height, frame.Area.X, frame.Area.Y)
+            : (img.Width, img.Height, 0, 0);
         float cx = (w - 1) / 2f, cy = (h - 1) / 2f, inv = 1f / MathF.Sqrt(cx * cx + cy * cy + 1e-6f);
-        Parallel.For(0, h, y =>
+        Parallel.For(0, img.Height, y =>
         {
             var row = img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
             for (int x = 0; x < row.Length; x++)
@@ -307,21 +258,21 @@ public sealed record PhotoAdjust
                 var c = new System.Numerics.Vector3(row[x].R, row[x].G, row[x].B) / 255f;
                 if (vig != 0f)
                 {
-                    float dx = x - cx, dy = y - cy;
+                    float dx = left + x - cx, dy = top + y - cy;
                     float t = ToneMath.Smooth(0.5f, 1f, MathF.Sqrt(dx * dx + dy * dy) * inv) * 0.8f;
                     c = vig < 0 ? c * (1f + vig * t) : c + (System.Numerics.Vector3.One - c) * (vig * t);
                 }
                 if (grain > 0f)
                 {
                     float luma = ToneMath.Luma(c);
-                    c += new System.Numerics.Vector3(FilmGrain.Sample(x, y, grainCell) * grain * 0.6f * luma * (1f - luma));
+                    c += new System.Numerics.Vector3(FilmGrain.Sample(left + x, top + y, grainCell) * grain * 0.6f * luma * (1f - luma));
                 }
                 row[x] = new Rgb24(ToneMath.ToByte(c.X), ToneMath.ToByte(c.Y), ToneMath.ToByte(c.Z));
             }
         });
     }
 
-    private static void ApplyExposure(Image<Rgb24> img, float stops)
+    private static RowTone ExposureRows(float stops)
     {
         var table = new byte[256];
         float gain = MathF.Pow(2f, stops);
@@ -330,11 +281,10 @@ public sealed record PhotoAdjust
             float lin = ToneMath.SrgbToLinear(i / 255f) * gain;
             table[i] = (byte)Math.Clamp((int)MathF.Round(ToneMath.LinearToSrgb(Math.Min(lin, 1f)) * 255f), 0, 255);
         }
-        Parallel.For(0, img.Height, y =>
+        return row =>
         {
-            var row = img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
             for (int x = 0; x < row.Length; x++)
                 row[x] = new Rgb24(table[row[x].R], table[row[x].G], table[row[x].B]);
-        });
+        };
     }
 }

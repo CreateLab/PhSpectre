@@ -26,7 +26,9 @@ The app has three modes: **Edit** (one photo, three tabs: Look · Frame · Expor
 - **Export** — JPEG or PNG, original size, half size or a social preset (square, IG post, story, TG landscape). One Export button for everything, and "Export all" for a whole folder. The exported photo keeps its date, camera and lens; the location is never copied.
 - **Each photo keeps its edits** — also after a restart. Copy the settings and paste them to one photo or to all.
 - **Colour** — hue, saturation and luminance of eight colour ranges, and tone curves. Save the current settings, preset and LUT as a look of your own and share it as a `.phlook` file.
-- **AI denoise** — our own on-device model, under Effects; the result shows in the 100% view and in the export. It runs on the GPU or NPU on Windows and supported Android devices (the button is hidden elsewhere) and on the CPU on Linux and macOS.
+- **AI denoise** — our own on-device model, under Effects; the result shows when you zoom in and in the export. It runs on the GPU or NPU on Windows and supported Android devices (the button is hidden elsewhere) and on the CPU on Linux and macOS.
+- **Masks** — adjust a part of the photo: a person (or only their skin, hair or clothes), the main subject, the subject inside a frame you draw, a radial or linear gradient, or a brush. Add, subtract and intersect them, invert any part or the whole mask, then set exposure, contrast, highlights, shadows, whites, blacks, temperature, tint, vibrance, saturation and sharpness for it. Masks stay on their objects when you crop, rotate or straighten. Both models that find people and subjects run on the device; nothing is sent anywhere.
+- **Zoom** — pinch, scroll or double-tap into the photo; what you see is rendered from the full-size file, masks, noise reduction and grain included.
 - **Background** — blur, darken or fade what is behind the people in a photo. The on-device model that finds skin also finds the people; nothing is sent anywhere.
 - **Palette** — dominant colors from any JPEG or HEIF/HEIC photo, k-means++ in HSL space, auto or fixed color count.
 - **Recipe** — auto-detects a Fujifilm JPEG/HEIF's in-camera film simulation recipe straight from the MakerNote (white balance + shift, dynamic range, tone curve, sharpness, grain, color chrome, all of it) and renders it as its own card.
@@ -139,7 +141,7 @@ GitHub APKs. One-time setup: create an upload key (`keytool -genkeypair -v -keys
 Then:
 
 ```powershell
-.\scripts\build-play-aab.ps1 -VersionCode 23      # versionCode must be higher than the last upload
+.\scripts\build-play-aab.ps1 -VersionCode 24      # versionCode must be higher than the last upload
 ```
 
 It builds with `-p:PlayStoreBuild=true` (no INTERNET permission, no GitHub update check) and prints the signed
@@ -222,6 +224,10 @@ Self-contained — no .NET runtime required on the target machine.
 | `↑` / `↓` | Navigate file list |
 | `Ctrl+S` | Export the current photo |
 | Hold `\` | Show the original (Before) |
+| Mouse wheel, double click | Zoom at the pointer, switch between fit and 100% |
+| `[` / `]` | Brush size (Masks) |
+| Hold `Alt` | Erase with the brush (Masks) |
+| Hold `Space` or middle button | Move the picture while a mask tool is active |
 
 ## CLI
 

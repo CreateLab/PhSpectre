@@ -51,9 +51,10 @@ internal sealed class CardRenderController
 
             var adjust = settings.CardAdjust;
             var look = settings.CardLook;
+            var masks = settings.CardMasks;
             var upright = working;
             working = null;
-            working = await Task.Run(() => PhotoPipeline.Develop(upright, adjust, look, ct: token));
+            working = await Task.Run(() => PhotoPipeline.Develop(upright, adjust, look, ct: token, masks: masks));
             token.ThrowIfCancellationRequested();
 
             var file = NewFile();

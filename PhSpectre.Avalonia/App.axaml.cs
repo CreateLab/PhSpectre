@@ -18,6 +18,7 @@ public partial class App : Application
     {
         // Before any XAML or view model reads a string.
         Loc.Use(SettingsStorage.Load().Language);
+        PhSpectre.Masking.MaskSetConverter.Skipped = message => AppLogger.LogError(message);
         AvaloniaXamlLoader.Load(this);
         Views.SliderTapToSeek.Register();
     }

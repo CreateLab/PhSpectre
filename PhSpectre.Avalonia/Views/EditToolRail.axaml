@@ -30,6 +30,9 @@
                          IsVisible="{Binding HasSkinSupport}">
                 <materialIcons:MaterialIcon Kind="AccountOutline" Width="22" Height="22"/>
             </ListBoxItem>
+            <ListBoxItem Padding="0" MinHeight="44" ToolTip.Tip="{l:T 'Masks'}" AutomationProperties.Name="{l:T 'Masks'}">
+                <materialIcons:MaterialIcon Kind="SelectionEllipse" Width="22" Height="22"/>
+            </ListBoxItem>
             <ListBoxItem Padding="0" MinHeight="44" ToolTip.Tip="{l:T 'Frame'}" AutomationProperties.Name="{l:T 'Frame'}">
                 <materialIcons:MaterialIcon Kind="ImageFrame" Width="22" Height="22"/>
             </ListBoxItem>

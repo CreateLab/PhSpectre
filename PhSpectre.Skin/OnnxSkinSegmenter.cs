@@ -1,5 +1,6 @@
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
+using PhSpectre.Masking;
 using PhSpectre.Rendering;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Advanced;
@@ -9,7 +10,8 @@ namespace PhSpectre.Skin;
 
 public sealed class OnnxSkinSegmenter : ISkinSegmenter
 {
-    private const int Size = 256, Classes = 6, Background = 0, BodySkin = 2, FaceSkin = 3;
+    private const int Size = 256, Classes = SegmentationResult.Classes;
+    private const int Background = (int)PersonClass.Background, BodySkin = (int)PersonClass.BodySkin, FaceSkin = (int)PersonClass.FaceSkin;
 
     private readonly Action<Exception>? _onError;
     private readonly Func<SessionOptions>? _accelerator;
@@ -129,6 +131,7 @@ public sealed class OnnxSkinSegmenter : ISkinSegmenter
 
             var skin = new float[Size * Size];
             var person = new float[Size * Size];
+            var planes = Enumerable.Range(0, Classes).Select(_ => new float[Size * Size]).ToArray();
             Span<float> score = stackalloc float[Classes];
             for (int n = 0; n < skin.Length; n++)
             {
@@ -137,8 +140,9 @@ public sealed class OnnxSkinSegmenter : ISkinSegmenter
                 for (int c = 0; c < Classes; c++) sum += score[c] = MathF.Exp(logits[n * Classes + c] - max);
                 skin[n] = (score[BodySkin] + score[FaceSkin]) / sum;
                 person[n] = 1f - score[Background] / sum;
+                for (int c = 0; c < Classes; c++) planes[c][n] = score[c] / sum;
             }
-            return new SkinMask(skin, Size, Size).WithPeople(person, photo);
+            return new SkinMask(skin, Size, Size).WithPeople(person, photo).WithClasses(new SegmentationResult(planes, Size, Size));
         }
         catch (OnnxRuntimeException ex)
         {

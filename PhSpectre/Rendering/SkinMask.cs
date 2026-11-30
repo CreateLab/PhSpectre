@@ -1,3 +1,4 @@
+using PhSpectre.Masking;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 
@@ -20,6 +21,7 @@ public sealed class SkinMask
     public double Across { get; private init; } = 1;
     public double Down { get; private init; } = 1;
     internal BackgroundBlur.Subject? Subject { get; private init; }
+    public SegmentationResult? Classes { get; private init; }
 
     public SkinMask(float[] values, int width, int height)
     {
@@ -38,6 +40,7 @@ public sealed class SkinMask
         _values = whole._values;
         Width = whole.Width; Height = whole.Height; Coverage = whole.Coverage;
         Subject = whole.Subject;
+        Classes = whole.Classes;
     }
 
     public SkinMask WithPeople(float[] person, Image<Rgb24> photo)
@@ -46,6 +49,12 @@ public sealed class SkinMask
         ArgumentNullException.ThrowIfNull(photo);
         if (person.Length != _values.Length) throw new ArgumentException("The mask does not match its size.", nameof(person));
         return new SkinMask(this) { Subject = new BackgroundBlur.Subject(person, Width, Height, photo) };
+    }
+
+    public SkinMask WithClasses(SegmentationResult classes)
+    {
+        ArgumentNullException.ThrowIfNull(classes);
+        return new SkinMask(this) { Classes = classes, Left = Left, Top = Top, Across = Across, Down = Down };
     }
 
     public SkinMask Piece(Rectangle rect, int photoWidth, int photoHeight) => new(this)

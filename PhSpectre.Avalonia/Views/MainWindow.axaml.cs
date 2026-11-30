@@ -49,12 +49,16 @@ public partial class MainWindow : Window
         else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.Y) { if (p.RedoCommand.CanExecute(null)) p.RedoCommand.Execute(null); e.Handled = true; }
         else if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.S) { _ = EditActions.ExportAsync(this, p); e.Handled = true; }
         else if (e.KeyModifiers == KeyModifiers.None && (e.Key == Key.OemBackslash || e.Key == Key.OemPipe)) { p.ShowOriginal = true; e.Handled = true; }
+        else if (p.LookIsMasks && p.Masks.IsBrush && e.Key is Key.OemOpenBrackets or Key.OemCloseBrackets)
+        { p.Masks.BrushSize += e.Key == Key.OemOpenBrackets ? -4 : 4; e.Handled = true; }
+        else if (e.Key == Key.Space && p.LookIsMasks) { p.PanHeld = true; e.Handled = true; }
         else if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.D1 or Key.D2 or Key.D3)
         { m.Settings.EditTab = e.Key - Key.D1; e.Handled = true; }
     }
 
     private void OnEditKeyUp(object? sender, KeyEventArgs e)
     {
+        if (DataContext is MainWindowViewModel held && e.Key == Key.Space) held.Settings.Process.PanHeld = false;
         if (DataContext is MainWindowViewModel m && (e.Key == Key.OemBackslash || e.Key == Key.OemPipe))
             m.Settings.Process.ShowOriginal = false;
     }

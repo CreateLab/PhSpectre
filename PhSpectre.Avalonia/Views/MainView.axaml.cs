@@ -50,14 +50,25 @@ public partial class MainView : UserControl
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);
-        SheetBorder.Height = Math.Clamp(e.NewSize.Height * 0.42, 300, 520);
+        SizeSheet(e.NewSize.Height);
         if (DataContext is MainViewModel vm) vm.IsWide = e.NewSize.Width >= WideBreakpoint;
     }
+
+    private const double CompactSheetHeight = 250;
+
+    private void SizeSheet(double height) => SheetBorder.Height =
+        DataContext is MainViewModel { Settings: { IsEditMode: true, Process.Masks.Compact: true } }
+            ? CompactSheetHeight
+            : Math.Clamp(height * 0.42, 300, 520);
 
     private void WireViewModel()
     {
         if (DataContext is not MainViewModel vm) return;
         vm.IsWide = Bounds.Width >= WideBreakpoint;
+        vm.Settings.Process.Masks.PropertyChanged += (_, e) =>
+        {
+            if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(MasksViewModel.Compact)) SizeSheet(Bounds.Height);
+        };
 
         // Resolved per call: on Android there is no TopLevel yet when the DataContext is set.
         vm.PickImageAsync  = () => FileDialogService.PickImageAsync(RequireTopLevel());

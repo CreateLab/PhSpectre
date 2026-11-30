@@ -63,7 +63,9 @@ public partial class SettingsViewModel
 
     public PhSpectre.ColorGrading.GradeStack? CardLook => FrameType == FrameType.Card && IsEditMode ? _process?.LookStack() : null;
     public PhSpectre.Rendering.PhotoAdjust? CardAdjust => IsEditMode && FrameType is FrameType.Card or FrameType.RecipeCard ? _process?.AdjustForCard() : null;
-    public string CardLookKey => (CardLook == null ? "" : _process!.LookKey) + (CardAdjust is { } a ? "|" + a : "");
+    public PhSpectre.Masking.MaskSet? CardMasks => IsEditMode && FrameType is FrameType.Card or FrameType.RecipeCard ? _process?.MasksForCard() : null;
+    public string CardLookKey => (CardLook == null ? "" : _process!.LookKey) + (CardAdjust is { } a ? "|" + a : "")
+        + (CardMasks is { } m ? "|" + System.Text.Json.JsonSerializer.Serialize(m) : "");
     public bool IsRecipeCardType => FrameType == FrameType.RecipeCard;
     public bool EditIsLook => EditTab == 0;
     public bool EditIsFrame => EditTab == 1;

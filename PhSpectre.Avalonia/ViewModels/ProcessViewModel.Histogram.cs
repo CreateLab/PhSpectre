@@ -11,7 +11,7 @@ public partial class ProcessViewModel
     private ImageHistogram? _originalHistogram, _resultHistogram;
 
     public ImageHistogram? Histogram => ShowOriginal || Graded == null ? _originalHistogram : _resultHistogram;
-    public bool ShowHistogramPanel => ShowHistogram && HasPhoto && !LookIsCrop && !IsDetailActive && Histogram != null;
+    public bool ShowHistogramPanel => ShowHistogram && HasPhoto && !LookIsCrop && Histogram != null;
     public double HistogramWidth => PhoneStage ? 140 : 220;
     public double HistogramHeight => PhoneStage ? 70 : 110;
 

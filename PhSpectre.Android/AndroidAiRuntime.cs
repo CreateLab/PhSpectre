@@ -8,6 +8,7 @@ using PhSpectre.Avalonia.Services;
 using PhSpectre.Denoise;
 using PhSpectre.Rendering;
 using PhSpectre.Skin;
+using PhSpectre.Subject;
 using Environment = System.Environment;
 
 namespace PhSpectre.Android;
@@ -26,6 +27,7 @@ internal static class AndroidAiRuntime
                 : IntPtr.Zero);
 
         OnnxSkinSegmenter.Register(ex => AppLogger.LogError("Skin model failed", ex), qualcomm ? () => Qualcomm(false) : null);
+        OnnxSubjectSegmenter.Register(ex => AppLogger.LogError("Subject model failed", ex));
 
         long version = context.PackageManager!.GetPackageInfo(context.PackageName!, 0)!.LongVersionCode;
         var engine = new OnnxDenoiseEngine($"{version}|{(qualcomm ? "qnn" : "nnapi")}|{Build.Fingerprint}", () => Model(context),

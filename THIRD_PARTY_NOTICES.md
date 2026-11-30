@@ -12,10 +12,11 @@ PhSpectre uses the following open-source components. Each is used under its own 
 | Material.Icons.Avalonia | MIT | https://github.com/SKProCH/Material.Icons |
 | Net.Codecrete.QrCodeGenerator | MIT | https://github.com/manuelbl/QrCodeGenerator |
 | Xamarin.AndroidX.* (Android bindings) | MIT / Apache-2.0 | https://github.com/xamarin/AndroidX |
-| ONNX Runtime (runs the skin and denoiser models; QNN build on Android) | MIT | https://github.com/microsoft/onnxruntime |
+| ONNX Runtime (runs the skin, subject and denoiser models; QNN build on Android) | MIT | https://github.com/microsoft/onnxruntime |
 | DirectML (Windows) | Microsoft Software License Terms | https://www.nuget.org/packages/Microsoft.AI.DirectML |
 | Qualcomm AI Engine Direct runtime, GPU libraries (Android) | Qualcomm AI Stack License; license and notices are inside the APK under `assets/licenses/qualcomm` | https://softwarecenter.qualcomm.com |
 | MediaPipe Selfie Multiclass 256x256 (skin model, converted to ONNX) | Apache-2.0 | https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter |
+| U²-Net-p (subject model, ONNX export from the rembg project) | Apache-2.0 | https://github.com/xuebinqin/U-2-Net |
 | SixLabors.ImageSharp, ImageSharp.Drawing | Six Labors Split License (Apache-2.0 for qualifying open-source use) | https://sixlabors.com/products/imagesharp/ |
 
 ## Bundled content

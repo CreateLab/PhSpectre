@@ -5,14 +5,21 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace PhSpectre.Rendering;
 
+internal sealed record LightMap(Vector3[] Add, int Width, int Height);
+
 internal static class LightEffects
 {
     private const int MapLongSide = 480;
     private static readonly Vector3 HalationTint = new(1f, 0.22f, 0.06f);
 
-    public static void Apply(Image<Rgb24> img, float glow, float halation)
+    public static void Apply(Image<Rgb24> img, float glow, float halation, FramePart? part = null)
     {
         if (glow <= 0f && halation <= 0f) return;
+        if (part is { Records: false })
+        {
+            if (part.Replay() is { } kept) Screen(img, kept, part.Area.Location, part.Frame);
+            return;
+        }
         int w = img.Width, h = img.Height;
         float scale = Math.Min(1f, MapLongSide / (float)Math.Max(w, h));
         int mw = Math.Max(1, (int)MathF.Round(w * scale)), mh = Math.Max(1, (int)MathF.Round(h * scale));
@@ -36,7 +43,9 @@ internal static class LightEffects
             if (fringe != null) a += HalationTint * (fringe[i].X * 1.4f * halation);
             add[i] = Vector3.Min(a, Vector3.One);
         }
-        Screen(img, add, mw, mh);
+        var map = new LightMap(add, mw, mh);
+        part?.Record(map);
+        Screen(img, map, Point.Empty, img.Size);
     }
 
     private static (Vector3[] Light, Vector3[] Hot) Collect(Image<Rgb24> img, int mw, int mh)
@@ -109,19 +118,20 @@ internal static class LightEffects
         }
     }
 
-    private static void Screen(Image<Rgb24> img, Vector3[] add, int mw, int mh)
+    private static void Screen(Image<Rgb24> img, LightMap map, Point at, Size frame)
     {
-        int w = img.Width, h = img.Height;
+        var (add, mw, mh) = map;
+        int w = frame.Width, h = frame.Height;
         var dec = ToneMath.Decode;
-        Parallel.For(0, h, y =>
+        Parallel.For(0, img.Height, y =>
         {
             var row = img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
-            float fy = Math.Clamp((y + 0.5f) * mh / h - 0.5f, 0f, mh - 1);
+            float fy = Math.Clamp((at.Y + y + 0.5f) * mh / h - 0.5f, 0f, mh - 1);
             int y0 = (int)fy, y1 = Math.Min(y0 + 1, mh - 1);
             float ty = fy - y0;
             for (int x = 0; x < row.Length; x++)
             {
-                float fx = Math.Clamp((x + 0.5f) * mw / w - 0.5f, 0f, mw - 1);
+                float fx = Math.Clamp((at.X + x + 0.5f) * mw / w - 0.5f, 0f, mw - 1);
                 int x0 = (int)fx, x1 = Math.Min(x0 + 1, mw - 1);
                 float tx = fx - x0;
                 var a = Vector3.Lerp(Vector3.Lerp(add[y0 * mw + x0], add[y0 * mw + x1], tx),

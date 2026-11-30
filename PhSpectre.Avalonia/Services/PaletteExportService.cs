@@ -17,14 +17,15 @@ public static class PaletteExportService
     public static async Task ExportAsync(
         string sourcePath, string destPath, PaletteExportSettings settings, CancellationToken cancellationToken,
         PaletteImageRenderer.PhotoMetadata? metadataOverride = null, FilmRecipe? recipe = null,
-        PhSpectre.ColorGrading.GradeStack? look = null, PhSpectre.Rendering.PhotoAdjust? adjust = null)
+        PhSpectre.ColorGrading.GradeStack? look = null, PhSpectre.Rendering.PhotoAdjust? adjust = null,
+        PhSpectre.Masking.MaskSet? masks = null)
     {
         using var original = await Task.Run(() =>
         {
             using var fs = System.IO.File.OpenRead(sourcePath);
             var img = Image.Load<Rgb24>(fs);
             img.Mutate(ctx => ctx.AutoOrient());
-            return PhotoPipeline.Develop(img, adjust, look, ct: cancellationToken);
+            return PhotoPipeline.Develop(img, adjust, look, ct: cancellationToken, masks: masks);
         }, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 

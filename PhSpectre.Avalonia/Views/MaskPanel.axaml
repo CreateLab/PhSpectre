@@ -1,0 +1,192 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:PhSpectre.Avalonia.Localization"
+             xmlns:vm="using:PhSpectre.Avalonia.ViewModels"
+             xmlns:local="using:PhSpectre.Avalonia.Views"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="PhSpectre.Avalonia.Views.MaskPanel"
+             x:DataType="vm:MasksViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Button.mask-row">
+            <Setter Property="MinHeight" Value="44"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Background" Value="{DynamicResource ControlBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+        </Style>
+        <Style Selector="Button.mask-row.selected">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+        </Style>
+        <Style Selector="local|IconButton.mask">
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="Height" Value="44"/>
+        </Style>
+        <Style Selector="local|IconButton.mask.on">
+            <Setter Property="Background" Value="{DynamicResource ControlSelectedBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+        </Style>
+        <Style Selector="Button.op">
+            <Setter Property="Width" Value="44"/>
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="FontSize" Value="18"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <StackPanel Spacing="12" IsVisible="{Binding !Compact}">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                <TextBlock Text="{l:T 'Masks'}" Classes="section-title first" VerticalAlignment="Center"/>
+                <local:IconButton Grid.Column="1" Classes="mask" Icon="Undo" Command="{Binding Owner.UndoCommand}"
+                                  ToolTip.Tip="{l:T 'Undo'}" AutomationProperties.Name="{l:T 'Undo'}"/>
+                <local:IconButton Grid.Column="2" Classes="mask" Icon="Redo" Command="{Binding Owner.RedoCommand}"
+                                  ToolTip.Tip="{l:T 'Redo'}" AutomationProperties.Name="{l:T 'Redo'}"/>
+                <local:IconButton Grid.Column="3" x:Name="AddMask" Classes="mask" Icon="Plus" IsEnabled="{Binding CanAddMask}"
+                                  ToolTip.Tip="{l:T 'Add a mask'}" AutomationProperties.Name="{l:T 'Add a mask'}"/>
+            </Grid>
+            <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding !HasMasks}"
+                       Text="{l:T 'Add a mask to adjust only a part of the photo.'}"/>
+
+            <ItemsControl ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MaskRow">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" Margin="0,0,0,6">
+                            <Panel>
+                                <local:IconButton Classes="mask" Icon="EyeOutline" IsVisible="{Binding Enabled}"
+                                    Command="{Binding $parent[ItemsControl].((vm:MasksViewModel)DataContext).ToggleEnabledCommand}"
+                                    CommandParameter="{Binding}" AutomationProperties.Name="{l:T 'Turn the mask off'}"/>
+                                <local:IconButton Classes="mask" Icon="EyeOffOutline" IsVisible="{Binding !Enabled}"
+                                    Command="{Binding $parent[ItemsControl].((vm:MasksViewModel)DataContext).ToggleEnabledCommand}"
+                                    CommandParameter="{Binding}" AutomationProperties.Name="{l:T 'Turn the mask on'}"/>
+                            </Panel>
+                            <Button Grid.Column="1" Classes="mask-row" Classes.selected="{Binding IsSelected}"
+                                    Command="{Binding $parent[ItemsControl].((vm:MasksViewModel)DataContext).SelectCommand}"
+                                    CommandParameter="{Binding}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                    <materialIcons:MaterialIcon Grid.Column="1" Kind="AlertOutline" Width="16" Height="16"
+                                                                Foreground="{DynamicResource WarningBrush}" IsVisible="{Binding HasWarning}"/>
+                                </Grid>
+                            </Button>
+                            <local:IconButton Grid.Column="2" Classes="mask" Icon="TrashCanOutline"
+                                Command="{Binding $parent[ItemsControl].((vm:MasksViewModel)DataContext).DeleteCommand}"
+                                CommandParameter="{Binding}" AutomationProperties.Name="{l:T 'Delete the mask'}"/>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <StackPanel Spacing="12" IsVisible="{Binding HasSelection}">
+                <TextBox Text="{Binding Name}" MaxLength="40" AutomationProperties.Name="{l:T 'Mask name'}"/>
+                <WrapPanel>
+                    <CheckBox Content="{l:T 'Show mask'}" IsChecked="{Binding ShowTint}" Margin="0,0,16,0"/>
+                    <CheckBox Content="{l:T 'Invert mask'}" IsChecked="{Binding InvertMask}"/>
+                </WrapPanel>
+
+                <TextBlock Text="{l:T 'Parts of the mask'}" Classes="section-title"/>
+                <ItemsControl ItemsSource="{Binding Components}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ComponentRow">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6" Margin="0,0,0,6">
+                                <Button Classes="secondary op" Content="{Binding Operation}" IsEnabled="{Binding CanChangeOperation}"
+                                        Command="{Binding $parent[ItemsControl].((vm:MasksViewModel)DataContext).CycleOperationCommand}"
+                                        CommandParameter="{Binding}" ToolTip.Tip="{Binding OperationName}"
+                                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Padding="0"
+                                        AutomationProperties.Name="{Binding OperationName}"/>
+                                <Button Grid.Column="1" Classes="mask-row" Classes.selected="{Binding IsSelected}"
+                                        Command="{Binding $parent[ItemsControl].((vm:MasksViewModel)DataContext).SelectComponentCommand}"
+                                        CommandParameter="{Binding}">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                        <materialIcons:MaterialIcon Grid.Column="1" Kind="AlertOutline" Width="16" Height="16"
+                                                                    Foreground="{DynamicResource WarningBrush}" IsVisible="{Binding HasWarning}"/>
+                                    </Grid>
+                                </Button>
+                                <local:IconButton Grid.Column="2" Classes="mask" Classes.on="{Binding IsInverted}" Icon="InvertColors"
+                                    Command="{Binding $parent[ItemsControl].((vm:MasksViewModel)DataContext).InvertComponentCommand}"
+                                    CommandParameter="{Binding}" ToolTip.Tip="{l:T 'Invert'}" AutomationProperties.Name="{l:T 'Invert'}"/>
+                                <local:IconButton Grid.Column="3" Classes="mask" Icon="Close"
+                                    Command="{Binding $parent[ItemsControl].((vm:MasksViewModel)DataContext).DeleteComponentCommand}"
+                                    CommandParameter="{Binding}" AutomationProperties.Name="{l:T 'Remove this part'}"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <UniformGrid Rows="1" IsEnabled="{Binding CanAddComponent}">
+                    <Button x:Name="AddPart" Classes="secondary" Height="44" Margin="0,0,3,0" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="{l:T 'Add'}"/>
+                    <Button x:Name="SubtractPart" Classes="secondary" Height="44" Margin="3,0" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="{l:T 'Subtract'}"/>
+                    <Button x:Name="IntersectPart" Classes="secondary" Height="44" Margin="3,0,0,0" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="{l:T 'Intersect'}"/>
+                </UniformGrid>
+                <TextBlock Classes="hint" TextWrapping="Wrap" Text="{Binding Status}" IsVisible="{Binding HasStatus}"
+                           Foreground="{DynamicResource WarningBrush}"/>
+
+                <WrapPanel IsVisible="{Binding IsPerson}">
+                    <CheckBox Content="{l:T 'Face skin'}" IsChecked="{Binding PersonFace}" Margin="0,0,16,0"/>
+                    <CheckBox Content="{l:T 'Body skin'}" IsChecked="{Binding PersonBody}" Margin="0,0,16,0"/>
+                    <CheckBox Content="{l:T 'Hair'}" IsChecked="{Binding PersonHair}" Margin="0,0,16,0"/>
+                    <CheckBox Content="{l:T 'Clothes'}" IsChecked="{Binding PersonClothes}" Margin="0,0,16,0"/>
+                    <CheckBox Content="{l:T 'Other things'}" IsChecked="{Binding PersonOthers}"/>
+                </WrapPanel>
+                <local:SegmentedControl Labels="{l:T 'Face|Body|Both'}" SelectedIndex="{Binding SkinChoice}" IsVisible="{Binding IsSkin}"/>
+                <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding IsArea}"
+                           Text="{l:T 'Drag the frame on the photo around the object.'}"/>
+                <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding IsLinear}"
+                           Text="{l:T 'Drag the points on the photo. The effect fades from the first line to the second.'}"/>
+                <local:SliderRow Label="{l:T 'Feather'}" Minimum="0" Maximum="100" Default="50" Format="0"
+                                 Value="{Binding Feather}" IsVisible="{Binding IsRadial}"/>
+                <StackPanel Spacing="12" IsVisible="{Binding IsBrush}">
+                    <local:SegmentedControl Labels="{l:T 'Paint|Erase'}" SelectedIndex="{Binding BrushMode}"/>
+                    <local:SliderRow Label="{l:T 'Size'}" Minimum="1" Maximum="100" Default="30" Format="0" Value="{Binding BrushSize}"/>
+                    <local:SliderRow Label="{l:T 'Feather'}" Minimum="0" Maximum="100" Default="50" Format="0" Value="{Binding BrushFeather}"/>
+                    <local:SliderRow Label="{l:T 'Flow'}" Minimum="1" Maximum="100" Default="100" Format="0" Value="{Binding BrushFlow}"/>
+                </StackPanel>
+                <Button Classes="link" Content="{l:T 'Show only the photo controls'}" Command="{Binding CollapseCommand}"
+                        IsVisible="{Binding Owner.PhoneStage}"/>
+
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{l:T 'Adjustments'}" Classes="section-title"/>
+                    <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" VerticalAlignment="Center"
+                            Command="{Binding ResetAdjustCommand}"/>
+                </Grid>
+                <local:SliderRow Label="{l:T 'Amount'}" Minimum="0" Maximum="100" Default="100" Format="0" Value="{Binding Amount}"/>
+                <local:SliderRow Label="{l:T 'Exposure'}" Minimum="-3" Maximum="3" Format="+0.0 EV;-0.0 EV;0.0 EV" Value="{Binding Exposure}"/>
+                <local:SliderRow Label="{l:T 'Contrast'}" Minimum="-100" Maximum="100" Value="{Binding Contrast}"/>
+                <local:SliderRow Label="{l:T 'Highlights'}" Minimum="-100" Maximum="100" Value="{Binding Highlights}"/>
+                <local:SliderRow Label="{l:T 'Shadows'}" Minimum="-100" Maximum="100" Value="{Binding Shadows}"/>
+                <local:SliderRow Label="{l:T 'Whites'}" Minimum="-100" Maximum="100" Value="{Binding Whites}"/>
+                <local:SliderRow Label="{l:T 'Blacks'}" Minimum="-100" Maximum="100" Value="{Binding Blacks}"/>
+                <local:SliderRow Label="{l:T 'Temperature'}" Minimum="-100" Maximum="100" TrackColors="#3D7BE0,#B4B4B4,#EBAE2E" Value="{Binding Temperature}"/>
+                <local:SliderRow Label="{l:T 'Tint'}" Minimum="-100" Maximum="100" TrackColors="#2FB455,#B4B4B4,#D246C4" Value="{Binding Tint}"/>
+                <local:SliderRow Label="{l:T 'Vibrance'}" Minimum="-100" Maximum="100" TrackColors="#8C8C8C,#6F9FA8,#22B5D6,#4A6CF0" Value="{Binding Vibrance}"/>
+                <local:SliderRow Label="{l:T 'Saturation'}" Minimum="-100" Maximum="100" TrackColors="#8C8C8C,#C0705A,#F0352B,#F2A21B" Value="{Binding Saturation}"/>
+                <local:SliderRow Label="{l:T 'Sharpness'}" Minimum="0" Maximum="100" Format="0" Value="{Binding Sharpness}"/>
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel Spacing="8" IsVisible="{Binding Compact}">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                <local:SegmentedControl Labels="{l:T 'Paint|Erase'}" SelectedIndex="{Binding BrushMode}" IsVisible="{Binding IsBrush}"
+                                        VerticalAlignment="Center" Classes="touch"/>
+                <local:IconButton Grid.Column="1" Classes="mask" Icon="Undo" Command="{Binding Owner.UndoCommand}"
+                                  AutomationProperties.Name="{l:T 'Undo'}"/>
+                <local:IconButton Grid.Column="2" Classes="mask" Icon="Redo" Command="{Binding Owner.RedoCommand}"
+                                  AutomationProperties.Name="{l:T 'Redo'}"/>
+                <local:IconButton Grid.Column="3" Classes="mask" Icon="ChevronUp" Command="{Binding ExpandCommand}"
+                                  AutomationProperties.Name="{l:T 'Show all mask settings'}"/>
+            </Grid>
+            <local:SliderRow Label="{l:T 'Feather'}" Minimum="0" Maximum="100" Default="50" Format="0"
+                             Value="{Binding Feather}" IsVisible="{Binding IsRadial}"/>
+            <StackPanel Spacing="4" IsVisible="{Binding IsBrush}">
+                <local:SliderRow Label="{l:T 'Size'}" Minimum="1" Maximum="100" Default="30" Format="0" Value="{Binding BrushSize}"/>
+                <local:SliderRow Label="{l:T 'Feather'}" Minimum="0" Maximum="100" Default="50" Format="0" Value="{Binding BrushFeather}"/>
+                <local:SliderRow Label="{l:T 'Flow'}" Minimum="1" Maximum="100" Default="100" Format="0" Value="{Binding BrushFlow}"/>
+            </StackPanel>
+        </StackPanel>
+    </Panel>
+</UserControl>

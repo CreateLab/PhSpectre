@@ -1,4 +1,4 @@
-• AI noise reduction, right on your device (supported devices)
-• See it in the 100% view before you export
-• New Portrait tab: skin smoothing and background
-• Export shows progress and can be cancelled
+• Masks: adjust only a person, skin, the main subject, a gradient or what you brush
+• Zoom into the photo anywhere in the editor: pinch, scroll or double-tap
+• Add, subtract and invert parts of a mask
+• Everything runs on your device

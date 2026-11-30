@@ -54,7 +54,7 @@ public sealed class GradeStack
         && !((Preset != null && PresetEnabled && PresetStrength > 0f) || (Lut != null && LutEnabled && LutStrength > 0f));
 
     public void Apply(Image<Rgb24> image, bool wholeFrameEffects = true, bool detail = true, int photoLongSide = 0,
-        NoiseReduction.NoiseProfile? noise = null, SkinMask? skin = null, bool clean = true)
+        NoiseReduction.NoiseProfile? noise = null, SkinMask? skin = null, bool clean = true, FramePart? frame = null)
     {
         ArgumentNullException.ThrowIfNull(image);
         if (ActiveSaved is { } look)
@@ -64,11 +64,11 @@ public sealed class GradeStack
             using var before = SavedStrength < 1f ? image.Clone() : null;
             var tone = look.Adjust.ToneOnly();
             if (!detail) tone = tone with { Sharpness = 0 };
-            if (tone.HasTone) tone.ToneInPlace(image, wholeFrameEffects, longSide);
-            Inside(look).Apply(image, wholeFrameEffects, detail, longSide, noise, skin, clean: false);
+            if (tone.HasTone) tone.ToneInPlace(image, wholeFrameEffects, longSide, frame);
+            Inside(look).Apply(image, wholeFrameEffects, detail, longSide, noise, skin, clean: false, frame);
             if (before != null) Blend(before, image, SavedStrength);
         }
-        if (Preset != null && PresetEnabled) LrPresetApplier.Apply(image, Preset, PresetStrength, wholeFrameEffects, detail, photoLongSide, noise, skin, clean);
+        if (Preset != null && PresetEnabled) LrPresetApplier.Apply(image, Preset, PresetStrength, wholeFrameEffects, detail, photoLongSide, noise, skin, clean, frame);
         if (Lut != null && LutEnabled) LutApplier.Apply(image, Lut, LutStrength);
     }
 
