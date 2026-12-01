@@ -46,30 +46,49 @@ internal sealed class CardRenderController
             var key = CardRenderKey.From(source, settings);
             if (Cached(_single, key) is { } hit) return hit;
 
-            var export = halfSize is { } half ? key.Settings with { HalfSize = half } : key.Settings;
-            var recipe = settings.ExportMode == ExportMode.Recipe ? key.Recipe : null;
-
-            var adjust = settings.CardAdjust;
-            var look = settings.CardLook;
-            var masks = settings.CardMasks;
+            var job = CardJob.From(key, settings, halfSize);
+            var file = NewFile();
             var upright = working;
             working = null;
-            working = await Task.Run(() => PhotoPipeline.Develop(upright, adjust, look, ct: token, masks: masks));
-            token.ThrowIfCancellationRequested();
-
-            var file = NewFile();
-            var picture = working;
-            if (recipe != null)
-                await Task.Run(() => PaletteExportService.RenderRecipeCard(picture, recipe, file, export, key.Metadata,
-                    export.BuildQrRenderOptions(key.Metadata, recipe)), token);
-            else
-                await PaletteExportService.ExportAsync(picture, file, export, token, key.Metadata, key.Recipe);
-            token.ThrowIfCancellationRequested();
+            await RenderAsync(upright, job, file, token);
 
             _single = (key, file);
-            return Show(file, export.Format);
+            return Show(file, job.Export.Format);
         }
         finally { working?.Dispose(); }
+    }
+
+    // The preview may come from a downscaled copy; a saved card is built from the file itself.
+    public async Task<CardOutput> RenderFullAsync(string source, SettingsViewModel settings, CancellationToken token)
+    {
+        var job = CardJob.From(CardRenderKey.From(source, settings), settings, halfSize: false);
+        var file = CardTempFiles.New(settings.FileExtension, new[] { CurrentPath, _single?.Path, _collage?.Path });
+        var photo = await Task.Run(() => PaletteExportService.LoadFull(source), token);
+        await RenderAsync(photo, job, file, token);
+        return new CardOutput(file, SizeText(file, job.Export.Format));
+    }
+
+    private static async Task RenderAsync(Image<Rgb24> upright, CardJob job, string file, CancellationToken token)
+    {
+        using var picture = await Task.Run(() => PhotoPipeline.Develop(upright, job.Adjust, job.Look, ct: token, masks: job.Masks));
+        token.ThrowIfCancellationRequested();
+
+        var metadata = job.Key.Metadata;
+        if (job.Recipe is { } recipe)
+            await Task.Run(() => PaletteExportService.RenderRecipeCard(picture, recipe, file, job.Export, metadata,
+                job.Export.BuildQrRenderOptions(metadata, recipe)), token);
+        else
+            await PaletteExportService.ExportAsync(picture, file, job.Export, token, metadata, job.Key.Recipe);
+        token.ThrowIfCancellationRequested();
+    }
+
+    private sealed record CardJob(CardRenderKey Key, PaletteExportSettings Export, PhSpectre.Models.FilmRecipe? Recipe,
+        PhotoAdjust? Adjust, PhSpectre.ColorGrading.GradeStack? Look, PhSpectre.Masking.MaskSet? Masks)
+    {
+        public static CardJob From(CardRenderKey key, SettingsViewModel settings, bool? halfSize) => new(key,
+            halfSize is { } half ? key.Settings with { HalfSize = half } : key.Settings,
+            settings.ExportMode == ExportMode.Recipe ? key.Recipe : null,
+            settings.CardAdjust, settings.CardLook, settings.CardMasks);
     }
 
     public async Task<CardOutput> RenderCollageAsync(IReadOnlyList<string> sources, SettingsViewModel settings,
@@ -103,9 +122,11 @@ internal sealed class CardRenderController
     private CardOutput Show(string file, OutputFormat format)
     {
         CurrentPath = file;
-        var megabytes = new FileInfo(file).Length / 1_048_576.0;
-        return new CardOutput(file, $"{megabytes:F1} MB {(format == OutputFormat.Jpeg ? "JPG" : "PNG")}");
+        return new CardOutput(file, SizeText(file, format));
     }
+
+    private static string SizeText(string file, OutputFormat format) =>
+        $"{new FileInfo(file).Length / 1_048_576.0:F1} MB {(format == OutputFormat.Jpeg ? "JPG" : "PNG")}";
 
     private string NewFile() =>
         CardTempFiles.New(Extension, new[] { CurrentPath, _single?.Path, _collage?.Path }.ToArray());

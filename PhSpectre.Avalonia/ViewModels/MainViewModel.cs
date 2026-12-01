@@ -96,21 +96,19 @@ public partial class MainViewModel : ViewModelBase
         {
             if (e.PropertyName is nameof(SettingsViewModel.ShowCardBody) or nameof(SettingsViewModel.IsEditMode)) OnPropertyChanged(nameof(ShowTabletExport));
         };
-        Settings.WorkingQuality = SettingsStorage.Load().WorkingQuality;
+        SettingsStorage.Apply(Settings, SettingsStorage.Load());
+        if (IsCollageExportMode) Settings.ExportMode = ExportModeRules.ClosestValidMode(Settings.ExportMode, 1);
         Settings.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(SettingsViewModel.WorkingQuality))
-            {
-                var s = SettingsStorage.Load();
-                s.WorkingQuality = Settings.WorkingQuality;
-                SettingsStorage.Save(s);
-            }
+            if (e.PropertyName != null && SettingsStorage.IsPersistedProperty(e.PropertyName))
+                SettingsStorage.Save(SettingsStorage.Capture(Settings));
         };
         Settings.PhotosProvider = () => RecentPhotos;
         Settings.CurrentPhotoProvider = () => RecentPhotos.FirstOrDefault(r => r.IsCurrent);
         Settings.SelectPhotoAction = f => SelectRecentPhotoCommand.Execute(f);
         Settings.OpenPhotosCommand = PickPhotoCommand;
         Settings.CardSaveCommand = SavePngCommand;
+        Settings.CardSaveAllCommand = new AsyncRelayCommand(SaveAllCardsAsync);
 
         _collageItems.CollectionChanged += (_, _) =>
         {
@@ -536,9 +534,12 @@ public partial class MainViewModel : ViewModelBase
     {
         bool wantsCollage = IsCollageExportMode;
 
-        if (wantsCollage && !IsCollageMode && _currentSourcePath != null && File.Exists(_currentSourcePath))
+        bool keptTray = !IsCollageMode && CollageItems.Count > 1;
+
+        if (wantsCollage && !IsCollageMode && (keptTray || _currentSourcePath != null && File.Exists(_currentSourcePath)))
         {
-            var migrated = await BuildCollageEntryAsync(_currentSourcePath, _lastFileName ?? Path.GetFileName(_currentSourcePath));
+            var migrated = keptTray ? null
+                : await BuildCollageEntryAsync(_currentSourcePath!, _lastFileName ?? Path.GetFileName(_currentSourcePath!));
 
             OriginalBitmap = null;
             PaletteBitmap  = null;
@@ -550,30 +551,22 @@ public partial class MainViewModel : ViewModelBase
             _lastFileName  = null;
             SavePngCommand.NotifyCanExecuteChanged();
 
+            if (migrated != null)
+            {
+                CollageItems.Clear();
+                CollageItems.Add(migrated);
+            }
             IsCollageMode = true;
             Settings.ShowCollageOptions = true;
-            CollageItems.Add(migrated);
             OnCollageTrayChanged();
         }
         else if (!wantsCollage && IsCollageMode)
         {
             var first = CollageItems.Count > 0 ? CollageItems[0] : null;
 
-            _suspendTrayNotifications = true;
-            try
-            {
-                for (int i = CollageItems.Count - 1; i >= 0; i--)
-                {
-                    if (ReferenceEquals(CollageItems[i], first)) continue;
-                    try { File.Delete(CollageItems[i].FullPath); } catch { }
-                    CollageItems.RemoveAt(i);
-                }
-            }
-            finally { _suspendTrayNotifications = false; }
-
             IsCollageMode = false;
             Settings.ShowCollageOptions = false;
-            CollageItems.Clear();
+            _collageExifSourcePath = null;
             CollagePreviewBitmap = null;
             ErrorMessage   = null;
             FileInfoText   = null;
@@ -596,7 +589,13 @@ public partial class MainViewModel : ViewModelBase
     private void RemoveFromCollage(FileEntry entry)
     {
         CollageItems.Remove(entry);
-        try { File.Delete(entry.FullPath); } catch { }
+        if (RecentPhotos.All(r => r.FullPath != entry.FullPath)) DeleteCopy(entry.FullPath);
+    }
+
+    private static void DeleteCopy(string path)
+    {
+        try { File.Delete(path); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     [RelayCommand]
@@ -677,27 +676,72 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(CanSavePng))]
     private async Task SavePng()
     {
-        if (IsCollageMode && CollageItems.Count > 0 && (_cards.CurrentPath == null || IsRegenerateAvailable))
+        if (!IsCollageMode)
+        {
+            await SaveCardAsync();
+            return;
+        }
+        if (CollageItems.Count > 0 && (_cards.CurrentPath == null || IsRegenerateAvailable))
         {
             await GenerateCollagePaletteAsync();
             IsRegenerateAvailable = false;
         }
         if (SavePngAsync == null || _cards.CurrentPath is not { } rendered) return;
-        string suggested;
-        if (IsCollageMode)
-        {
-            suggested = SuggestedFileName.BuildCollage(_cards.Extension);
-        }
-        else
-        {
-            suggested = SuggestedFileName.Build(_lastFileName, Settings.ExportMode, _cards.Extension);
-        }
-        var ok = await SavePngAsync(suggested, rendered);
-        if (!ok) return;
+        if (await SavePngAsync(SuggestedFileName.BuildCollage(_cards.Extension), rendered)) ShowSaved();
+    }
 
+    private async Task SaveCardAsync()
+    {
+        if (_currentSourcePath is not { } source) return;
+        var photo = new FileEntry(_lastFileName ?? Path.GetFileName(source), source);
+        var entry = RecentPhotos.FirstOrDefault(r => r.IsCurrent);
+        var size = OutputSizeText;
+        bool saved = await Settings.Process.ExportCardsAsync([photo], async (_, token) =>
+        {
+            var name = SuggestedFileName.Build(photo.FileName, Settings.ExportMode, Settings.FileExtension);
+            var card = await _cards.RenderFullAsync(source, Settings, token);
+            size = card.SizeText;
+            await SaveToGalleryAsync(name, card.Path);
+        });
+        if (!saved) return;
+        OutputSizeText = size;
+        if (entry != null) entry.IsExported = true;
+        ShowSaved();
+    }
+
+    private async Task SaveAllCardsAsync()
+    {
+        var export = PaletteExportSettings.SnapshotFrom(Settings) with { HalfSize = false };
+        var look = Settings.CardLook;
+        var adjust = Settings.CardBatchAdjust;
+        var masks = Settings.CardMasks;
+        var taken = new HashSet<string>();
+        var folder = Path.Combine(Path.GetTempPath(), "phspectre-export");
+        await Settings.Process.ExportCardsAsync(RecentPhotos.ToList(), async (photo, token) =>
+        {
+            Directory.CreateDirectory(folder);
+            var file = SafeFiles.Unused(folder, SuggestedFileName.Build(photo.FileName, export.Mode, export.FileExtension),
+                taken, avoidExisting: false);
+            await PaletteExportService.ExportFileAsync(photo.FullPath, file, export, adjust, look, masks, token);
+            await SaveToGalleryAsync(Path.GetFileName(file), file);
+            photo.IsExported = true;
+        });
+    }
+
+    private async Task SaveToGalleryAsync(string name, string file)
+    {
+        try
+        {
+            if (SavePngAsync == null || !await SavePngAsync(name, file))
+                throw new IOException(Loc.T("gallery refused the file"));
+        }
+        finally { DeleteCopy(file); }
+    }
+
+    private void ShowSaved()
+    {
         _saveConfirmTimer?.Stop();
         IsSaved = true;
-        if (!IsCollageMode) RecentPhotos.FirstOrDefault(r => r.IsCurrent)?.IsExported = true;
         _saveConfirmTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
         _saveConfirmTimer.Tick += (_, _) =>
         {
@@ -766,8 +810,8 @@ public partial class MainViewModel : ViewModelBase
             {
                 var evicted = RecentPhotos[^1];
                 RecentPhotos.RemoveAt(RecentPhotos.Count - 1);
-                if (evicted.FullPath != _currentSourcePath)
-                    try { File.Delete(evicted.FullPath); } catch { }
+                if (evicted.FullPath != _currentSourcePath && CollageItems.All(c => c.FullPath != evicted.FullPath))
+                    DeleteCopy(evicted.FullPath);
             }
         }
 

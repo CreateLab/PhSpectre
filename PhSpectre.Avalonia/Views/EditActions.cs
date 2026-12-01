@@ -85,6 +85,11 @@ public static class EditActions
     public static async Task ExportAllAsync(TopLevel? top, ProcessViewModel vm)
     {
         if (top == null || !vm.CanExportAll) return;
+        if (vm.Settings.FrameIsCardType)
+        {
+            if (vm.Settings.CardSaveAllCommand?.CanExecute(null) == true) vm.Settings.CardSaveAllCommand.Execute(null);
+            return;
+        }
         if (FileDialogService.GallerySaver is { } gallery)
         {
             await vm.ExportAllAsync("", gallery);
@@ -97,6 +102,11 @@ public static class EditActions
     public static async Task ExportAsync(TopLevel? top, ProcessViewModel vm)
     {
         if (top == null || !vm.CanExport) return;
+        if (vm.Settings.FrameIsCardType)
+        {
+            if (vm.Settings.CardSaveCommand?.CanExecute(null) == true) vm.Settings.CardSaveCommand.Execute(null);
+            return;
+        }
         if (FileDialogService.GallerySaver is { } gallery)
         {
             await vm.ExportAsync(Path.Combine(Path.GetTempPath(), vm.SuggestedExportName), gallery);

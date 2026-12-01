@@ -3,3 +3,4 @@
 • Add, subtract and invert parts of a mask
 • Everything runs on your device
 • Crop: pinch to zoom, and a new ratio shows at once
+• Fixes: full-size cards, settings are kept, sliders stay put while scrolling, the collage is not lost

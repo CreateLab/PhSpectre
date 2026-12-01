@@ -29,14 +29,14 @@
                                    Foreground="{DynamicResource TextPrimaryBrush}"/>
                     </StackPanel>
 
-                    <ListBox Grid.Column="1" Classes="seg touch" Width="420" VerticalAlignment="Center"
+                    <ListBox Grid.Column="1" Classes="seg touch" Width="360" VerticalAlignment="Center"
                              IsVisible="{Binding IsWide}" SelectedIndex="{Binding Settings.TopModeSelection}">
                         <ListBoxItem Content="{l:T 'mode::Edit'}"/>
                         <ListBoxItem Content="{l:T 'Collage'}"/>
                         <ListBoxItem Content="{l:T 'Camera'}" IsVisible="{Binding Settings.ShowCameraMode}"/>
                     </ListBox>
 
-                    <ListBox Grid.ColumnSpan="3" Classes="seg touch" Margin="0,0,100,0" VerticalAlignment="Center"
+                    <ListBox Grid.ColumnSpan="3" Classes="seg touch compact" Margin="0,0,100,0" VerticalAlignment="Center"
                              IsVisible="{Binding IsPhone}" SelectedIndex="{Binding Settings.TopModeSelection}">
                         <ListBoxItem Content="{l:T 'mode::Edit'}"/>
                         <ListBoxItem Content="{l:T 'Collage'}"/>

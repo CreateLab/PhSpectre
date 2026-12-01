@@ -6,6 +6,7 @@
              x:Class="PhSpectre.Avalonia.Views.EditToolRail"
              x:DataType="vm:ProcessViewModel">
     <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,1,0">
+        <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
         <ListBox Classes="seg" Margin="6,12" Width="52" VerticalAlignment="Top"
                  SelectedIndex="{Binding EditSection}" AutomationProperties.Name="{l:T 'Edit tools'}">
             <ListBox.ItemsPanel>
@@ -40,5 +41,6 @@
                 <materialIcons:MaterialIcon Kind="TrayArrowDown" Width="22" Height="22"/>
             </ListBoxItem>
         </ListBox>
+        </ScrollViewer>
     </Border>
 </UserControl>

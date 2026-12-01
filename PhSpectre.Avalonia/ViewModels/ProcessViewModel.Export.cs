@@ -170,6 +170,47 @@ public partial class ProcessViewModel
     [RelayCommand]
     private void CancelExport() => _exportCancel?.Cancel();
 
+    public async Task<bool> ExportCardsAsync(IReadOnlyList<Models.FileEntry> files,
+        Func<Models.FileEntry, CancellationToken, Task> export)
+    {
+        if (files.Count == 0 || IsExporting) return false;
+        using var cancel = new CancellationTokenSource();
+        _exportCancel = cancel;
+        IsExporting = true;
+        ExportProgress = 0;
+        HasExportProgress = files.Count > 1;
+        int done = 0, failed = 0;
+        string error = "";
+        using var awake = ScreenAwake.Hold();
+        try
+        {
+            foreach (var file in files)
+            {
+                if (cancel.IsCancellationRequested) break;
+                ExportStatus = files.Count > 1 ? Loc.F("Saving {0} of {1}…", done + failed + 1, files.Count) : Loc.T("Saving…");
+                try
+                {
+                    await export(file, cancel.Token);
+                    done++;
+                }
+                catch (OperationCanceledException) when (cancel.IsCancellationRequested) { break; }
+                catch (Exception ex)
+                {
+                    AppLogger.LogError($"Card export failed: {file.FileName}", ex);
+                    error = ex.Message;
+                    failed++;
+                }
+                ExportProgress = (double)(done + failed) / files.Count;
+            }
+            ExportStatus = cancel.IsCancellationRequested && done + failed < files.Count
+                ? Loc.F("Cancelled · saved {0} of {1}", done, files.Count)
+                : failed == 0 ? Loc.N(done, "Saved {0} photo.", "Saved {0} photos.")
+                : files.Count == 1 ? Loc.F("Couldn't save: {0}", error) : Loc.F("Saved {0}, {1} failed.", done, failed);
+            return done == files.Count;
+        }
+        finally { _exportCancel = null; HasExportProgress = false; IsExporting = false; }
+    }
+
     public async Task ExportAsync(string outPath, Func<string, string, Task<bool>>? gallery = null)
     {
         var src = _loadedPath;

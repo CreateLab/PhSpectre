@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using PhSpectre.Localization;
 using PhSpectre.Models;
 using PhSpectre.Rendering;
 using SixLabors.ImageSharp;
@@ -14,24 +15,31 @@ public static class PaletteExportService
     private static readonly PhSpectre.Models.ColorPalette NoColorsPlaceholder =
         new([new PhSpectre.Models.ColorSwatch("#000000", (0, 0, 0), 1f)]);
 
-    public static async Task ExportAsync(
-        string sourcePath, string destPath, PaletteExportSettings settings, CancellationToken cancellationToken,
-        PaletteImageRenderer.PhotoMetadata? metadataOverride = null, FilmRecipe? recipe = null,
-        PhSpectre.ColorGrading.GradeStack? look = null, PhSpectre.Rendering.PhotoAdjust? adjust = null,
-        PhSpectre.Masking.MaskSet? masks = null)
+    public static Image<Rgb24> LoadFull(string path) =>
+        PhSpectre.Services.HeifContainerReader.IsHeifFile(path)
+            ? PhSpectre.Services.ImageLoader.LoadWorkingCopy(path, int.MaxValue)
+            : FastDecode.LoadUpright(path);
+
+    public static async Task ExportFileAsync(
+        string sourcePath, string destPath, PaletteExportSettings settings, PhSpectre.Rendering.PhotoAdjust? adjust,
+        PhSpectre.ColorGrading.GradeStack? look, PhSpectre.Masking.MaskSet? masks, CancellationToken cancellationToken)
     {
-        using var original = await Task.Run(() =>
-        {
-            using var fs = System.IO.File.OpenRead(sourcePath);
-            var img = Image.Load<Rgb24>(fs);
-            img.Mutate(ctx => ctx.AutoOrient());
-            return PhotoPipeline.Develop(img, adjust, look, ct: cancellationToken, masks: masks);
-        }, cancellationToken);
+        bool recipeCard = settings.Mode == ExportMode.Recipe;
+        var recipe = PhSpectre.Recipes.RecipeReader.Read(sourcePath);
+        if (recipeCard && recipe == null)
+            throw new System.InvalidOperationException(Loc.T("No film recipe found in this photo"));
+        using var developed = await Task.Run(() => PhotoPipeline.Develop(LoadFull(sourcePath), adjust, recipeCard ? null : look,
+            ct: cancellationToken, masks: masks), cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
 
-        recipe ??= PhSpectre.Recipes.RecipeReader.Read(original);
-
-        await ExportAsync(original, destPath, settings, cancellationToken, metadataOverride, recipe);
+        if (recipeCard)
+        {
+            var qr = settings.BuildQrRenderOptions(PaletteImageRenderer.ReadMetadata(sourcePath), recipe);
+            await Task.Run(() => RenderRecipeCard(developed, recipe!, destPath, settings, null, qr), cancellationToken);
+        }
+        else
+            await ExportAsync(developed, destPath, settings, cancellationToken,
+                recipe: recipe ?? PhSpectre.Recipes.RecipeReader.Read(developed));
     }
 
     public static async Task ExportAsync(

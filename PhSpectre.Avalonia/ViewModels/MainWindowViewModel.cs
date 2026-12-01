@@ -273,37 +273,7 @@ public partial class MainWindowViewModel : ViewModelBase
                 CollageItems[i].IsCollageExifSource = i == 0;
 
             RegenerateCommand.NotifyCanExecuteChanged();
-            if (!IsCollageMode) return;
-
-            Settings.SelectedPhotoCount = CollageItems.Count;
-            Settings.ExportMode = ExportModeRules.ClosestValidMode(Settings.ExportMode, CollageItems.Count);
-
-            var newExifSource = CollageItems.Count > 0 ? CollageItems[0].FullPath : null;
-            if (newExifSource != _collageExifSourcePath)
-            {
-                _collageExifSourcePath = newExifSource;
-                Settings.LoadMetadataFields(
-                    newExifSource != null ? PaletteImageRenderer.ReadMetadata(newExifSource) : null,
-                    newExifSource != null ? RecipeReader.Read(newExifSource) : null);
-            }
-
-            PaletteBitmap  = null;
-            _cards.Forget();
-            OutputSizeText = null;
-            SavePngAsync2Command.NotifyCanExecuteChanged();
-
-            if (CollageItems.Count == 0)
-            {
-                CollagePreviewBitmap = null;
-                FileInfoText = null;
-                IsRegenerateAvailable = false;
-            }
-            else
-            {
-                FileInfoText = Loc.N(CollageItems.Count, "Collage · {0} photo", "Collage · {0} photos");
-                IsRegenerateAvailable = true;
-                _ = RenderCollagePreviewAsync();
-            }
+            if (IsCollageMode) OnCollageTrayChanged();
         };
 
         Settings.PropertyChanged += OnSettingsPropertyChanged;
@@ -332,6 +302,39 @@ public partial class MainWindowViewModel : ViewModelBase
                 OnPropertyChanged(nameof(UpdateBannerText));
             }
         };
+    }
+
+    private void OnCollageTrayChanged()
+    {
+        Settings.SelectedPhotoCount = CollageItems.Count;
+        Settings.ExportMode = ExportModeRules.ClosestValidMode(Settings.ExportMode, CollageItems.Count);
+
+        var newExifSource = CollageItems.Count > 0 ? CollageItems[0].FullPath : null;
+        if (newExifSource != _collageExifSourcePath)
+        {
+            _collageExifSourcePath = newExifSource;
+            Settings.LoadMetadataFields(
+                newExifSource != null ? PaletteImageRenderer.ReadMetadata(newExifSource) : null,
+                newExifSource != null ? RecipeReader.Read(newExifSource) : null);
+        }
+
+        PaletteBitmap  = null;
+        _cards.Forget();
+        OutputSizeText = null;
+        SavePngAsync2Command.NotifyCanExecuteChanged();
+
+        if (CollageItems.Count == 0)
+        {
+            CollagePreviewBitmap = null;
+            FileInfoText = null;
+            IsRegenerateAvailable = false;
+        }
+        else
+        {
+            FileInfoText = Loc.N(CollageItems.Count, "Collage · {0} photo", "Collage · {0} photos");
+            IsRegenerateAvailable = true;
+            _ = RenderCollagePreviewAsync();
+        }
     }
 
     private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -383,6 +386,7 @@ public partial class MainWindowViewModel : ViewModelBase
         Settings.HasPhoto = value != null;
         _liveDebounceCts?.Cancel();
         OnPropertyChanged(nameof(FilePositionText));
+        SavePngAsync2Command.NotifyCanExecuteChanged();
         Settings.NotifyPhotoChanged();
         _ = LoadMetadataAsync(value);
         IsRegenerateAvailable = false;
@@ -412,7 +416,12 @@ public partial class MainWindowViewModel : ViewModelBase
             if (!IsCollageMode)
             {
                 EnterCollageMode();
-                if (SelectedFile != null) SelectedFile.IsChecked = true;
+                if (CollageItems.Count > 1) OnCollageTrayChanged();
+                else
+                {
+                    ClearCollage();
+                    if (SelectedFile != null) SelectedFile.IsChecked = true;
+                }
             }
             return;
         }
@@ -433,6 +442,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public void LoadFolder(string folder)
     {
         if (IsCollageMode) ExitCollageMode();
+        ClearCollage();
 
         _thumbnailCts?.Cancel();
         // Files.Clear() alone would keep the old selection and render.
@@ -497,10 +507,14 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         IsCollageMode = false;
         Settings.ShowCollageOptions = false;
-        foreach (var item in CollageItems.ToList()) item.IsChecked = false;
-        CollageItems.Clear();
         IsRegenerateAvailable = false;
         _ = GeneratePaletteAsync(SelectedFile);
+    }
+
+    private void ClearCollage()
+    {
+        foreach (var item in CollageItems.ToList()) item.IsChecked = false;
+        CollageItems.Clear();
     }
 
     [RelayCommand]
@@ -626,6 +640,15 @@ public partial class MainWindowViewModel : ViewModelBase
             await GenerateCollagePaletteAsync();
             IsRegenerateAvailable = false;
         }
+        if (!IsCollageMode && SelectedFile is { } shown && (_cards.CurrentPath == null || !IsPreviewCurrent(shown.FullPath)))
+        {
+            await GeneratePaletteAsync(shown, keepPrevious: true);
+            if (!IsPreviewCurrent(shown.FullPath))
+            {
+                ReportSaveProblem(Loc.F("Couldn't save: {0}", ErrorMessage ?? ""));
+                return;
+            }
+        }
         if (SavePngAsync == null || _cards.CurrentPath is not { } rendered) return;
 
         string suggested, folder;
@@ -645,17 +668,35 @@ public partial class MainWindowViewModel : ViewModelBase
         var dest = await SavePngAsync(suggested, folder);
         if (dest != null)
         {
+            var sources = IsCollageMode ? CollageItems.Select(i => i.FullPath) : [SelectedFile!.FullPath];
+            if (sources.Any(s => string.Equals(Path.GetFullPath(s), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase)))
+            {
+                ReportSaveProblem(Loc.T("Pick a different file name: the original is never overwritten."));
+                return;
+            }
             try { File.Copy(rendered, dest, overwrite: true); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                ErrorMessage = Loc.F("Couldn't save: {0}", e.Message);
+                ReportSaveProblem(Loc.F("Couldn't save: {0}", e.Message));
                 AppLogger.LogError("Saving the card failed", e);
                 return;
             }
+            Settings.Process.ExportStatus = Loc.F("Saved {0}", Path.GetFileName(dest));
             ShowSavedToast(dest);
             if (!IsCollageMode && SelectedFile != null) SelectedFile.IsExported = true;
             if (Settings.ShowInFolderAfterSave) RevealInFolder(dest);
         }
+    }
+
+    private void ReportSaveProblem(string message)
+    {
+        if (IsCollageMode)
+        {
+            ErrorMessage = message;
+            return;
+        }
+        Settings.Process.ExportStatus = message;
+        Settings.EditTab = 2;
     }
 
     private string ResolveSaveFolder()
@@ -718,7 +759,7 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     private bool CanSavePng() =>
-        (IsCollageMode ? CollageItems.Count > 0 : PaletteBitmap != null) && !IsGenerating && !IsBatchActive;
+        (IsCollageMode ? CollageItems.Count > 0 : SelectedFile != null) && !IsGenerating && !IsBatchActive;
 
     private async Task GeneratePaletteAsync(FileEntry? entry, bool keepPrevious = false)
     {
@@ -818,16 +859,6 @@ public partial class MainWindowViewModel : ViewModelBase
         BatchEtaText = left >= 90 ? Loc.F("≈ {0} min left", left / 60) : Loc.F("≈ {0} s left", Math.Max(left, 1));
     }
 
-    private static void RenderRecipeCardFile(string sourcePath, string destPath, PaletteExportSettings s,
-        PhotoAdjust? adjust, PhSpectre.Masking.MaskSet? masks, CancellationToken ct)
-    {
-        var recipe = RecipeReader.Read(sourcePath)
-            ?? throw new InvalidOperationException(Loc.T("No film recipe found in this photo"));
-        using var developed = PhotoPipeline.Develop(Services.FastDecode.LoadUpright(sourcePath), adjust, null, ct: ct, masks: masks);
-        var qr = s.BuildQrRenderOptions(PaletteImageRenderer.ReadMetadata(sourcePath), recipe);
-        PaletteExportService.RenderRecipeCard(developed, recipe, destPath, s, null, qr);
-    }
-
     private async Task RunBatchAsync(string destFolder)
     {
         _batchResultTimer?.Stop();
@@ -836,7 +867,7 @@ public partial class MainWindowViewModel : ViewModelBase
         var exportedLookup = Files.ToDictionary(f => f.FullPath, f => f);
         var exportSettings = PaletteExportSettings.SnapshotFrom(Settings);
         var batchLook = Settings.CardLook;
-        var batchAdjust = Settings.CardAdjust is { } ca ? ca with { Quarter = 0, Straighten = 0, Zoom = 1, PanX = 0, PanY = 0 } : null;
+        var batchAdjust = Settings.CardBatchAdjust;
         var batchMasks = Settings.CardMasks;
         _batchStartedAt = DateTime.UtcNow;
         BatchEtaText = "";
@@ -881,11 +912,7 @@ public partial class MainWindowViewModel : ViewModelBase
                 {
                     bool existed = File.Exists(destPath);
 
-                    if (exportSettings.Mode == ExportMode.Recipe)
-                        await Task.Run(() => RenderRecipeCardFile(sourcePath, destPath, exportSettings, batchAdjust, batchMasks, renderToken));
-                    else
-                        await PaletteExportService.ExportAsync(sourcePath, destPath, exportSettings, renderToken, look: batchLook, adjust: batchAdjust,
-                            masks: batchMasks);
+                    await PaletteExportService.ExportFileAsync(sourcePath, destPath, exportSettings, batchAdjust, batchLook, batchMasks, renderToken);
 
                     var exportedEntry = exportedLookup.GetValueOrDefault(sourcePath);
                     if (exportedEntry != null) await Dispatcher.UIThread.InvokeAsync(() => exportedEntry.IsExported = true);
