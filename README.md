@@ -55,7 +55,7 @@ Plug in a Fujifilm body and write a recipe into a slot. The slot is backed up fi
 
 ## MCP (desktop)
 
-The robot button in the top bar starts a local MCP server at `http://127.0.0.1:8765/mcp`, off by default. An AI assistant can then open a folder, pick a photo, change adjustments and crop, apply a look, undo, export, and see the result, all live in the window. Only programs on the same computer can connect.
+The robot button in the top bar starts a local MCP server at `http://127.0.0.1:8765/mcp`, off by default. An AI assistant can then open a folder, pick a photo, change adjustments, crop and framing, add masks (main subject, person, skin, area, radial, linear), apply a look, undo, export, and check the result as a preview or as a cheap numeric histogram, all live in the window. Only programs on the same computer can connect.
 
 ```
 claude mcp add --transport http phspectre http://127.0.0.1:8765/mcp

@@ -31,7 +31,7 @@ public sealed class PhSpectreTools(AppAutomation app)
 
     [McpServerTool(Name = "set_adjustments"), Description(
         "Change the edit of the selected photo; it updates in the app window. 'values' maps names to numbers: exposure (-3..3 EV), "
-        + "straighten (-15..15), zoom (1..4), contrast/highlights/shadows/whites/blacks/saturation/vibrance/temperature/tint/vignette (-100..100), "
+        + "straighten (-15..15), zoom (1..4) zooms into the middle, pan_x/pan_y move the zoomed or cropped frame as a fraction of its size (pan_y negative moves it up; it is clamped to the photo), contrast/highlights/shadows/whites/blacks/saturation/vibrance/temperature/tint/vignette (-100..100), "
         + "sharpness/grain/glow/halation/noise_luma/noise_color (0..100). Unlisted values stay as they are unless reset is true.")]
     public Task<AutomationAdjustments> SetAdjustments(
         [Description("Adjustment name to value")] Dictionary<string, double>? values = null,
@@ -39,6 +39,35 @@ public sealed class PhSpectreTools(AppAutomation app)
         [Description("Rotation in quarter turns clockwise, 0..3")] int? rotateQuarters = null,
         [Description("Zero every adjustment before applying 'values'")] bool reset = false)
         => Guard(() => app.SetAdjustments(values, crop, rotateQuarters, reset));
+
+    private const string MaskValues =
+        "Local adjustments inside the mask: exposure (-3..3), contrast/highlights/shadows/whites/blacks/temperature/tint/saturation/vibrance (-100..100), sharpness (0..100).";
+
+    [McpServerTool(Name = "list_masks", ReadOnly = true), Description("Masks of the selected photo with their local adjustments.")]
+    public Task<IReadOnlyList<AutomationMask>> ListMasks() => Guard(app.ListMasks);
+
+    [McpServerTool(Name = "add_mask"), Description(
+        "Add a mask to the selected photo and set what it adjusts, so only that part of the picture changes. "
+        + "kind: subject (the main subject, AI), person, skin, area (rectangle in the middle), radial, linear. " + MaskValues)]
+    public Task<IReadOnlyList<AutomationMask>> AddMask(
+        [Description("subject, person, skin, area, radial or linear")] string kind,
+        [Description("Local adjustment name to value")] Dictionary<string, double>? values = null,
+        [Description("Mask strength 0..100, default 100")] double? amount = null,
+        [Description("Adjust everything except the masked part")] bool invert = false)
+        => Guard(() => app.AddMask(kind, values, amount, invert));
+
+    [McpServerTool(Name = "set_mask"), Description("Change a mask by 1-based index or name. Values not listed stay as they are. " + MaskValues)]
+    public Task<IReadOnlyList<AutomationMask>> SetMask(
+        [Description("1-based index or name from list_masks")] string mask,
+        Dictionary<string, double>? values = null,
+        [Description("Mask strength 0..100")] double? amount = null,
+        bool? enabled = null,
+        bool? invert = null)
+        => Guard(() => app.SetMask(mask, values, amount, enabled, invert));
+
+    [McpServerTool(Name = "remove_mask"), Description("Delete a mask by 1-based index or name.")]
+    public Task<IReadOnlyList<AutomationMask>> RemoveMask([Description("1-based index or name from list_masks")] string mask)
+        => Guard(() => app.RemoveMask(mask));
 
     [McpServerTool(Name = "list_looks", ReadOnly = true), Description("Looks available for the selected photo (presets, LUTs, saved looks) and which one is active.")]
     public Task<IReadOnlyList<AutomationLook>> ListLooks() => Guard(app.ListLooks);
@@ -57,6 +86,12 @@ public sealed class PhSpectreTools(AppAutomation app)
 
     [McpServerTool(Name = "export"), Description("Export the selected photo with its edit. Without a path it goes to the app's save folder (or next to the original) under a new name; the original is never overwritten.")]
     public Task<string> Export([Description("Optional output .jpg or .png path")] string? path = null) => Guard(() => app.Export(path));
+
+    [McpServerTool(Name = "get_histogram", ReadOnly = true), Description(
+        "Cheap numeric look at the selected photo as shown (a few hundred tokens, use it instead of get_preview to judge brightness and contrast). "
+        + "Brightness values are 0..100: mean, percentiles p1..p99, 16 brightness bins in percent of pixels (dark to light), clipping percent, mean R/G/B.")]
+    public Task<AutomationHistogram> GetHistogram([Description("Measure the untouched original instead of the edit")] bool original = false)
+        => Guard(() => app.Histogram(original));
 
     [McpServerTool(Name = "get_preview", ReadOnly = true), Description("The selected photo as currently shown in the app, with the edit applied (PNG).")]
     public async Task<IEnumerable<ContentBlock>> GetPreview()

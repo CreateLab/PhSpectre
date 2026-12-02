@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using global::Avalonia.Threading;
 using PhSpectre.Avalonia.ViewModels;
 using PhSpectre.ColorGrading;
+using PhSpectre.Masking;
 using PhSpectre.Rendering;
 
 namespace PhSpectre.Avalonia.Services;
@@ -15,6 +16,12 @@ public sealed record AutomationState(
     string? Look, double LookStrength, bool CanUndo, bool CanRedo, bool Exporting);
 
 public sealed record AutomationLook(string Id, string Name, string Kind, string Category, bool Active);
+
+public sealed record AutomationHistogram(
+    string Of, double MeanBrightness, IReadOnlyDictionary<string, double> Percentiles, double ShadowClippingPercent,
+    double HighlightClippingPercent, IReadOnlyList<double> BrightnessBins, IReadOnlyDictionary<string, double> MeanRgb);
+
+public sealed record AutomationMask(int Index, string Name, bool Enabled, bool Invert, double Amount, IReadOnlyDictionary<string, double> Values, string? Warning);
 
 public sealed record AutomationAdjustments(IReadOnlyDictionary<string, double> Values, string Crop, IReadOnlyList<string> CropChoices);
 
@@ -45,6 +52,8 @@ public sealed class AppAutomation(MainWindowViewModel main)
         new("noise_color", 0, 100, a => a.NoiseColor, (a, v) => a with { NoiseColor = v }),
         new("straighten", -PhotoAdjust.MaxStraighten, PhotoAdjust.MaxStraighten, a => a.Straighten, (a, v) => a with { Straighten = v }),
         new("zoom", 1, PhotoAdjust.MaxZoom, a => a.Zoom, (a, v) => a with { Zoom = v }),
+        new("pan_x", -PhotoAdjust.MaxZoom, PhotoAdjust.MaxZoom, a => a.PanX, (a, v) => a with { PanX = v }),
+        new("pan_y", -PhotoAdjust.MaxZoom, PhotoAdjust.MaxZoom, a => a.PanY, (a, v) => a with { PanY = v }),
     ];
 
     public static IReadOnlyList<string> AdjustmentNames { get; } = Knobs.Select(k => k.Name).ToList();
@@ -116,7 +125,7 @@ public sealed class AppAutomation(MainWindowViewModel main)
                 {
                     Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0, Saturation = 0, Vibrance = 0,
                     Temperature = 0, Tint = 0, Sharpness = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, NoiseLuma = 0, NoiseColor = 0,
-                    Straighten = 0, Zoom = 1,
+                    Straighten = 0, Zoom = 1, PanX = 0, PanY = 0,
                 }
                 : adjust.Value;
             if (values != null)
@@ -134,7 +143,7 @@ public sealed class AppAutomation(MainWindowViewModel main)
                 if (choice.Label == null) throw new InvalidOperationException($"Unknown crop '{crop}'. Known: {string.Join(", ", PhotoAdjust.CropChoices.Select(c => c.Label))}.");
                 next = next with { Aspect = choice.Ratio };
             }
-            adjust.Apply(next.Normalized(), geometry: crop != null || rotateQuarters != null || values?.Keys.Any(k => k is "straighten" or "zoom") == true);
+            adjust.Apply(next.Normalized(), geometry: crop != null || rotateQuarters != null || values?.Keys.Any(k => k is "straighten" or "zoom" or "pan_x" or "pan_y") == true);
             return Snapshot();
         });
     }
@@ -145,6 +154,109 @@ public sealed class AppAutomation(MainWindowViewModel main)
         var crop = PhotoAdjust.CropChoices.FirstOrDefault(c => c.Ratio == a.Aspect).Label ?? "Original";
         return new(Knobs.ToDictionary(k => k.Name, k => Math.Round((double)k.Get(a), 2)), crop,
             PhotoAdjust.CropChoices.Select(c => c.Label).ToList());
+    }
+
+    private sealed record LocalKnob(string Name, double Min, double Max, Func<LocalAdjust, float> Get, Action<MasksViewModel, double> Set);
+
+    private static readonly LocalKnob[] LocalKnobs =
+    [
+        new("exposure", -PhotoAdjust.MaxExposure, PhotoAdjust.MaxExposure, a => a.Exposure, (m, v) => m.Exposure = v),
+        new("contrast", -100, 100, a => a.Contrast, (m, v) => m.Contrast = v),
+        new("highlights", -100, 100, a => a.Highlights, (m, v) => m.Highlights = v),
+        new("shadows", -100, 100, a => a.Shadows, (m, v) => m.Shadows = v),
+        new("whites", -100, 100, a => a.Whites, (m, v) => m.Whites = v),
+        new("blacks", -100, 100, a => a.Blacks, (m, v) => m.Blacks = v),
+        new("temperature", -100, 100, a => a.Temperature, (m, v) => m.Temperature = v),
+        new("tint", -100, 100, a => a.Tint, (m, v) => m.Tint = v),
+        new("saturation", -100, 100, a => a.Saturation, (m, v) => m.Saturation = v),
+        new("vibrance", -100, 100, a => a.Vibrance, (m, v) => m.Vibrance = v),
+        new("sharpness", 0, 100, a => a.Sharpness, (m, v) => m.Sharpness = v),
+    ];
+
+    private static readonly Dictionary<string, MaskKind> MaskKinds = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["person"] = MaskKind.Person, ["skin"] = MaskKind.Skin, ["subject"] = MaskKind.Subject,
+        ["area"] = MaskKind.Area, ["radial"] = MaskKind.Radial, ["linear"] = MaskKind.Linear,
+    };
+
+    public static IReadOnlyList<string> MaskKindNames { get; } = MaskKinds.Keys.ToList();
+
+    public Task<IReadOnlyList<AutomationMask>> ListMasks() => OnUi(() =>
+    {
+        RequirePhoto();
+        return MaskList();
+    });
+
+    public Task<IReadOnlyList<AutomationMask>> AddMask(string kind, IReadOnlyDictionary<string, double>? values, double? amount, bool invert)
+    {
+        return OnUi(() =>
+        {
+            RequirePhoto();
+            if (!MaskKinds.TryGetValue(kind, out var k))
+                throw new InvalidOperationException($"Unknown mask kind '{kind}'. Known: {string.Join(", ", MaskKindNames)}.");
+            var masks = Process.Masks;
+            if (!masks.CanAddMask) throw new InvalidOperationException($"At most {MaskSet.MaxMasks} masks per photo.");
+            if (!MasksViewModel.IsAvailable(k)) throw new InvalidOperationException($"The '{kind}' mask needs an AI model that is not available on this computer.");
+            masks.AddMask(k);
+            ApplyMask(masks, values, amount, invert: invert ? true : null, enabled: null);
+            return MaskList();
+        });
+    }
+
+    public Task<IReadOnlyList<AutomationMask>> SetMask(string mask, IReadOnlyDictionary<string, double>? values, double? amount, bool? enabled, bool? invert)
+    {
+        return OnUi(() =>
+        {
+            RequirePhoto();
+            var masks = Process.Masks;
+            var row = FindMask(masks, mask);
+            masks.SelectCommand.Execute(row);
+            ApplyMask(masks, values, amount, invert, enabled);
+            return MaskList();
+        });
+    }
+
+    public Task<IReadOnlyList<AutomationMask>> RemoveMask(string mask) => OnUi(() =>
+    {
+        RequirePhoto();
+        var masks = Process.Masks;
+        masks.DeleteCommand.Execute(FindMask(masks, mask));
+        return MaskList();
+    });
+
+    private static MaskRow FindMask(MasksViewModel masks, string mask)
+    {
+        if (int.TryParse(mask, out var index) && index >= 1 && index <= masks.Rows.Count) return masks.Rows[index - 1];
+        return masks.Rows.FirstOrDefault(r => string.Equals(r.Title, mask, StringComparison.OrdinalIgnoreCase))
+            ?? throw new InvalidOperationException($"Mask '{mask}' not found. Use list_masks; index is 1-based.");
+    }
+
+    private static void ApplyMask(MasksViewModel masks, IReadOnlyDictionary<string, double>? values, double? amount, bool? invert, bool? enabled)
+    {
+        if (values != null)
+            foreach (var (key, value) in values)
+            {
+                var knob = LocalKnobs.FirstOrDefault(k => string.Equals(k.Name, key, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new InvalidOperationException($"Unknown mask adjustment '{key}'. Known: {string.Join(", ", LocalKnobs.Select(k => k.Name))}.");
+                if (!double.IsFinite(value)) throw new InvalidOperationException($"'{key}' must be a finite number.");
+                knob.Set(masks, Math.Clamp(value, knob.Min, knob.Max));
+            }
+        if (amount is { } a) masks.Amount = Math.Clamp(a, 0, 100);
+        if (invert is { } i) masks.InvertMask = i;
+        if (enabled is { } e && masks.Selected is { } m && m.Enabled != e)
+            masks.ToggleEnabledCommand.Execute(masks.Rows.First(r => r.Id == m.Id));
+    }
+
+    private IReadOnlyList<AutomationMask> MaskList()
+    {
+        var masks = Process.Masks;
+        var items = masks.Value?.Items ?? [];
+        return items.Select((m, i) => new AutomationMask(
+            i + 1, m.Name, m.Enabled, m.Invert, Math.Round(m.Amount * 100),
+            LocalKnobs.Where(k => k.Get(m.Adjust) != 0f).ToDictionary(k => k.Name, k => Math.Round((double)k.Get(m.Adjust), 2)),
+            m.Components.Any(c => Process.StatusOf(c) is AiStatus.Unavailable or AiStatus.NotFound)
+                ? "AI model unavailable for this mask"
+                : null)).ToList();
     }
 
     public Task<IReadOnlyList<AutomationLook>> ListLooks() => OnUi<IReadOnlyList<AutomationLook>>(() =>
@@ -205,14 +317,47 @@ public sealed class AppAutomation(MainWindowViewModel main)
         return target;
     }
 
-    public Task<byte[]> Preview() => OnUi(() =>
+    public async Task<byte[]> Preview()
     {
-        RequirePhoto();
-        var bitmap = Process.Graded ?? Process.Original ?? throw new InvalidOperationException("Nothing to show yet.");
+        await Settle();
+        return await OnUi(() => Encode(Process.Graded ?? Process.Original));
+    }
+
+    public async Task<AutomationHistogram> Histogram(bool original)
+    {
+        await Settle();
+        var png = await OnUi(() => Encode(original ? Process.Original : Process.Graded ?? Process.Original));
+        return await Task.Run(() =>
+        {
+            using var image = SixLabors.ImageSharp.Image.Load<SixLabors.ImageSharp.PixelFormats.Rgb24>(png);
+            var h = ImageHistogram.Compute(image);
+            double Mean(IReadOnlyList<int> bins) => Math.Round(Enumerable.Range(0, 256).Sum(i => (double)i * bins[i]) / Math.Max(1, h.Total) / 255 * 100, 1);
+            var bins = new double[16];
+            for (int i = 0; i < 256; i++) bins[i / 16] += h.Luma[i];
+            return new AutomationHistogram(
+                original ? "original" : "result", Mean(h.Luma),
+                new[] { 1, 5, 25, 50, 75, 95, 99 }.ToDictionary(p => "p" + p, p => Math.Round(h.Percentile(p / 100.0) * 100, 1)),
+                Math.Round(h.ShadowClipping * 100, 2), Math.Round(h.HighlightClipping * 100, 2),
+                bins.Select(b => Math.Round(b / Math.Max(1, h.Total) * 100, 1)).ToList(),
+                new Dictionary<string, double> { ["r"] = Mean(h.Red), ["g"] = Mean(h.Green), ["b"] = Mean(h.Blue) });
+        });
+    }
+
+    private async Task Settle()
+    {
+        await OnUi(RequirePhoto);
+        await Task.Delay(200);
+        var until = DateTime.UtcNow + LoadTimeout;
+        while (DateTime.UtcNow < until && await OnUi(() => Process.IsRendering)) await Task.Delay(100);
+    }
+
+    private static byte[] Encode(global::Avalonia.Media.Imaging.Bitmap? bitmap)
+    {
+        if (bitmap == null) throw new InvalidOperationException("Nothing to show yet.");
         using var stream = new MemoryStream();
         bitmap.Save(stream);
         return stream.ToArray();
-    });
+    }
 
     private void EnsureEditing()
     {
