@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using PhSpectre.Rendering;
+using static PhSpectre.Rendering.ToneMath;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Advanced;
 using SixLabors.ImageSharp.PixelFormats;
@@ -12,6 +13,9 @@ public static class LrPresetApplier
     private const int BakeSize = 33;
     private static readonly string[] BandNames = ["Red", "Orange", "Yellow", "Green", "Aqua", "Blue", "Purple", "Magenta"];
     private static readonly float[] BandHue = [0f, 30f, 60f, 120f, 180f, 240f, 270f, 300f];
+    private static readonly float[] GapNext = Enumerable.Range(0, 8).Select(i => (BandHue[(i + 1) % 8] - BandHue[i] + 360f) % 360f).ToArray();
+    private static readonly float[] GapPrev = Enumerable.Range(0, 8).Select(i => (BandHue[i] - BandHue[(i + 7) % 8] + 360f) % 360f).ToArray();
+    private const float BandOverlap = 1f;
 
     private static readonly ConditionalWeakTable<LrPreset, CubeLut> Baked = new();
 
@@ -119,44 +123,7 @@ public static class LrPresetApplier
         if (vig == 0f && grain == 0f) return;
         float cell = FilmGrain.CellSize(photoLongSide, p.Values.TryGetValue("GrainSize", out var size) ? size : FilmGrain.DefaultSize);
 
-        var (w, h, left, top) = frame is { Records: false }
-            ? (frame.Frame.Width, frame.Frame.Height, frame.Area.X, frame.Area.Y)
-            : (image.Width, image.Height, 0, 0);
-        float cx = (w - 1) / 2f, cy = (h - 1) / 2f;
-        float inv = 1f / MathF.Sqrt(cx * cx + cy * cy);
-        float start = 0.2f + 0.6f * mid;
-
-        Parallel.For(0, image.Height, y =>
-        {
-            var row = image.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
-            for (int x = 0; x < row.Length; x++)
-            {
-                ref var px = ref row[x];
-                var c = new Vector3(px.R, px.G, px.B) / 255f;
-
-                if (vig != 0f)
-                {
-                    float dx = left + x - cx, dy = top + y - cy;
-                    float t = Smooth(start, 1f, MathF.Sqrt(dx * dx + dy * dy) * inv) * 0.8f;
-                    c = vig < 0 ? c * (1f + vig * t) : c + (Vector3.One - c) * (vig * t);
-                }
-                if (grain != 0f)
-                {
-                    float luma = Luma(c);
-                    float n = FilmGrain.Sample(left + x, top + y, cell);
-                    c += new Vector3(n * grain * 0.15f * 4f * luma * (1f - luma));
-                }
-                px.R = ToByte(c.X); px.G = ToByte(c.Y); px.B = ToByte(c.Z);
-            }
-        });
-    }
-
-    private static byte ToByte(float v) => v <= 0f ? (byte)0 : v >= 1f ? (byte)255 : (byte)(v * 255f + 0.5f);
-    private static float Luma(Vector3 c) => 0.2126f * c.X + 0.7152f * c.Y + 0.0722f * c.Z;
-    private static float Smooth(float e0, float e1, float x)
-    {
-        float t = Math.Clamp((x - e0) / (e1 - e0), 0f, 1f);
-        return t * t * (3f - 2f * t);
+        PhotoAdjust.ApplyVignetteGrain(image, vig, grain, cell, frame, mid);
     }
 
     private sealed class Grader
@@ -245,20 +212,8 @@ public static class LrPresetApplier
         private Vector3 Tone(Vector3 c)
         {
             if (_contrast == 0 && _highlights == 0 && _shadows == 0 && _whites == 0 && _blacks == 0) return c;
-            float l = Math.Clamp(Luma(c), 0f, 1f);
-            float n = l;
-            n = Push(n, _highlights, Smooth(0.5f, 1f, l), 0.35f);
-            n = Push(n, _shadows, 1f - Smooth(0f, 0.5f, l), 0.35f);
-            n = Push(n, _whites, Smooth(0.7f, 1f, l), 0.2f);
-            n = Push(n, _blacks, 1f - Smooth(0f, 0.3f, l), 0.2f);
-            if (_contrast > 0) n = n + (Smooth(0f, 1f, n) - n) * _contrast;
-            else if (_contrast < 0) n = 0.5f + (n - 0.5f) * (1f + _contrast * 0.5f);
-            float k = l > 1e-4f ? MathF.Min(n / l, 4f) : 1f;
-            return l > 1e-4f ? c * k : c + new Vector3(n - l);
+            return ToneMath.Tone(c, _contrast, _highlights, _shadows, _whites, _blacks);
         }
-
-        private static float Push(float l, float amt, float w, float gain) =>
-            amt == 0f ? l : l + amt * gain * w * (amt > 0 ? 1f - l : l);
 
         private Vector3 Curves(Vector3 c)
         {
@@ -271,11 +226,7 @@ public static class LrPresetApplier
 
         private Vector3 VibranceSaturation(Vector3 c)
         {
-            if (_vibrance == 0 && _saturation == 0) return c;
-            float gray = Luma(c);
-            float chroma = MathF.Max(c.X, MathF.Max(c.Y, c.Z)) - MathF.Min(c.X, MathF.Min(c.Y, c.Z));
-            float scale = (1f + _saturation) * (1f + _vibrance * (1f - Math.Clamp(chroma, 0f, 1f)));
-            return new Vector3(gray) + (c - new Vector3(gray)) * MathF.Max(scale, 0f);
+            return _vibrance == 0 && _saturation == 0 ? c : ToneMath.VibranceSaturation(c, _saturation, _vibrance);
         }
 
         private Vector3 Hsl(Vector3 c)
@@ -283,14 +234,20 @@ public static class LrPresetApplier
             RgbToHsv(c, out float h, out float s, out float v);
             if (s < 1e-4f) return c;
 
-            int i1 = 0;
-            for (int i = 0; i < 8; i++) if (BandHue[i] <= h) i1 = i;
-            int i2 = (i1 + 1) % 8;
-            float span = i2 == 0 ? 360f - BandHue[i1] : BandHue[i2] - BandHue[i1];
-            float t = (h - BandHue[i1]) / span;
-            float dh = _bandH[i1] + (_bandH[i2] - _bandH[i1]) * t;
-            float ds = _bandS[i1] + (_bandS[i2] - _bandS[i1]) * t;
-            float dl = _bandL[i1] + (_bandL[i2] - _bandL[i1]) * t;
+            float reach = Smooth(0.03f, 0.25f, s);
+            float dh = 0f, ds = 0f, dl = 0f, total = 0f;
+            for (int i = 0; i < 8; i++)
+            {
+                float d = h - BandHue[i];
+                if (d > 180f) d -= 360f; else if (d < -180f) d += 360f;
+                float x = MathF.Abs(d) / ((d >= 0f ? GapNext[i] : GapPrev[i]) * BandOverlap);
+                if (x >= 1f) continue;
+                float w = 0.5f * (1f + MathF.Cos(MathF.PI * x));
+                total += w; dh += _bandH[i] * w; ds += _bandS[i] * w; dl += _bandL[i] * w;
+            }
+            if (total <= 0f) return c;
+            float k = reach / total;
+            dh *= k; ds *= k; dl *= k;
 
             h = (h + dh * 30f + 360f) % 360f;
             s = Math.Clamp(s * (1f + ds), 0f, 1f);
@@ -323,7 +280,6 @@ public static class LrPresetApplier
 
         private static Vector3 Decode(Vector3 c) => new(SrgbToLinear(c.X), SrgbToLinear(c.Y), SrgbToLinear(c.Z));
         private static Vector3 Encode(Vector3 c) => new(LinearToSrgb(c.X), LinearToSrgb(c.Y), LinearToSrgb(c.Z));
-        private static float SrgbToLinear(float v) => v <= 0.04045f ? v / 12.92f : MathF.Pow((v + 0.055f) / 1.055f, 2.4f);
         private static float LinearToSrgb(float v)
         {
             v = Math.Clamp(v, 0f, 1f);

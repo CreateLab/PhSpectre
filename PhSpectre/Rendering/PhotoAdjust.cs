@@ -244,12 +244,13 @@ public sealed record PhotoAdjust
         });
     }
 
-    private static void ApplyVignetteGrain(Image<Rgb24> img, float vig, float grain, float grainCell, FramePart? frame)
+    internal static void ApplyVignetteGrain(Image<Rgb24> img, float vig, float grain, float grainCell, FramePart? frame, float midpoint = 0.5f)
     {
         var (w, h, left, top) = frame is { Records: false }
             ? (frame.Frame.Width, frame.Frame.Height, frame.Area.X, frame.Area.Y)
             : (img.Width, img.Height, 0, 0);
         float cx = (w - 1) / 2f, cy = (h - 1) / 2f, inv = 1f / MathF.Sqrt(cx * cx + cy * cy + 1e-6f);
+        float start = 0.2f + 0.6f * midpoint;
         Parallel.For(0, img.Height, y =>
         {
             var row = img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
@@ -259,7 +260,7 @@ public sealed record PhotoAdjust
                 if (vig != 0f)
                 {
                     float dx = left + x - cx, dy = top + y - cy;
-                    float t = ToneMath.Smooth(0.5f, 1f, MathF.Sqrt(dx * dx + dy * dy) * inv) * 0.8f;
+                    float t = ToneMath.Smooth(start, 1f, MathF.Sqrt(dx * dx + dy * dy) * inv) * 0.8f;
                     c = vig < 0 ? c * (1f + vig * t) : c + (System.Numerics.Vector3.One - c) * (vig * t);
                 }
                 if (grain > 0f)

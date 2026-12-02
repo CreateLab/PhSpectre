@@ -47,18 +47,26 @@ internal static partial class ToneMath
     public static Vector3 Tone(Vector3 c, float contrast, float highlights, float shadows, float whites, float blacks)
     {
         float l = Math.Clamp(Luma(c), 0f, 1f);
-        float n = l;
-        n = Push(n, highlights, Smooth(0.5f, 1f, l), 0.35f);
-        n = Push(n, shadows, 1f - Smooth(0f, 0.5f, l), 0.35f);
-        n = Push(n, whites, Smooth(0.7f, 1f, l), 0.2f);
-        n = Push(n, blacks, 1f - Smooth(0f, 0.3f, l), 0.2f);
+        float n = Upper(l, highlights, 0.45f, 0.35f, 0.7f);
+        n = 1f - Upper(1f - n, -shadows, 0.45f, 0.35f, 0.7f);
+        n = Upper(n, whites, 0.6f, 0.2f, 0.5f);
+        n = 1f - Upper(1f - n, -blacks, 0.6f, 0.2f, 0.5f);
         if (contrast > 0) n += (Smooth(0f, 1f, n) - n) * contrast;
         else if (contrast < 0) n = 0.5f + (n - 0.5f) * (1f + contrast * 0.5f);
-        return l > 1e-4f ? c * MathF.Min(n / l, 4f) : c + new Vector3(n - l);
+        n = Math.Clamp(n, 0f, 1f);
+        if (l <= 1e-4f) return c + new Vector3(n - l);
+        var scaled = c * MathF.Min(n / l, 4f);
+        float top = MathF.Max(scaled.X, MathF.Max(scaled.Y, scaled.Z));
+        return top <= 1f ? scaled : scaled + (new Vector3(n) - scaled) * ((top - 1f) / (top - n));
     }
 
-    private static float Push(float l, float amt, float w, float gain) =>
-        amt == 0f ? l : l + amt * gain * w * (amt > 0 ? 1f - l : l);
+    private static float Upper(float x, float amt, float edge, float gain, float floor)
+    {
+        if (amt == 0f) return x;
+        if (amt > 0f) return x + amt * gain * Smooth(edge, 1f, x) * (1f - x);
+        float t = Math.Clamp((x - edge) / (1f - edge), 0f, 1f);
+        return x + amt * floor * (1f - edge) * (t * t * t - t * t * t * t * 0.5f);
+    }
 
     public static Vector3 VibranceSaturation(Vector3 c, float saturation, float vibrance)
     {
@@ -75,6 +83,8 @@ internal static partial class ToneMath
         h ^= h >> 16;
         return (h & 0xFFFFFF) / (float)0x1000000;
     }
+
+    public static byte Lerp(byte from, byte to, float t) => (byte)(from + (to - from) * t + 0.5f);
 
     public static byte ToByte(float v) => v <= 0f ? (byte)0 : v >= 1f ? (byte)255 : (byte)(v * 255f + 0.5f);
 }

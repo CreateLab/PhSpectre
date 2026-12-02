@@ -31,13 +31,11 @@ public static class LutApplier
                     o.Z = b + (o.Z - b) * strength;
                 }
 
-                p.R = ToByte(o.X);
-                p.G = ToByte(o.Y);
-                p.B = ToByte(o.Z);
+                p.R = Rendering.ToneMath.ToByte(o.X);
+                p.G = Rendering.ToneMath.ToByte(o.Y);
+                p.B = Rendering.ToneMath.ToByte(o.Z);
             }
         });
     }
 
-    private static byte ToByte(float v) =>
-        v <= 0f ? (byte)0 : v >= 1f ? (byte)255 : (byte)(v * 255f + 0.5f);
 }

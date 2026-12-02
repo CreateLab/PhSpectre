@@ -243,9 +243,8 @@ public static class MaskRenderer
             float w = alpha[x] * scale;
             var b = row[x];
             var l = local[x];
-            row[x] = new Rgb24(Mix(b.R, l.R, w), Mix(b.G, l.G, w), Mix(b.B, l.B, w));
+            row[x] = new Rgb24(Rendering.ToneMath.Lerp(b.R, l.R, w), Rendering.ToneMath.Lerp(b.G, l.G, w), Rendering.ToneMath.Lerp(b.B, l.B, w));
         }
 
-        static byte Mix(byte from, byte to, float w) => (byte)(from + (to - from) * w + 0.5f);
     }
 }

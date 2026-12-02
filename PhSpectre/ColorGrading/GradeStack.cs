@@ -82,12 +82,11 @@ public sealed class GradeStack
             {
                 var a = from[x];
                 var b = row[x];
-                row[x] = new Rgb24(Mix(a.R, b.R, strength), Mix(a.G, b.G, strength), Mix(a.B, b.B, strength));
+                row[x] = new Rgb24(Rendering.ToneMath.Lerp(a.R, b.R, strength), Rendering.ToneMath.Lerp(a.G, b.G, strength), Rendering.ToneMath.Lerp(a.B, b.B, strength));
             }
         });
     }
 
-    private static byte Mix(byte a, byte b, float t) => (byte)(a + (b - a) * t + 0.5f);
 
     public Image<Rgb24> Render(Image<Rgb24> source, SkinMask? skin = null, bool clean = true)
     {

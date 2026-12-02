@@ -65,19 +65,22 @@ internal static partial class ToneMath
             if (s.Light)
             {
                 var l = Vector.Min(Vector.Max(r * lumaR + g * lumaG + b * lumaB, zero), one);
-                var v = l;
-                v = Push(v, s.Highlights, Smooth(0.5f, 1f, l), 0.35f);
-                v = Push(v, s.Shadows, one - Smooth(0f, 0.5f, l), 0.35f);
-                v = Push(v, s.Whites, Smooth(0.7f, 1f, l), 0.2f);
-                v = Push(v, s.Blacks, one - Smooth(0f, 0.3f, l), 0.2f);
+                var v = Upper(l, s.Highlights, 0.45f, 0.35f, 0.7f);
+                v = one - Upper(one - v, -s.Shadows, 0.45f, 0.35f, 0.7f);
+                v = Upper(v, s.Whites, 0.6f, 0.2f, 0.5f);
+                v = one - Upper(one - v, -s.Blacks, 0.6f, 0.2f, 0.5f);
                 if (s.Contrast > 0) v += (Smooth(0f, 1f, v) - v) * s.Contrast;
                 else if (s.Contrast < 0) v = new Vector<float>(0.5f) + (v - new Vector<float>(0.5f)) * (1f + s.Contrast * 0.5f);
+                v = Vector.Min(Vector.Max(v, zero), one);
                 var some = Vector.GreaterThan(l, new Vector<float>(1e-4f));
                 var k = Vector.Min(v / Vector.Max(l, new Vector<float>(1e-4f)), new Vector<float>(4f));
                 var lift = v - l;
-                r = Vector.ConditionalSelect(some, r * k, r + lift);
-                g = Vector.ConditionalSelect(some, g * k, g + lift);
-                b = Vector.ConditionalSelect(some, b * k, b + lift);
+                var sr = r * k; var sg = g * k; var sb = b * k;
+                var top = Vector.Max(sr, Vector.Max(sg, sb));
+                var fit = Vector.ConditionalSelect(Vector.GreaterThan(top, one), (top - one) / (top - v), zero);
+                r = Vector.ConditionalSelect(some, sr + (v - sr) * fit, r + lift);
+                g = Vector.ConditionalSelect(some, sg + (v - sg) * fit, g + lift);
+                b = Vector.ConditionalSelect(some, sb + (v - sb) * fit, b + lift);
             }
             if (s.Colour)
             {
@@ -102,6 +105,12 @@ internal static partial class ToneMath
         return t * t * (new Vector<float>(3f) - t * 2f);
     }
 
-    private static Vector<float> Push(Vector<float> l, float amount, Vector<float> weight, float gain) =>
-        amount == 0f ? l : l + weight * (amount * gain) * (amount > 0 ? Vector<float>.One - l : l);
+    private static Vector<float> Upper(Vector<float> x, float amount, float edge, float gain, float floor)
+    {
+        if (amount == 0f) return x;
+        if (amount > 0f) return x + Smooth(edge, 1f, x) * (amount * gain) * (Vector<float>.One - x);
+        var t = Vector.Min(Vector.Max((x - new Vector<float>(edge)) * (1f / (1f - edge)), Vector<float>.Zero), Vector<float>.One);
+        var cube = t * t * t;
+        return x + (cube - cube * t * 0.5f) * (amount * floor * (1f - edge));
+    }
 }
