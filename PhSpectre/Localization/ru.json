@@ -748,5 +748,11 @@
   "Show only the photo controls": "Свернуть до инструментов",
   "Adjustments": "Коррекции",
   "Show all mask settings": "Показать все настройки маски",
-  "Some AI masks could not be applied.": "Некоторые ИИ-маски не применены."
+  "Some AI masks could not be applied.": "Некоторые ИИ-маски не применены.",
+  "MCP server is on": "MCP-сервер включён",
+  "MCP server is starting…": "MCP-сервер запускается…",
+  "MCP server failed to start": "MCP-сервер не запустился",
+  "MCP server is off": "MCP-сервер выключен",
+  "Lets an AI assistant on this computer see and edit the open photo. Add it to Claude Code with:": "Позволяет ИИ-ассистенту на этом компьютере видеть и править открытое фото. Подключить к Claude Code:",
+  "Only programs on this computer can connect.": "Подключаться могут только программы на этом компьютере."
 }

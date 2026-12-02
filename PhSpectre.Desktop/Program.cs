@@ -17,6 +17,8 @@ sealed class Program
 
         DesktopAiRuntime.Register();
 
+        PhSpectre.Mcp.McpHost.Register();
+
         CameraService.TransportFactory = OperatingSystem.IsWindows()
             ? WpdCameraFactory.OpenFirstFujifilmAsync
             : LibUsbCameraFactory.OpenFirstFujifilmAsync;

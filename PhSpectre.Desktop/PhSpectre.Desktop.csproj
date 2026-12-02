@@ -43,5 +43,6 @@
         <ProjectReference Include="..\PhSpectre.Heif\PhSpectre.Heif.csproj"/>
         <ProjectReference Include="..\PhSpectre.Wpd\PhSpectre.Wpd.csproj"/>
         <ProjectReference Include="..\PhSpectre.Usb\PhSpectre.Usb.csproj"/>
+        <ProjectReference Include="..\PhSpectre.Mcp\PhSpectre.Mcp.csproj"/>
     </ItemGroup>
 </Project>

@@ -53,6 +53,14 @@ Plug in a Fujifilm body and write a recipe into a slot. The slot is backed up fi
 
 ![Connect a camera](screens/camera-connect.jpg)
 
+## MCP (desktop)
+
+The robot button in the top bar starts a local MCP server at `http://127.0.0.1:8765/mcp`, off by default. An AI assistant can then open a folder, pick a photo, change adjustments and crop, apply a look, undo, export, and see the result, all live in the window. Only programs on the same computer can connect.
+
+```
+claude mcp add --transport http phspectre http://127.0.0.1:8765/mcp
+```
+
 ## Export
 
 ![Export](screens/edit-export.jpg)

@@ -748,5 +748,11 @@
   "Show only the photo controls": "Dejar solo las herramientas",
   "Adjustments": "Ajustes",
   "Show all mask settings": "Mostrar todos los ajustes de la máscara",
-  "Some AI masks could not be applied.": "No se aplicaron algunas máscaras de IA."
+  "Some AI masks could not be applied.": "No se aplicaron algunas máscaras de IA.",
+  "MCP server is on": "Servidor MCP activado",
+  "MCP server is starting…": "Iniciando el servidor MCP…",
+  "MCP server failed to start": "El servidor MCP no se pudo iniciar",
+  "MCP server is off": "Servidor MCP desactivado",
+  "Lets an AI assistant on this computer see and edit the open photo. Add it to Claude Code with:": "Permite que un asistente de IA en este equipo vea y edite la foto abierta. Añádelo a Claude Code con:",
+  "Only programs on this computer can connect.": "Solo pueden conectarse programas de este equipo."
 }

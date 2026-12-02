@@ -83,6 +83,37 @@
 
                     <views:CameraIndicator DataContext="{Binding Settings}" VerticalAlignment="Center"/>
 
+                    <Button Classes="icon-toolbar" Width="36" Height="36" ToolTip.Tip="{Binding Settings.McpStatusText}"
+                            IsVisible="{Binding Settings.McpAvailable}" AutomationProperties.Name="MCP">
+                        <Panel>
+                            <materialIcons:MaterialIcon Kind="Robot" Width="18" Height="18"/>
+                            <Ellipse Width="7" Height="7" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                     Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding Settings.McpRunning}"/>
+                            <Ellipse Width="7" Height="7" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                     Fill="{DynamicResource WarningBrush}" IsVisible="{Binding Settings.McpFailed}"/>
+                        </Panel>
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedRight">
+                                <StackPanel Width="300" Spacing="4" DataContext="{Binding Settings}"
+                                            x:DataType="vm:SettingsViewModel">
+                                    <TextBlock Text="MCP" Classes="section-title first" Margin="4,4,0,6"/>
+                                    <Grid Classes="row" ColumnDefinitions="*,Auto" Margin="4,0">
+                                        <TextBlock Text="{Binding McpStatusText}" Classes="row"/>
+                                        <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding McpEnabled}"
+                                                      AutomationProperties.Name="MCP"/>
+                                    </Grid>
+                                    <TextBlock Classes="hint" Margin="4,2" TextWrapping="Wrap" IsVisible="{Binding HasMcpError}"
+                                               Text="{Binding McpError}"/>
+                                    <TextBlock Classes="hint" Margin="4,6,4,0" TextWrapping="Wrap"
+                                               Text="{l:T 'Lets an AI assistant on this computer see and edit the open photo. Add it to Claude Code with:'}"/>
+                                    <TextBox IsReadOnly="True" TextWrapping="Wrap" Margin="4,0" Text="{Binding McpConfigText, Mode=OneWay}"/>
+                                    <TextBlock Classes="hint" Margin="4,4" TextWrapping="Wrap"
+                                               Text="{l:T 'Only programs on this computer can connect.'}"/>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
                     <Button Classes="icon-toolbar" Width="36" Height="36" ToolTip.Tip="{l:T 'Appearance'}">
                         <materialIcons:MaterialIcon Kind="ThemeLightDark" Width="18" Height="18"/>
                         <Button.Flyout>
