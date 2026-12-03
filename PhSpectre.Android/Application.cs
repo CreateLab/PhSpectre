@@ -6,6 +6,7 @@ using Avalonia.Android;
 using PhSpectre.Avalonia;
 using PhSpectre.Avalonia.Services;
 using PhSpectre.Services;
+using PhSpectre.Services.Raw;
 
 namespace PhSpectre.Android
 {
@@ -21,6 +22,7 @@ namespace PhSpectre.Android
 #if PLAY_STORE
             AppUpdateService.Enabled = false; // Play updates the app; no GitHub lookup
 #endif
+            RawSupport.Register();
             FileDialogService.GallerySaver = GallerySaver.SaveAsync;
             PhSpectre.Avalonia.Services.CameraService.TransportFactory = AndroidUsbCameraTransport.OpenFirstFujifilmAsync;
             ImageLoader.FastWorkingCopyDecoder = NativeImageDecoder.TryDecodeWorkingCopy;

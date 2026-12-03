@@ -16,6 +16,7 @@ using PhSpectre.Models;
 using PhSpectre.Recipes;
 using PhSpectre.Rendering;
 using PhSpectre.Services;
+using PhSpectre.Services.Raw;
 using PhSpectre.Avalonia.Models;
 using PhSpectre.Avalonia.Services;
 using SixLabors.ImageSharp;
@@ -455,7 +456,10 @@ public partial class MainWindowViewModel : ViewModelBase
                         p.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase) ||
                         p.EndsWith(".heif", StringComparison.OrdinalIgnoreCase) ||
                         p.EndsWith(".heic", StringComparison.OrdinalIgnoreCase) ||
-                        p.EndsWith(".hif",  StringComparison.OrdinalIgnoreCase))
+                        p.EndsWith(".hif",  StringComparison.OrdinalIgnoreCase) ||
+                        p.EndsWith(".tif",  StringComparison.OrdinalIgnoreCase) ||
+                        p.EndsWith(".tiff", StringComparison.OrdinalIgnoreCase) ||
+                        RawImageFormat.IsRawPath(p))
             .Where(p => !SuggestedFileName.IsGeneratedCard(p))
             .OrderBy(p => p))
         {

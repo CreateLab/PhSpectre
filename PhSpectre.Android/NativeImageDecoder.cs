@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using Android.Graphics;
+using PhSpectre.Services.Raw;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
@@ -11,6 +12,7 @@ internal static class NativeImageDecoder
 {
     public static Image<Rgb24>? TryDecodeWorkingCopy(string path, int maxDimension)
     {
+        if (RawImageFormat.IsRawPath(path)) return null;
         try
         {
             var bounds = new BitmapFactory.Options { InJustDecodeBounds = true };

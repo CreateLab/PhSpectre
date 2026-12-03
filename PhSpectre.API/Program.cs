@@ -6,7 +6,9 @@ using PhSpectre.Heif;
 using PhSpectre.Models;
 using PhSpectre.Recipes;
 using PhSpectre.Rendering;
+using PhSpectre.Services.Raw;
 
+RawSupport.Register();
 HeifDesktopSupport.Register();
 
 var builder = WebApplication.CreateBuilder(args);
@@ -46,8 +48,8 @@ app.MapPost("/api/palette", async (IFormFile? file, [FromForm] int? colors, [Fro
         return Results.Json(new { error = "file is required" }, statusCode: 400);
 
     var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-    if (ext is not (".jpg" or ".jpeg" or ".heif" or ".heic" or ".hif"))
-        return Results.Json(new { error = "Only JPEG or HEIF/HEIC files (.jpg/.jpeg/.heif/.heic/.hif) are supported" }, statusCode: 400);
+    if (ext is not (".jpg" or ".jpeg" or ".heif" or ".heic" or ".hif" or ".tif" or ".tiff") && !RawImageFormat.IsRawPath(file.FileName))
+        return Results.Json(new { error = "Only JPEG, HEIF/HEIC, TIFF and camera RAW files are supported" }, statusCode: 400);
 
     Theme parsedTheme = Theme.Dark;
     if (!string.IsNullOrEmpty(theme))

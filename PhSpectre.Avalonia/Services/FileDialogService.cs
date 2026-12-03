@@ -2,6 +2,8 @@ using PhSpectre.Localization;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using PhSpectre.Services.Raw;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
@@ -54,13 +56,19 @@ public static class FileDialogService
     // No HEIC on Android: BitmapFactory failed to decode these files on real devices.
     private static FilePickerFileType PhotoPickerFileType() => new(Loc.T("Photos"))
     {
-        Patterns = OperatingSystem.IsAndroid()
-            ? ["*.jpg", "*.jpeg"]
-            : ["*.jpg", "*.jpeg", "*.heif", "*.heic", "*.hif"],
+        Patterns = PhotoPatterns(),
         MimeTypes = OperatingSystem.IsAndroid()
-            ? ["image/jpeg"]
-            : ["image/jpeg", "image/heif", "image/heic"]
+            ? ["image/jpeg", "image/tiff", "image/x-adobe-dng", "application/octet-stream"]
+            : ["image/jpeg", "image/heif", "image/heic", "image/tiff"]
     };
+
+    private static string[] PhotoPatterns()
+    {
+        string[] common = ["*.jpg", "*.jpeg", "*.tif", "*.tiff"];
+        string[] heif = OperatingSystem.IsAndroid() ? [] : ["*.heif", "*.heic", "*.hif"];
+        var raw = RawImageFormat.Extensions.SelectMany(e => new[] { $"*.{e}", $"*.{e.ToUpperInvariant()}" });
+        return [.. common, .. heif, .. raw];
+    }
 
     public static async Task<(Stream Stream, string FileName)?> PickImageAsync(TopLevel topLevel)
     {

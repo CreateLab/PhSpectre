@@ -3,7 +3,9 @@ using PhSpectre;
 using PhSpectre.Heif;
 using PhSpectre.Recipes;
 using PhSpectre.Rendering;
+using PhSpectre.Services.Raw;
 
+RawSupport.Register();
 HeifDesktopSupport.Register();
 
 if (args.Length > 0 && args[0] == "lut")
@@ -181,9 +183,9 @@ if (!File.Exists(imagePath))
 }
 
 string ext = Path.GetExtension(imagePath).ToLowerInvariant();
-if (ext is not (".jpg" or ".jpeg" or ".heif" or ".heic" or ".hif"))
+if (ext is not (".jpg" or ".jpeg" or ".heif" or ".heic" or ".hif" or ".tif" or ".tiff") && !RawImageFormat.IsRawPath(imagePath))
 {
-    Console.Error.WriteLine("Only JPEG or HEIF/HEIC files (.jpg, .jpeg, .heif, .heic, .hif) are supported.");
+    Console.Error.WriteLine("Only JPEG, HEIF/HEIC, TIFF and camera RAW files are supported.");
     return 1;
 }
 

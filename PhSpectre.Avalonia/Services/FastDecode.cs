@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using global::Avalonia;
 using global::Avalonia.Media.Imaging;
 using global::Avalonia.Platform;
+using PhSpectre.Services.Raw;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Advanced;
 using SixLabors.ImageSharp.Metadata.Profiles.Exif;
@@ -32,6 +33,7 @@ internal static class FastDecode
 
     private static Image<Rgb24>? TryNative(string path)
     {
+        if (RawImageFormat.IsRawPath(path)) return null;
         var info = Image.Identify(path);
         ushort orientation = 1;
         if (info.Metadata.ExifProfile is { } exif && exif.TryGetValue(ExifTag.Orientation, out var o)) orientation = o.Value;
