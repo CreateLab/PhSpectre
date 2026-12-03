@@ -196,6 +196,21 @@ public class FilmFrameTests
         Assert.True(changed > 50);
     }
 
+    [Theory]
+    [InlineData("film-frontier-dark")]
+    [InlineData("film-frontier-light")]
+    public void Frontier_edges_print_nothing_and_keep_the_photo(string id)
+    {
+        var style = FilmStyle.BuiltIns.Single(s => s.Id == id);
+        Assert.Empty(style.Zones);
+        Assert.Equal(FilmPerforation.None, style.Perforation);
+        using var photo = new Image<Rgb24>(600, 400, new Rgb24(90, 140, 200));
+        using var result = FilmFrameRenderer.Render(photo, style, Meta(), 1);
+        var (w, h, x, y) = FilmFrameRenderer.Layout(style, 600, 400);
+        Assert.Equal((w, h), (result.Width, result.Height));
+        Assert.Equal(new Rgb24(90, 140, 200), result[x + 300, y + 200]);
+    }
+
     [Fact]
     public void Render_without_metadata_still_draws_the_edge()
     {

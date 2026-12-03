@@ -63,6 +63,8 @@ public sealed record FilmStyle
     [
         Edge("film-led", "Camera LED", "#050505", "#000000", "#F4F4F4", 1.5f, 1.5f, 6f, FilmPerforation.None, true, 35, 15, 0,
             new() { [FilmZone.BottomLeft] = [Sh, Ap], [FilmZone.BottomCenter] = [Ev], [FilmZone.BottomRight] = [FilmToken.Focal, Iso] }),
+        Edge("film-frontier-dark", "Frontier dark", "#0A0A0A", "#000000", "#F2F2F2", 2.2f, 2.2f, 2.2f, FilmPerforation.None, false, 60, 30, 0.8f, new()),
+        Edge("film-frontier-light", "Frontier light", "#D9D6CE", "#000000", "#202020", 2.2f, 2.2f, 2.2f, FilmPerforation.None, false, 50, 30, 0.8f, new()),
         Edge("film-grey", "Grey strip", "#8A8F96", "#FFFFFF", "#2A2C30", 4.17f, 22.92f, 22.92f, FilmPerforation.Rows, false, 70, 45, 0.8f,
             new() { [FilmZone.TopCenter] = [Look], [FilmZone.HoleGaps] = [Ap], [FilmZone.BottomCenter] = [Iso] }, FilmGauge.Mm135),
         Edge("film-dark", "Dark strip", "#0E0E0E", "#FFFFFF", "#E8E4D8", 22.92f, 4.17f, 4.17f, FilmPerforation.Sides, false, 80, 55, 1f,
