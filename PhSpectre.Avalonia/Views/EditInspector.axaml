@@ -255,6 +255,24 @@
                             <TextBlock Classes="hint" TextWrapping="Wrap" Text="{l:T 'Visible when zoomed in and on export.'}"
                                        IsVisible="{Binding Adjust.HasAiDenoise}"/>
                         </StackPanel>
+                        <StackPanel Spacing="6" IsVisible="{Binding ShowSlowAiDenoise}">
+                            <Button Classes="secondary" Height="40" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Content="{l:T 'AI denoise'}" Command="{Binding AskSlowDenoiseCommand}"
+                                    IsVisible="{Binding !AskSlowAiDenoise}"/>
+                            <StackPanel Spacing="8" IsVisible="{Binding AskSlowAiDenoise}">
+                                <TextBlock Classes="hint" TextWrapping="Wrap"
+                                           Text="{l:T 'This device has no NPU or GPU the AI denoiser can use. It will run on the processor and work slowly: expect minutes per photo on export, and seconds for each zoomed area.'}"/>
+                                <TextBlock Classes="hint" Text="{l:T 'Checking…'}" IsVisible="{Binding CheckingSlowAiDenoise}"/>
+                                <Grid ColumnDefinitions="*,8,*">
+                                    <Button Classes="secondary" Height="40" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                            Content="{l:T 'Cancel'}" Command="{Binding CancelSlowDenoiseCommand}"
+                                            IsEnabled="{Binding !CheckingSlowAiDenoise}"/>
+                                    <Button Grid.Column="2" Classes="secondary" Height="40" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                            Content="{l:T 'Use anyway'}" Command="{Binding AcceptSlowDenoiseCommand}"
+                                            IsEnabled="{Binding !CheckingSlowAiDenoise}"/>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
                         <local:SliderRow Label="{l:T 'Luma noise'}"
                                          Hint="{l:T 'Luminance noise reduction'}"
                                          Minimum="0" Maximum="100"
