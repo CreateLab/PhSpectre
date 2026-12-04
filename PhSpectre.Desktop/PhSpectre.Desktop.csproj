@@ -41,6 +41,7 @@
         <ProjectReference Include="..\PhSpectre.Subject\PhSpectre.Subject.csproj" />
         <ProjectReference Include="..\PhSpectre.Avalonia\PhSpectre.Avalonia.csproj"/>
         <ProjectReference Include="..\PhSpectre.Heif\PhSpectre.Heif.csproj"/>
+        <ProjectReference Include="..\PhSpectre.Raw\PhSpectre.Raw.csproj"/>
         <ProjectReference Include="..\PhSpectre.Wpd\PhSpectre.Wpd.csproj"/>
         <ProjectReference Include="..\PhSpectre.Usb\PhSpectre.Usb.csproj"/>
         <ProjectReference Include="..\PhSpectre.Mcp\PhSpectre.Mcp.csproj"/>

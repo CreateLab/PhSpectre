@@ -1,5 +1,6 @@
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats;
+using PhSpectre.Services.Raw;
 using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.Metadata.Profiles.Exif;
 using SixLabors.ImageSharp.PixelFormats;
@@ -14,6 +15,7 @@ public static class ImageLoader
     public static MemoryStream LoadThumbnail(string path, int maxWidth, int maxHeight)
     {
         var opts = new DecoderOptions { TargetSize = new Size(maxWidth, maxHeight) };
+        using var noDevelopment = RawDevelopment.Suppress();
         using var img = Image.Load<Rgb24>(opts, path);
         img.Mutate(ctx => ctx.AutoOrient().Resize(new ResizeOptions
         {

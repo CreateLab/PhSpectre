@@ -17,6 +17,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\PhSpectre.Denoise\PhSpectre.Denoise.csproj" />
+        <ProjectReference Include="..\PhSpectre.Raw\PhSpectre.Raw.csproj" />
         <ProjectReference Include="..\PhSpectre.Skin\PhSpectre.Skin.csproj" />
         <ProjectReference Include="..\PhSpectre.Subject\PhSpectre.Subject.csproj" />
         <ProjectReference Include="..\PhSpectre\PhSpectre.csproj" />

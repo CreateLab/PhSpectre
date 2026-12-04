@@ -114,22 +114,22 @@
                         </Button.Flyout>
                     </Button>
 
-                    <Button Classes="icon-toolbar" Width="36" Height="36" ToolTip.Tip="{l:T 'Appearance'}">
-                        <materialIcons:MaterialIcon Kind="ThemeLightDark" Width="18" Height="18"/>
+                    <Button Classes="icon-toolbar" Width="36" Height="36" ToolTip.Tip="{l:T 'Settings'}">
+                        <materialIcons:MaterialIcon Kind="Cog" Width="18" Height="18"/>
                         <Button.Flyout>
                             <Flyout Placement="BottomEdgeAlignedRight">
                                 <StackPanel Width="220" Spacing="2" DataContext="{Binding Settings}"
                                             x:DataType="vm:SettingsViewModel">
-                                    <TextBlock Text="{l:T 'APPEARANCE'}" Classes="section-title first" Margin="4,4,0,6"/>
-                                    <RadioButton Content="{l:T 'System'}" GroupName="appearance" IsChecked="{Binding IsAppearanceSystem, Mode=OneWay}"
-                                                 Command="{Binding SetAppearanceCommand}"
-                                                 CommandParameter="{x:Static vm:AppAppearance.System}"/>
-                                    <RadioButton Content="{l:T 'theme::Light'}" GroupName="appearance" IsChecked="{Binding IsAppearanceLight, Mode=OneWay}"
-                                                 Command="{Binding SetAppearanceCommand}"
-                                                 CommandParameter="{x:Static vm:AppAppearance.Light}"/>
-                                    <RadioButton Content="{l:T 'theme::Dark'}" GroupName="appearance" IsChecked="{Binding IsAppearanceDark, Mode=OneWay}"
-                                                 Command="{Binding SetAppearanceCommand}"
-                                                 CommandParameter="{x:Static vm:AppAppearance.Dark}"/>
+                                    <TextBlock Text="{l:T 'SETTINGS'}" Classes="section-title first" Margin="4,4,0,6"/>
+                                    <RadioButton Content="{l:T 'System'}" GroupName="theme" IsChecked="{Binding IsColorSchemeSystem, Mode=OneWay}"
+                                                 Command="{Binding SetColorSchemeCommand}"
+                                                 CommandParameter="{x:Static vm:AppColorScheme.System}"/>
+                                    <RadioButton Content="{l:T 'theme::Light'}" GroupName="theme" IsChecked="{Binding IsColorSchemeLight, Mode=OneWay}"
+                                                 Command="{Binding SetColorSchemeCommand}"
+                                                 CommandParameter="{x:Static vm:AppColorScheme.Light}"/>
+                                    <RadioButton Content="{l:T 'theme::Dark'}" GroupName="theme" IsChecked="{Binding IsColorSchemeDark, Mode=OneWay}"
+                                                 Command="{Binding SetColorSchemeCommand}"
+                                                 CommandParameter="{x:Static vm:AppColorScheme.Dark}"/>
                                     <TextBlock Classes="hint" Margin="4,6,4,4"
                                                Text="{l:T 'Applies to the app. The exported card has its own theme in Style → Card.'}"/>
                                     <TextBlock Text="{l:T 'LANGUAGE'}" Classes="section-title first" Margin="4,10,4,6"/>
@@ -138,6 +138,16 @@
                                               AutomationProperties.Name="{l:T 'LANGUAGE'}"/>
                                     <TextBlock Classes="hint" Margin="4,4" TextWrapping="Wrap"
                                                Text="{l:T 'Restart the app to change the language.'}"/>
+                                    <StackPanel IsVisible="{Binding RawDevelopAvailable}" Spacing="2">
+                                        <TextBlock Text="{l:T 'RAW FILES'}" Classes="section-title first" Margin="4,10,4,6"/>
+                                        <Grid Classes="row" ColumnDefinitions="*,Auto" Margin="4,0">
+                                            <TextBlock Text="{l:T 'Develop RAW'}" Classes="row"/>
+                                            <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding DevelopRaw}"
+                                                          AutomationProperties.Name="{l:T 'Develop RAW'}"/>
+                                        </Grid>
+                                        <TextBlock Classes="hint" Margin="4,4" TextWrapping="Wrap"
+                                                   Text="{l:T 'Off: the JPEG the camera saved inside the RAW, with its film simulation. On: develops the sensor data, with more room in highlights and shadows, but opens slower. Applies to photos you open next.'}"/>
+                                    </StackPanel>
                                 </StackPanel>
                             </Flyout>
                         </Button.Flyout>

@@ -27,7 +27,7 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            ApplyAppearance(SettingsStorage.Load().Appearance);
+            ApplyColorScheme(SettingsStorage.Load().ColorScheme);
 
             AppDomain.CurrentDomain.UnhandledException += (_, e) =>
                 AppLogger.LogError("Unhandled exception", e.ExceptionObject as Exception);
@@ -44,14 +44,14 @@ public partial class App : Application
         }
         else if (ApplicationLifetime is IActivityApplicationLifetime singleViewFactoryApplicationLifetime)
         {
-            ApplyAppearance(SettingsStorage.Load().Appearance);
+            ApplyColorScheme(SettingsStorage.Load().ColorScheme);
 
             singleViewFactoryApplicationLifetime.MainViewFactory =
                 () => new MainView { DataContext = new MainViewModel() };
         }
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleViewPlatform)
         {
-            ApplyAppearance(SettingsStorage.Load().Appearance);
+            ApplyColorScheme(SettingsStorage.Load().ColorScheme);
 
             singleViewPlatform.MainView = new MainView
             {
@@ -64,13 +64,13 @@ public partial class App : Application
         _ = AppUpdateService.Instance.CheckAsync();
     }
 
-    public static void ApplyAppearance(AppAppearance appearance)
+    public static void ApplyColorScheme(AppColorScheme appearance)
     {
         if (Current is not { } app) return;
         app.RequestedThemeVariant = appearance switch
         {
-            AppAppearance.Light => ThemeVariant.Light,
-            AppAppearance.Dark => ThemeVariant.Dark,
+            AppColorScheme.Light => ThemeVariant.Light,
+            AppColorScheme.Dark => ThemeVariant.Dark,
             _ => OperatingSystem.IsAndroid()
                 ? (PreferLightPalette ? ThemeVariant.Light : ThemeVariant.Dark)
                 : ThemeVariant.Default

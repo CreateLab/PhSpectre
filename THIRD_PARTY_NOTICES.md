@@ -18,6 +18,8 @@ PhSpectre uses the following open-source components. Each is used under its own 
 | MediaPipe Selfie Multiclass 256x256 (skin model, converted to ONNX) | Apache-2.0 | https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter |
 | U²-Net-p (subject model, ONNX export from the rembg project) | Apache-2.0 | https://github.com/xuebinqin/U-2-Net |
 | SixLabors.ImageSharp, ImageSharp.Drawing | Six Labors Split License (Apache-2.0 for qualifying open-source use) | https://sixlabors.com/products/imagesharp/ |
+| LibRaw 0.22.3 (develops RAW sensor data; built from source into `phraw`, dynamically linked, no GPL demosaic packs) | CDDL-1.0 (dual-licensed with LGPL-2.1; CDDL chosen) | https://www.libraw.org |
+| Microsoft Visual C++ OpenMP runtime `vcomp140.dll` (Windows, next to `phraw.dll`) | Microsoft Visual C++ redistributable terms | https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files |
 
 ## Bundled content
 

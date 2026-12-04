@@ -17,13 +17,21 @@ jobs:
         id: version
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
+  native:
+    uses: ./.github/workflows/native.yml
+
   windows:
-    needs: version
+    needs: [version, native]
     runs-on: windows-latest
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: phraw-win-x64
+          path: PhSpectre.Raw/runtimes/win-x64/native
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -46,7 +54,7 @@ jobs:
           -o publish/windows
 
       - name: Package
-        run: Compress-Archive -Path publish/windows/PhSpectre.Desktop.exe -DestinationPath PhSpectre-${{ env.VERSION }}-windows-x64.zip
+        run: Compress-Archive -Path publish/windows/PhSpectre.Desktop.exe, PhSpectre.Raw/runtimes -DestinationPath PhSpectre-${{ env.VERSION }}-windows-x64.zip
 
       - uses: actions/upload-artifact@v4
         with:
@@ -54,12 +62,17 @@ jobs:
           path: PhSpectre-${{ env.VERSION }}-windows-x64.zip
 
   linux:
-    needs: version
+    needs: [version, native]
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: phraw-linux-x64
+          path: PhSpectre.Raw/runtimes/linux-x64/native
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -84,7 +97,8 @@ jobs:
       - name: Package
         run: |
           mv publish/linux/PhSpectre.Desktop publish/linux/PhSpectre-linux-x64
-          tar -czf PhSpectre-${VERSION}-linux-x64.tar.gz -C publish/linux PhSpectre-linux-x64
+          cp -R PhSpectre.Raw/runtimes publish/linux/runtimes
+          tar -czf PhSpectre-${VERSION}-linux-x64.tar.gz -C publish/linux PhSpectre-linux-x64 runtimes
 
       - uses: actions/upload-artifact@v4
         with:
@@ -92,12 +106,17 @@ jobs:
           path: PhSpectre-${{ env.VERSION }}-linux-x64.tar.gz
 
   macos:
-    needs: version
+    needs: [version, native]
     runs-on: macos-latest
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: phraw-osx-arm64
+          path: PhSpectre.Raw/runtimes/osx-arm64/native
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -127,6 +146,7 @@ jobs:
 
           mv publish/macos/PhSpectre.Desktop "$APP/Contents/MacOS/PhSpectre"
           chmod +x "$APP/Contents/MacOS/PhSpectre"
+          cp -R PhSpectre.Raw/runtimes "$APP/Contents/MacOS/runtimes"
 
           ICONSET=publish/macos/PhSpectre.iconset
           mkdir -p "$ICONSET"
@@ -181,13 +201,18 @@ jobs:
           path: PhSpectre-${{ env.VERSION }}-macos-arm64.zip
 
   android:
-    needs: version
+    needs: [version, native]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: phraw-android
+          path: artifacts/phraw
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4

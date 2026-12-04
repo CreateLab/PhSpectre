@@ -44,7 +44,7 @@ internal sealed class PersistedSettings
     public bool ShowRecipeCard { get; set; } = true;
     public string HiddenRecipeFields { get; set; } = "";
     public bool RecipeVisibilityUserSet { get; set; }
-    public AppAppearance Appearance { get; set; } = AppAppearance.System;
+    public AppColorScheme ColorScheme { get; set; } = AppColorScheme.System;
     public AppLanguage Language { get; set; } = AppLanguage.System;
     public string SaveFolder { get; set; } = "";
     public bool ShowInFolderAfterSave { get; set; } = false;
@@ -52,6 +52,7 @@ internal sealed class PersistedSettings
     public int RestoreKeepLast { get; set; } = 20;
     public WorkingQuality WorkingQuality { get; set; } = WorkingQuality.Fast;
     public bool McpEnabled { get; set; }
+    public bool DevelopRaw { get; set; }
 }
 
 internal static class SettingsStorage
@@ -75,9 +76,9 @@ internal static class SettingsStorage
         nameof(SettingsViewModel.QrCustomUrl), nameof(SettingsViewModel.QrIncludeNote),
         nameof(SettingsViewModel.QrNoteText), nameof(SettingsViewModel.ShowRecipeCard),
         nameof(SettingsViewModel.HiddenRecipeFields), nameof(SettingsViewModel.RecipeVisibilityUserSet),
-        nameof(SettingsViewModel.Appearance), nameof(SettingsViewModel.Language), nameof(SettingsViewModel.SaveFolder), nameof(SettingsViewModel.ShowInFolderAfterSave),
+        nameof(SettingsViewModel.ColorScheme), nameof(SettingsViewModel.Language), nameof(SettingsViewModel.SaveFolder), nameof(SettingsViewModel.ShowInFolderAfterSave),
         nameof(SettingsViewModel.CameraExperimental), nameof(SettingsViewModel.RestoreKeepLast),
-        nameof(SettingsViewModel.WorkingQuality), nameof(SettingsViewModel.McpEnabled),
+        nameof(SettingsViewModel.WorkingQuality), nameof(SettingsViewModel.McpEnabled), nameof(SettingsViewModel.DevelopRaw),
     };
 
     public static bool IsPersistedProperty(string propertyName) => PersistedPropertyNames.Contains(propertyName);
@@ -116,7 +117,7 @@ internal static class SettingsStorage
         vm.ShowRecipeCard        = s.ShowRecipeCard;
         vm.HiddenRecipeFields    = s.HiddenRecipeFields ?? "";
         vm.RecipeVisibilityUserSet = s.RecipeVisibilityUserSet;
-        vm.Appearance            = s.Appearance;
+        vm.ColorScheme       = s.ColorScheme;
         vm.Language              = s.Language;
         vm.SaveFolder            = s.SaveFolder;
         vm.ShowInFolderAfterSave = s.ShowInFolderAfterSave;
@@ -124,6 +125,7 @@ internal static class SettingsStorage
         vm.RestoreKeepLast       = s.RestoreKeepLast;
         vm.WorkingQuality        = s.WorkingQuality;
         vm.McpEnabled            = s.McpEnabled;
+        vm.DevelopRaw            = s.DevelopRaw;
     }
 
     public static PersistedSettings Capture(SettingsViewModel vm) => new()
@@ -161,7 +163,7 @@ internal static class SettingsStorage
         ShowRecipeCard      = vm.ShowRecipeCard,
         HiddenRecipeFields  = vm.HiddenRecipeFields,
         RecipeVisibilityUserSet = vm.RecipeVisibilityUserSet,
-        Appearance          = vm.Appearance,
+        ColorScheme         = vm.ColorScheme,
         Language            = vm.Language,
         SaveFolder          = vm.SaveFolder,
         ShowInFolderAfterSave = vm.ShowInFolderAfterSave,
@@ -169,6 +171,7 @@ internal static class SettingsStorage
         RestoreKeepLast     = vm.RestoreKeepLast,
         WorkingQuality      = vm.WorkingQuality,
         McpEnabled          = vm.McpEnabled,
+        DevelopRaw          = vm.DevelopRaw,
     };
 
     private static string FilePath => Path.Combine(

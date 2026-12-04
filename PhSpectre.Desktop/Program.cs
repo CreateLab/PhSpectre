@@ -5,6 +5,7 @@ using PhSpectre.Avalonia.Services;
 using PhSpectre.Usb;
 using PhSpectre.Wpd;
 using PhSpectre.Heif;
+using PhSpectre.Raw;
 using PhSpectre.Services.Raw;
 
 namespace PhSpectre.Desktop;
@@ -15,6 +16,7 @@ sealed class Program
     public static void Main(string[] args)
     {
         RawSupport.Register();
+        LibRawSupport.TryRegister();
         HeifDesktopSupport.Register();
 
         DesktopAiRuntime.Register();

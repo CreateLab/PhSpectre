@@ -40,6 +40,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tests", "Tests", "{A6D08359
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhSpectre.Mcp", "PhSpectre.Mcp\PhSpectre.Mcp.csproj", "{6AC50D06-3A33-4E68-93BE-51721B795D15}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhSpectre.Raw", "PhSpectre.Raw\PhSpectre.Raw.csproj", "{629F01DE-8154-4A3F-B273-DDAF83A35F4F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -230,6 +232,18 @@ Global
 		{6AC50D06-3A33-4E68-93BE-51721B795D15}.Release|x64.Build.0 = Release|Any CPU
 		{6AC50D06-3A33-4E68-93BE-51721B795D15}.Release|x86.ActiveCfg = Release|Any CPU
 		{6AC50D06-3A33-4E68-93BE-51721B795D15}.Release|x86.Build.0 = Release|Any CPU
+		{629F01DE-8154-4A3F-B273-DDAF83A35F4F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{629F01DE-8154-4A3F-B273-DDAF83A35F4F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{629F01DE-8154-4A3F-B273-DDAF83A35F4F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{629F01DE-8154-4A3F-B273-DDAF83A35F4F}.Debug|x64.Build.0 = Debug|Any CPU
+		{629F01DE-8154-4A3F-B273-DDAF83A35F4F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{629F01DE-8154-4A3F-B273-DDAF83A35F4F}.Debug|x86.Build.0 = Debug|Any CPU
+		{629F01DE-8154-4A3F-B273-DDAF83A35F4F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{629F01DE-8154-4A3F-B273-DDAF83A35F4F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{629F01DE-8154-4A3F-B273-DDAF83A35F4F}.Release|x64.ActiveCfg = Release|Any CPU
+		{629F01DE-8154-4A3F-B273-DDAF83A35F4F}.Release|x64.Build.0 = Release|Any CPU
+		{629F01DE-8154-4A3F-B273-DDAF83A35F4F}.Release|x86.ActiveCfg = Release|Any CPU
+		{629F01DE-8154-4A3F-B273-DDAF83A35F4F}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

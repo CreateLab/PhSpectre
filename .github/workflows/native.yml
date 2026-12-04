@@ -1,0 +1,104 @@
+name: Native — phraw (LibRaw)
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths: ['native/**', '.github/workflows/native.yml']
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch LibRaw
+        id: libraw
+        shell: bash
+        run: echo "dir=$(native/fetch-libraw.sh "$RUNNER_TEMP/libraw")" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        shell: pwsh
+        run: |
+          cmake -S native/phraw -B artifacts/phraw-build/win-x64 -A x64 -DLIBRAW_DIR="${{ steps.libraw.outputs.dir }}"
+          cmake --build artifacts/phraw-build/win-x64 --config Release --parallel
+          $out = 'artifacts/phraw/win-x64'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item artifacts/phraw-build/win-x64/Release/phraw.dll $out
+          $vcomp = Get-ChildItem 'C:\Program Files\Microsoft Visual Studio' -Recurse -Filter vcomp140.dll |
+            Where-Object { $_.FullName -match '\x64\Microsoft\.VC\d+\.OpenMP\' -and $_.FullName -notmatch 'debug_nonredist' } | Select-Object -First 1
+          if (-not $vcomp) { throw 'vcomp140.dll not found' }
+          Copy-Item $vcomp.FullName $out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phraw-win-x64
+          path: artifacts/phraw/win-x64
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch LibRaw
+        id: libraw
+        run: echo "dir=$(native/fetch-libraw.sh "$RUNNER_TEMP/libraw")" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        env:
+          LIBRAW_DIR: ${{ steps.libraw.outputs.dir }}
+          RID: linux-x64
+        run: native/build-unix.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phraw-linux-x64
+          path: artifacts/phraw/linux-x64
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch LibRaw
+        id: libraw
+        run: echo "dir=$(native/fetch-libraw.sh "$RUNNER_TEMP/libraw")" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        env:
+          LIBRAW_DIR: ${{ steps.libraw.outputs.dir }}
+          RID: osx-arm64
+        run: native/build-unix.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phraw-osx-arm64
+          path: artifacts/phraw/osx-arm64
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch LibRaw
+        id: libraw
+        run: echo "dir=$(native/fetch-libraw.sh "$RUNNER_TEMP/libraw")" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        env:
+          LIBRAW_DIR: ${{ steps.libraw.outputs.dir }}
+          ANDROID_NDK: ${{ env.ANDROID_NDK_HOME }}
+        run: native/phraw/build-android.sh
+
+      - name: Check 16 KB page alignment
+        run: |
+          for lib in artifacts/phraw/android-*/libphraw.so; do
+            align=$(readelf -lW "$lib" | awk '$1=="LOAD" {print $NF}' | sort -u)
+            echo "$lib: $align"
+            [ "$align" = "0x4000" ] || { echo "not 16 KB aligned"; exit 1; }
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phraw-android
+          path: artifacts/phraw/android-*

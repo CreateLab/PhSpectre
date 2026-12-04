@@ -58,7 +58,7 @@ public static class FileDialogService
     {
         Patterns = PhotoPatterns(),
         MimeTypes = OperatingSystem.IsAndroid()
-            ? ["image/jpeg", "image/tiff", "image/x-adobe-dng", "application/octet-stream"]
+            ? ["image/*", "application/octet-stream"]
             : ["image/jpeg", "image/heif", "image/heic", "image/tiff"]
     };
 

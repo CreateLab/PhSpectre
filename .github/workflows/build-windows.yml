@@ -7,11 +7,20 @@ on:
     branches: [master]
 
 jobs:
+  native:
+    uses: ./.github/workflows/native.yml
+
   build:
+    needs: native
     runs-on: windows-latest
 
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: phraw-win-x64
+          path: PhSpectre.Raw/runtimes/win-x64/native
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
