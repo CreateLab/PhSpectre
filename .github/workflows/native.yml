@@ -29,7 +29,7 @@ jobs:
           New-Item -ItemType Directory -Force $out | Out-Null
           Copy-Item artifacts/phraw-build/win-x64/Release/phraw.dll $out
           $vcomp = Get-ChildItem 'C:\Program Files\Microsoft Visual Studio' -Recurse -Filter vcomp140.dll |
-            Where-Object { $_.FullName -match '\x64\Microsoft\.VC\d+\.OpenMP\' -and $_.FullName -notmatch 'debug_nonredist' } | Select-Object -First 1
+            Where-Object { $_.FullName -like '*\x64\Microsoft.VC*.OpenMP\*' -and $_.FullName -notlike '*debug_nonredist*' } | Select-Object -First 1
           if (-not $vcomp) { throw 'vcomp140.dll not found' }
           Copy-Item $vcomp.FullName $out
 
