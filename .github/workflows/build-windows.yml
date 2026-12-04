@@ -9,6 +9,8 @@ on:
 jobs:
   native:
     uses: ./.github/workflows/native.yml
+    with:
+      platform: windows
 
   build:
     needs: native

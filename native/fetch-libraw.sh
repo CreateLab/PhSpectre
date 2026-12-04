@@ -8,5 +8,5 @@ dest="${1:?destination directory}"
 mkdir -p "$dest"
 curl -fsSL "https://github.com/LibRaw/LibRaw/archive/refs/tags/$version.tar.gz" -o "$dest/libraw.tar.gz"
 echo "$sha256  $dest/libraw.tar.gz" | sha256sum -c - >&2 || echo "$sha256  $dest/libraw.tar.gz" | shasum -a 256 -c - >&2
-tar -xzf "$dest/libraw.tar.gz" -C "$dest"
+(cd "$dest" && tar -xzf libraw.tar.gz)
 echo "$dest/LibRaw-$version"

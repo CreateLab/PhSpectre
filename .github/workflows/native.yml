@@ -2,12 +2,15 @@ name: Native — phraw (LibRaw)
 
 on:
   workflow_call:
+    inputs:
+      platform:
+        type: string
+        default: all
   workflow_dispatch:
-  pull_request:
-    paths: ['native/**', '.github/workflows/native.yml']
 
 jobs:
   windows:
+    if: ${{ inputs.platform == 'all' || inputs.platform == 'windows' || inputs.platform == '' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,6 +39,7 @@ jobs:
           path: artifacts/phraw/win-x64
 
   linux:
+    if: ${{ inputs.platform == 'all' || inputs.platform == 'linux' || inputs.platform == '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,6 +60,7 @@ jobs:
           path: artifacts/phraw/linux-x64
 
   macos:
+    if: ${{ inputs.platform == 'all' || inputs.platform == 'macos' || inputs.platform == '' }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -76,6 +81,7 @@ jobs:
           path: artifacts/phraw/osx-arm64
 
   android:
+    if: ${{ inputs.platform == 'all' || inputs.platform == 'android' || inputs.platform == '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -87,8 +93,7 @@ jobs:
       - name: Build
         env:
           LIBRAW_DIR: ${{ steps.libraw.outputs.dir }}
-          ANDROID_NDK: ${{ env.ANDROID_NDK_HOME }}
-        run: native/phraw/build-android.sh
+        run: ANDROID_NDK="$ANDROID_NDK_HOME" native/phraw/build-android.sh
 
       - name: Check 16 KB page alignment
         run: |
