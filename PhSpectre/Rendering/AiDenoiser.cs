@@ -22,6 +22,19 @@ public interface IAiDenoiseEngine
 
 public enum AiDenoiseState { Unknown, Available, Unavailable }
 
+public sealed class AiDenoiseFallback(AiDenoiser denoiser, string acceptedFile)
+{
+    public AiDenoiser Denoiser => denoiser;
+
+    public bool Accepted => File.Exists(acceptedFile);
+
+    public void Accept()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(acceptedFile))!);
+        File.WriteAllText(acceptedFile, "1");
+    }
+}
+
 public sealed class AiDenoiseException(string message, Exception? inner = null) : Exception(message, inner);
 
 public sealed class AiTileCache(int capacity = 24)
@@ -82,6 +95,8 @@ public sealed class AiDenoiser : IDisposable
     }
 
     public static AiDenoiser? Current { get; set; }
+
+    public static AiDenoiseFallback? Fallback { get; set; }
 
     public AiDenoiseState State => _state;
 

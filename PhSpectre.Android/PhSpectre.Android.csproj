@@ -6,8 +6,8 @@
         <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
         <Nullable>enable</Nullable>
         <ApplicationId>com.createlab.phspectre</ApplicationId>
-        <ApplicationVersion>29</ApplicationVersion>
-        <ApplicationDisplayVersion>3.5.1</ApplicationDisplayVersion>
+        <ApplicationVersion>30</ApplicationVersion>
+        <ApplicationDisplayVersion>3.6.0</ApplicationDisplayVersion>
         <AndroidPackageFormat>apk</AndroidPackageFormat>
         <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
         <AndroidSdkDirectory Condition="'$(CI)' != 'true'">C:\Android\sdk</AndroidSdkDirectory>
@@ -29,9 +29,18 @@
         <ProjectReference Include="..\PhSpectre.Skin\PhSpectre.Skin.csproj" />
         <ProjectReference Include="..\PhSpectre.Subject\PhSpectre.Subject.csproj" />
         <ProjectReference Include="..\PhSpectre.Avalonia\PhSpectre.Avalonia.csproj"/>
+        <ProjectReference Include="..\PhSpectre.Raw\PhSpectre.Raw.csproj"/>
     </ItemGroup>
     <ItemGroup>
         <AndroidAsset Include="..\PhSpectre.Denoise\Models\denoiser.onnx" Link="Assets\denoiser.onnx" />
+    </ItemGroup>
+
+    <PropertyGroup>
+        <PhrawDir>$(MSBuildThisFileDirectory)..\artifacts\phraw\</PhrawDir>
+    </PropertyGroup>
+    <ItemGroup>
+        <AndroidNativeLibrary Include="$(PhrawDir)android-arm64\libphraw.so" Abi="arm64-v8a" Condition="Exists('$(PhrawDir)android-arm64\libphraw.so')" />
+        <AndroidNativeLibrary Include="$(PhrawDir)android-x64\libphraw.so" Abi="x86_64" Condition="Exists('$(PhrawDir)android-x64\libphraw.so')" />
     </ItemGroup>
 
     <Import Project="OnnxNative.targets" />

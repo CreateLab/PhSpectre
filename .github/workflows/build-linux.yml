@@ -7,11 +7,22 @@ on:
     branches: [master]
 
 jobs:
+  native:
+    uses: ./.github/workflows/native.yml
+    with:
+      platform: linux
+
   build:
+    needs: native
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: phraw-linux-x64
+          path: PhSpectre.Raw/runtimes/linux-x64/native
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4

@@ -7,11 +7,22 @@ on:
     branches: [master]
 
 jobs:
+  native:
+    uses: ./.github/workflows/native.yml
+    with:
+      platform: macos
+
   build:
+    needs: native
     runs-on: macos-latest
 
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: phraw-osx-arm64
+          path: PhSpectre.Raw/runtimes/osx-arm64/native
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4

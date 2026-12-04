@@ -590,22 +590,22 @@ public partial class SettingsViewModel : ViewModelBase
     }
     partial void OnLanguageChanged(AppLanguage value) => OnPropertyChanged(nameof(LanguageIndex));
 
-    [ObservableProperty] private AppAppearance _appearance = AppAppearance.System;
+    [ObservableProperty] private AppColorScheme _colorScheme = AppColorScheme.System;
 
-    public bool IsAppearanceSystem => Appearance == AppAppearance.System;
-    public bool IsAppearanceLight  => Appearance == AppAppearance.Light;
-    public bool IsAppearanceDark   => Appearance == AppAppearance.Dark;
+    public bool IsColorSchemeSystem => ColorScheme == AppColorScheme.System;
+    public bool IsColorSchemeLight  => ColorScheme == AppColorScheme.Light;
+    public bool IsColorSchemeDark   => ColorScheme == AppColorScheme.Dark;
 
-    partial void OnAppearanceChanged(AppAppearance value)
+    partial void OnColorSchemeChanged(AppColorScheme value)
     {
-        OnPropertyChanged(nameof(IsAppearanceSystem));
-        OnPropertyChanged(nameof(IsAppearanceLight));
-        OnPropertyChanged(nameof(IsAppearanceDark));
-        App.ApplyAppearance(value);
+        OnPropertyChanged(nameof(IsColorSchemeSystem));
+        OnPropertyChanged(nameof(IsColorSchemeLight));
+        OnPropertyChanged(nameof(IsColorSchemeDark));
+        App.ApplyColorScheme(value);
     }
 
     [RelayCommand]
-    private void SetAppearance(AppAppearance value) => Appearance = value;
+    private void SetColorScheme(AppColorScheme value) => ColorScheme = value;
 
     [ObservableProperty] private InspectorTab _activeTab = InspectorTab.Style;
     public int ActiveTabIndex
@@ -975,7 +975,7 @@ public partial class SettingsViewModel : ViewModelBase
     partial void OnLabelScaleChanged(float value)  { OnPropertyChanged(nameof(LabelScaleIndex));  OnPropertyChanged(nameof(LabelScaleLabel)); }
 }
 
-public enum AppAppearance { System, Light, Dark }
+public enum AppColorScheme { System, Light, Dark }
 public enum InspectorTab { Style, Content, Export }
 
 public sealed record ExportSizeOption(string Label, string Pixels);

@@ -45,3 +45,5 @@ coverage/
 *.jks
 *.keystore
 scripts/play-signing.local.ps1
+
+PhSpectre.Raw/runtimes/

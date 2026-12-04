@@ -7,11 +7,22 @@ on:
     branches: [master]
 
 jobs:
+  native:
+    uses: ./.github/workflows/native.yml
+    with:
+      platform: windows
+
   build:
+    needs: native
     runs-on: windows-latest
 
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: phraw-win-x64
+          path: PhSpectre.Raw/runtimes/win-x64/native
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -30,3 +41,12 @@ jobs:
           -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true
           -o publish/windows
+
+      - name: Package
+        run: Compress-Archive -Path publish/windows/PhSpectre.Desktop.exe, PhSpectre.Raw/runtimes -DestinationPath PhSpectre-windows-x64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhSpectre-windows-x64
+          path: PhSpectre-windows-x64.zip
+          retention-days: 7

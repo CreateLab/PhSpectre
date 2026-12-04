@@ -7,6 +7,7 @@ using PhSpectre.Avalonia;
 using PhSpectre.Avalonia.Services;
 using PhSpectre.Services;
 using PhSpectre.Services.Raw;
+using PhSpectre.Raw;
 
 namespace PhSpectre.Android
 {
@@ -17,12 +18,20 @@ namespace PhSpectre.Android
         {
         }
 
+        private long AvailableMemory()
+        {
+            var info = new ActivityManager.MemoryInfo();
+            ((ActivityManager?)GetSystemService(ActivityService))?.GetMemoryInfo(info);
+            return info.AvailMem;
+        }
+
         protected override AppBuilder CustomizeAppBuilder(AppBuilder builder)
         {
 #if PLAY_STORE
             AppUpdateService.Enabled = false; // Play updates the app; no GitHub lookup
 #endif
             RawSupport.Register();
+            LibRawSupport.TryRegister(new LibRawOptions(Mobile: true, AvailableMemory: AvailableMemory));
             FileDialogService.GallerySaver = GallerySaver.SaveAsync;
             PhSpectre.Avalonia.Services.CameraService.TransportFactory = AndroidUsbCameraTransport.OpenFirstFujifilmAsync;
             ImageLoader.FastWorkingCopyDecoder = NativeImageDecoder.TryDecodeWorkingCopy;

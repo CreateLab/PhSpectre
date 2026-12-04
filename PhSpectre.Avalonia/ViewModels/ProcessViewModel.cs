@@ -117,6 +117,7 @@ public partial class ProcessViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowCompare)); OnPropertyChanged(nameof(ShowEmpty)); OnPropertyChanged(nameof(Shown));
         OnPropertyChanged(nameof(CanExport)); OnPropertyChanged(nameof(CanExportAll));
         ResetHistogram();
+        ResetSpectrum();
     }
     partial void OnGradedChanged(Bitmap? value) { OnPropertyChanged(nameof(Shown)); RaiseHistogram(); }
     partial void OnShowOriginalChanged(bool value)
