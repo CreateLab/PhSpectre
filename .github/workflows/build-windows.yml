@@ -41,3 +41,12 @@ jobs:
           -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true
           -o publish/windows
+
+      - name: Package
+        run: Compress-Archive -Path publish/windows/PhSpectre.Desktop.exe, PhSpectre.Raw/runtimes -DestinationPath PhSpectre-windows-x64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhSpectre-windows-x64
+          path: PhSpectre-windows-x64.zip
+          retention-days: 7
