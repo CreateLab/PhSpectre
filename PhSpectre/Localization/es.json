@@ -691,7 +691,6 @@
   "Tone curve": "Curva de tonos",
   "Tap to add a point, double tap to remove it.": "Toca para añadir un punto; toca dos veces para quitarlo.",
   "Reset curve": "Restablecer curva",
-  "Basic|HSL|Curves": "Básico|HSL|Curvas",
   "Background": "Fondo",
   "Works on photos with people.": "Funciona en fotos con personas.",
   "Blur": "Desenfoque",
@@ -760,5 +759,11 @@
   "Only programs on this computer can connect.": "Solo pueden conectarse programas de este equipo.",
   "RAW FILES": "ARCHIVOS RAW",
   "Develop RAW": "Revelar RAW",
-  "Off: the JPEG the camera saved inside the RAW, with its film simulation. On: develops the sensor data, with more room in highlights and shadows, but opens slower. Applies to photos you open next.": "Desactivado: el JPEG que la cámara guardó dentro del RAW, con su simulación de película. Activado: revela los datos del sensor, con más margen en luces y sombras, pero abre más lento. Se aplica a las fotos que abras después."
+  "Off: the JPEG the camera saved inside the RAW, with its film simulation. On: develops the sensor data, with more room in highlights and shadows, but opens slower. Applies to photos you open next.": "Desactivado: el JPEG que la cámara guardó dentro del RAW, con su simulación de película. Activado: revela los datos del sensor, con más margen en luces y sombras, pero abre más lento. Se aplica a las fotos que abras después.",
+  "Basic|HSL|Replace|Curves": "Básico|HSL|Reemplazo|Curvas",
+  "Range": "Rango",
+  "Softness": "Suavidad",
+  "Hue": "Tono",
+  "Pick a colour on the ring, then change it below. The bars show how much of each colour the photo has.": "Elige un color en el anillo y cámbialo abajo. Las barras muestran cuánto hay de cada color en la foto.",
+  "Hue ring": "Anillo de tonos"
 }

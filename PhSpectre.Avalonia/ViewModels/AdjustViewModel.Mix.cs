@@ -14,11 +14,12 @@ public sealed partial class AdjustViewModel
 
     public bool ColorIsBasic => ColorPage == 0;
     public bool ColorIsHsl => ColorPage == 1;
-    public bool ColorIsCurves => ColorPage == 2;
+    public bool ColorIsReplace => ColorPage == 2;
+    public bool ColorIsCurves => ColorPage == 3;
 
     partial void OnColorPageChanged(int value)
     {
-        OnPropertyChanged(nameof(ColorIsBasic)); OnPropertyChanged(nameof(ColorIsHsl)); OnPropertyChanged(nameof(ColorIsCurves));
+        OnPropertyChanged(nameof(ColorIsBasic)); OnPropertyChanged(nameof(ColorIsHsl)); OnPropertyChanged(nameof(ColorIsReplace)); OnPropertyChanged(nameof(ColorIsCurves));
     }
 
     partial void OnMixChannelChanged(int value)

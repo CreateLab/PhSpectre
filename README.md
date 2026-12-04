@@ -11,13 +11,13 @@ Everything runs on your device. No account, no ads, no uploads.
 ## Features
 
 - **88 looks** — Two Tone, Neon, Games, Cinema, Film, Trends, Portrait, B&W, Historic, Alt process, Toy camera. Every tile is rendered on *your* photo. Bring your own `.xmp` presets and `.cube` LUTs.
-- **Real editing** — crop, light, colour (HSL, tone curves), glow, halation, grain, skin retouch, AI denoise. Each photo keeps its edits.
+- **Real editing** — crop, light, colour (HSL, a hue ring that shows the photo's colours and replaces a chosen range, tone curves), glow, halation, grain, skin retouch, AI denoise. Each photo keeps its edits.
 - **Masks** — adjust only a person, their skin, hair or clothes, the main subject, a gradient or whatever you brush. Add, subtract, invert.
 - **Frames** — a plain border, a **Card** with palette swatches and camera info, a **Recipe** card, or a **Film** edge with sprocket holes and real shot data.
 - **Collage** — several photos on one card with a single palette pooled across all of them.
 - **QR code** — keep the card clean and let a scan carry the camera, lens and recipe.
 - **Fujifilm recipes** — read the in-camera recipe from a photo, browse community recipes, write them into your camera's custom slots (X-T5, X-M5).
-- **Open** — JPEG, HEIF (desktop), TIFF and camera RAW (Canon, Nikon, Sony, Fujifilm, Panasonic, Olympus, Pentax, Adobe DNG and more). RAW opens through its embedded full-size JPEG preview, so colour is the camera's own.
+- **Open** — JPEG, HEIF (desktop), TIFF and camera RAW (Canon, Nikon, Sony, Fujifilm, Panasonic, Olympus, Pentax, Adobe DNG and more). By default RAW opens through its embedded full-size JPEG preview, so colour is the camera's own; turn on Develop RAW in Settings to develop the sensor data with LibRaw instead (falls back to the preview if that fails).
 - **Export** — JPEG or PNG, full size or social presets. Your originals are never touched.
 
 ## Frames

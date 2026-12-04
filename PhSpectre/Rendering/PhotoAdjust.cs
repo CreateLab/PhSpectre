@@ -35,6 +35,7 @@ public sealed record PhotoAdjust
     public float Glow { get; init; }
     public float Halation { get; init; }
     public ColorMix? Mix { get; init; }
+    public ColorReplace? Replace { get; init; }
     public float AiDenoise { get; init; }
     public float NoiseLuma { get; init; }
     public float NoiseColor { get; init; }
@@ -65,6 +66,7 @@ public sealed record PhotoAdjust
         AiDenoise = Slider(AiDenoise, 0f), NoiseLuma = Slider(NoiseLuma, 0f), NoiseColor = Slider(NoiseColor, 0f), SkinSmoothing = Slider(SkinSmoothing, 0f),
         BackgroundBlur = Slider(BackgroundBlur, 0f), BackgroundLight = Slider(BackgroundLight), BackgroundSaturation = Slider(BackgroundSaturation),
         Mix = ColorMix.Normalize(Mix),
+        Replace = ColorReplace.Normalize(Replace),
     };
 
     private static float Slider(float v, float min = -100f) => Math.Clamp(float.IsFinite(v) ? v : 0f, min, 100f);
@@ -74,9 +76,9 @@ public sealed record PhotoAdjust
     [JsonIgnore] public bool HasTone => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f }
         or { Whites: not 0f } or { Blacks: not 0f } or { Saturation: not 0f } or { Vibrance: not 0f } or { Temperature: not 0f }
         or { Tint: not 0f } or { Sharpness: not 0f } or { Vignette: not 0f } or { Grain: not 0f }
-        or { Glow: not 0f } or { Halation: not 0f } or { Mix.IsNeutral: false };
+        or { Glow: not 0f } or { Halation: not 0f } or { Mix.IsNeutral: false } or { Replace.IsNeutral: false };
     [JsonIgnore] public bool HasLight => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f } or { Whites: not 0f } or { Blacks: not 0f };
-    [JsonIgnore] public bool HasColor => Normalized() is { Saturation: not 0f } or { Vibrance: not 0f } or { Temperature: not 0f } or { Tint: not 0f } or { Mix.IsNeutral: false };
+    [JsonIgnore] public bool HasColor => Normalized() is { Saturation: not 0f } or { Vibrance: not 0f } or { Temperature: not 0f } or { Tint: not 0f } or { Mix.IsNeutral: false } or { Replace.IsNeutral: false };
     [JsonIgnore] public bool HasEffects => Normalized() is { Sharpness: not 0f } or { Vignette: not 0f } or { Grain: not 0f } or { Glow: not 0f } or { Halation: not 0f } or { NoiseLuma: not 0f } or { NoiseColor: not 0f } or { SkinSmoothing: not 0f } || HasBackground || HasAiDenoise;
     [JsonIgnore] public bool HasAiDenoise => Normalized() is { AiDenoise: > 0f };
     [JsonIgnore] public bool HasNoiseReduction => Normalized() is { NoiseLuma: > 0f } or { NoiseColor: > 0f };
@@ -99,12 +101,12 @@ public sealed record PhotoAdjust
     public PhotoAdjust WithoutTone() => this with
     {
         Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0, Saturation = 0, Vibrance = 0,
-        Temperature = 0, Tint = 0, Sharpness = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, Mix = null
+        Temperature = 0, Tint = 0, Sharpness = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, Mix = null, Replace = null
     };
     public PhotoAdjust ToneOnly() => new()
     {
         Exposure = Exposure, Contrast = Contrast, Highlights = Highlights, Shadows = Shadows, Whites = Whites, Blacks = Blacks,
-        Saturation = Saturation, Vibrance = Vibrance, Temperature = Temperature, Tint = Tint, Sharpness = Sharpness, Vignette = Vignette, Grain = Grain, Glow = Glow, Halation = Halation, Mix = Mix
+        Saturation = Saturation, Vibrance = Vibrance, Temperature = Temperature, Tint = Tint, Sharpness = Sharpness, Vignette = Vignette, Grain = Grain, Glow = Glow, Halation = Halation, Mix = Mix, Replace = Replace
     };
 
     public (int Width, int Height) OutputSize(int photoW, int photoH)
@@ -220,6 +222,7 @@ public sealed record PhotoAdjust
         if (a.ToneRows() is { } tone)
             Parallel.For(0, img.Height, y => tone(img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span));
         if (a.Mix is { IsNeutral: false } mix) ColorGrading.LutApplier.Apply(img, mix.Lut);
+        a.Replace?.Apply(img);
         if (a.Sharpness > 0f) Sharpen(img, a.Sharpness / 100f, photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height));
         LightEffects.Apply(img, a.Glow / 100f, a.Halation / 100f, frame);
         if (a.Vignette != 0f || a.Grain > 0f)

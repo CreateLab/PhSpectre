@@ -74,7 +74,7 @@ public sealed partial class AdjustViewModel : ObservableObject
     private void ResetLight() => Apply(Value with { Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0 });
 
     [RelayCommand]
-    private void ResetColor() => Apply(Value with { Saturation = 0, Vibrance = 0, Temperature = 0, Tint = 0 });
+    private void ResetColor() => Apply(Value with { Saturation = 0, Vibrance = 0, Temperature = 0, Tint = 0, Replace = null });
 
     [RelayCommand]
     private void ResetEffects() => Apply(Value with
@@ -113,7 +113,7 @@ public sealed partial class AdjustViewModel : ObservableObject
         {
             OnPropertyChanged(name);
             OnPropertyChanged(nameof(HasGeometry)); OnPropertyChanged(nameof(HasLight));
-            OnPropertyChanged(nameof(HasColor)); OnPropertyChanged(nameof(HasEffects)); OnPropertyChanged(nameof(HasAiDenoise)); OnPropertyChanged(nameof(HasPortrait));
+            OnPropertyChanged(nameof(HasColor)); OnPropertyChanged(nameof(HasEffects)); OnPropertyChanged(nameof(HasAiDenoise)); OnPropertyChanged(nameof(HasPortrait)); OnPropertyChanged(nameof(HasReplace));
         }
         Changed?.Invoke(new AdjustChange(commit, geometry));
     }

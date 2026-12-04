@@ -691,7 +691,6 @@
   "Tone curve": "Тоновая кривая",
   "Tap to add a point, double tap to remove it.": "Нажмите, чтобы добавить точку, двойное нажатие удалит её.",
   "Reset curve": "Сбросить кривую",
-  "Basic|HSL|Curves": "Основное|HSL|Кривые",
   "Background": "Фон",
   "Works on photos with people.": "Работает на фото с людьми.",
   "Blur": "Размытие",
@@ -760,5 +759,11 @@
   "Only programs on this computer can connect.": "Подключаться могут только программы на этом компьютере.",
   "RAW FILES": "RAW-ФАЙЛЫ",
   "Develop RAW": "Проявлять RAW",
-  "Off: the JPEG the camera saved inside the RAW, with its film simulation. On: develops the sensor data, with more room in highlights and shadows, but opens slower. Applies to photos you open next.": "Выключено: JPEG, который камера сохранила внутри RAW, с её плёночной симуляцией. Включено: проявка данных сенсора, больше запаса в светах и тенях, но файл открывается дольше. Действует для фото, которые вы откроете дальше."
+  "Off: the JPEG the camera saved inside the RAW, with its film simulation. On: develops the sensor data, with more room in highlights and shadows, but opens slower. Applies to photos you open next.": "Выключено: JPEG, который камера сохранила внутри RAW, с её плёночной симуляцией. Включено: проявка данных сенсора, больше запаса в светах и тенях, но файл открывается дольше. Действует для фото, которые вы откроете дальше.",
+  "Basic|HSL|Replace|Curves": "Основное|HSL|Замена|Кривые",
+  "Range": "Диапазон",
+  "Softness": "Мягкость",
+  "Hue": "Оттенок",
+  "Pick a colour on the ring, then change it below. The bars show how much of each colour the photo has.": "Выберите цвет на кольце и измените его ниже. Столбцы показывают, сколько каждого цвета в кадре.",
+  "Hue ring": "Кольцо оттенков"
 }

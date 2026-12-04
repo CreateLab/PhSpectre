@@ -169,7 +169,7 @@
                             <TextBlock Text="{l:T 'Color'}" Classes="section-title first"/>
                             <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" IsVisible="{Binding Adjust.HasColor}" Command="{Binding Adjust.ResetColorCommand}"/>
                         </Grid>
-                        <local:SegmentedControl Labels="{l:T 'Basic|HSL|Curves'}" SelectedIndex="{Binding Adjust.ColorPage}"/>
+                        <local:SegmentedControl Labels="{l:T 'Basic|HSL|Replace|Curves'}" SelectedIndex="{Binding Adjust.ColorPage}"/>
                         <StackPanel Spacing="12" IsVisible="{Binding Adjust.ColorIsBasic}">
                             <local:SliderRow Label="{l:T 'Temperature'}"
                                          Minimum="-100" Maximum="100"
@@ -194,6 +194,18 @@
                             <local:SliderRow Label="{l:T 'band::Blue'}" Minimum="-100" Maximum="100" TrackColors="{Binding Adjust.Track5}" Value="{Binding Adjust.Band5}"/>
                             <local:SliderRow Label="{l:T 'band::Purple'}" Minimum="-100" Maximum="100" TrackColors="{Binding Adjust.Track6}" Value="{Binding Adjust.Band6}"/>
                             <local:SliderRow Label="{l:T 'band::Magenta'}" Minimum="-100" Maximum="100" TrackColors="{Binding Adjust.Track7}" Value="{Binding Adjust.Band7}"/>
+                        </StackPanel>
+                        <StackPanel Spacing="12" IsVisible="{Binding Adjust.ColorIsReplace}">
+                            <local:HueRing Spectrum="{Binding Spectrum}" Center="{Binding Adjust.ReplaceCenter}"
+                                           WidthDegrees="{Binding Adjust.ReplaceWidth}" HueShift="{Binding Adjust.ReplaceHue}"
+                                           HorizontalAlignment="Center" AutomationProperties.Name="{l:T 'Hue ring'}"/>
+                            <TextBlock Classes="hint" TextWrapping="Wrap" Text="{l:T 'Pick a colour on the ring, then change it below. The bars show how much of each colour the photo has.'}"/>
+                            <local:SliderRow Label="{l:T 'Range'}" Minimum="5" Maximum="90" Default="30" Format="0&#176;" Value="{Binding Adjust.ReplaceWidth}"/>
+                            <local:SliderRow Label="{l:T 'Softness'}" Minimum="0" Maximum="100" Default="50" Format="0" Value="{Binding Adjust.ReplaceSoftness}"/>
+                            <local:SliderRow Label="{l:T 'Hue'}" Minimum="-180" Maximum="180" Format="+0;-0;0" Value="{Binding Adjust.ReplaceHue}"/>
+                            <local:SliderRow Label="{l:T 'Saturation'}" Minimum="-100" Maximum="100" TrackColors="#8C8C8C,#C0705A,#F0352B,#F2A21B" Value="{Binding Adjust.ReplaceSaturation}"/>
+                            <local:SliderRow Label="{l:T 'Brightness'}" Minimum="-100" Maximum="100" Value="{Binding Adjust.ReplaceLuminance}"/>
+                            <Button Classes="link" HorizontalAlignment="Right" Content="{l:T 'Reset'}" IsVisible="{Binding Adjust.HasReplace}" Command="{Binding Adjust.ResetReplaceCommand}"/>
                         </StackPanel>
                         <StackPanel Spacing="12" IsVisible="{Binding Adjust.ColorIsCurves}">
                             <local:SegmentedControl Labels="{l:T 'All|R|G|B'}" SelectedIndex="{Binding Adjust.CurveChannel}"/>
