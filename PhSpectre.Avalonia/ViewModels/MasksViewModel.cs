@@ -167,6 +167,8 @@ public partial class MasksViewModel(ProcessViewModel owner) : ObservableObject
         ChangeSelected(m => m with { Components = m.Components.Select((c, i) => i == at && c is T t ? change(t) : c).ToArray() }, commit);
     }
 
+    internal void EditShape(Func<MaskComponent, MaskComponent> change) => ChangeComponent<MaskComponent>(change, MaskCommit.Now);
+
     private MaskComponent Create(MaskKind kind)
     {
         var (map, crop) = Owner.CropCentre();
@@ -196,7 +198,11 @@ public partial class MasksViewModel(ProcessViewModel owner) : ObservableObject
         Owner.CommitMasks();
         string name = NameOf(kind);
         for (int n = 2; Items.Any(m => m.Name == name); n++) name = $"{NameOf(kind)} {n}";
-        var mask = new PhotoMask { Name = name, Components = [Create(kind)] };
+        var mask = new PhotoMask
+        {
+            Name = name, Components = [Create(kind)],
+            Softness = kind is MaskKind.Subject or MaskKind.Person or MaskKind.Skin ? DefaultSoftness : 0f
+        };
         _selected = mask.Id;
         _component = 0;
         Set([.. Items, mask], MaskCommit.Now);
@@ -308,6 +314,14 @@ public partial class MasksViewModel(ProcessViewModel owner) : ObservableObject
         set { if (Math.Abs(value - Amount) > 0.01) ChangeSelected(m => m with { Amount = (float)(value / 100) }, MaskCommit.Soon); }
     }
 
+    private const float DefaultSoftness = 15f;
+
+    public double Softness
+    {
+        get => Math.Round(Selected?.Softness ?? 0);
+        set { if (Math.Abs(value - Softness) > 0.01) ChangeSelected(m => m with { Softness = (float)value }, MaskCommit.Soon); }
+    }
+
     private LocalAdjust Local => Selected?.Adjust ?? new LocalAdjust();
 
     private void Adjust(float current, double value, Func<LocalAdjust, float, LocalAdjust> change)
@@ -326,6 +340,7 @@ public partial class MasksViewModel(ProcessViewModel owner) : ObservableObject
     public double Saturation { get => Local.Saturation; set => Adjust(Local.Saturation, value, (a, v) => a with { Saturation = v }); }
     public double Vibrance { get => Local.Vibrance; set => Adjust(Local.Vibrance, value, (a, v) => a with { Vibrance = v }); }
     public double Sharpness { get => Local.Sharpness; set => Adjust(Local.Sharpness, value, (a, v) => a with { Sharpness = v }); }
+    public double Clarity { get => Local.Clarity; set => Adjust(Local.Clarity, value, (a, v) => a with { Clarity = v }); }
 
     public bool IsPerson => SelectedComponent is PersonComponent;
     public bool IsSkin => SelectedComponent is SkinComponent;

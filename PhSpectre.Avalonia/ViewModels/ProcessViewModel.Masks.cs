@@ -147,6 +147,15 @@ public partial class ProcessViewModel
         return (map, (float)Math.Min(map.Width, map.Height) / Math.Max(map.SourceWidth, map.SourceHeight));
     }
 
+    public bool IsPreparingMasks => _preparing;
+
+    internal (MaskPlane Plane, int Width, int Height)? PlaneOf(PhotoMask mask)
+    {
+        if (_source is not { } src) return null;
+        var map = GeometryMap.For(CurrentAdjustSettings(), src.Width, src.Height);
+        return _maskCache.Plane(mask, map, SourcesFor(src)) is { } plane ? (plane, map.Width, map.Height) : null;
+    }
+
     // Maps between source coordinates of the photo and the screen, and the screen length of one source pixel.
     public (Func<double, double, (double X, double Y)> ToScreen, Func<double, double, (double U, double V)> ToSource, double PixelSize)?
         ScreenMapping()

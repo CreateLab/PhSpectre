@@ -7,6 +7,37 @@ namespace PhSpecre.Tests;
 
 public class HistogramTests
 {
+
+    private static Image<Rgb24> LeftDarkRightLight()
+    {
+        var image = new Image<Rgb24>(100, 40);
+        for (int y = 0; y < 40; y++)
+        for (int x = 0; x < 100; x++)
+            image[x, y] = x < 50 ? new Rgb24(10, 10, 10) : new Rgb24(250, 250, 250);
+        return image;
+    }
+
+    [Fact]
+    public void Area_MeasuresOnlyThatRectangle()
+    {
+        using var image = LeftDarkRightLight();
+        var dark = ImageHistogram.Compute(image, new Rectangle(0, 0, 40, 40));
+        var light = ImageHistogram.Compute(image, new Rectangle(60, 0, 40, 40));
+        Assert.True(dark.Percentile(0.5) < 0.1f);
+        Assert.True(light.Percentile(0.5) > 0.9f);
+    }
+
+    [Fact]
+    public void Mask_SkipsPixelsItDoesNotSelect()
+    {
+        using var image = LeftDarkRightLight();
+        var mask = new byte[100 * 40];
+        for (int y = 0; y < 40; y++)
+        for (int x = 50; x < 100; x++) mask[y * 100 + x] = 255;
+        Assert.True(ImageHistogram.Compute(image, mask: mask).Percentile(0.01) > 0.9f);
+        Assert.Equal(0, ImageHistogram.Compute(image, mask: new byte[100 * 40]).Total);
+    }
+
     private static Image<Rgb24> Ramp(int from, int to)
     {
         var img = new Image<Rgb24>(256, 64);

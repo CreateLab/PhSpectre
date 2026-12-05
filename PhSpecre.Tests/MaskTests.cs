@@ -29,6 +29,32 @@ public class MaskTests
     private static MaskPlane Plane(PhotoMask mask, int w = 200, int h = 100, IMaskMaps? maps = null) =>
         new MaskCache().Plane(mask, GeometryMap.Identity(w, h), maps)!;
 
+    [Fact]
+    public void Softness_BlursTheEdge_AndLeavesTheInsideAlone()
+    {
+        var hard = Mask(Brighter, new RadialComponent { Cx = 0.5f, Cy = 0.5f, Rx = 0.2f, Ry = 0.2f, Feather = 0 });
+        var soft = hard with { Softness = 100 };
+        var (sharp, blurred) = (Plane(hard), Plane(soft));
+        Assert.Equal(255, blurred.At(100, 50));
+        Assert.True(sharp.At(136, 50) == 255 && blurred.At(136, 50) < 255);
+        Assert.True(sharp.At(144, 50) == 0 && blurred.At(144, 50) > 0);
+    }
+
+    [Fact]
+    public void Softness_IsPartOfTheShape_SoTheCachedPlaneIsNotReused()
+    {
+        var mask = Mask(Brighter, new RadialComponent { Rx = 0.2f, Ry = 0.2f, Feather = 0 });
+        Assert.False(mask.SameShape(mask with { Softness = 40 }));
+    }
+
+    [Fact]
+    public void Softness_SurvivesSaving()
+    {
+        var set = new MaskSet([Mask(Brighter, new SubjectComponent()) with { Softness = 15 }]);
+        var back = JsonSerializer.Deserialize<MaskSet>(JsonSerializer.Serialize(set))!;
+        Assert.Equal(15f, back.Items[0].Softness);
+    }
+
     private static void AssertSame(Image<Rgb24> a, Image<Rgb24> b)
     {
         Assert.Equal(a.Size, b.Size);

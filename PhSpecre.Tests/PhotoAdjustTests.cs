@@ -124,6 +124,36 @@ public class PhotoAdjustTests
     }
 
     [Fact]
+    public void ClampedPan_ImpossibleAxisDoesNotMoveTheOther()
+    {
+        var wide = new PhotoAdjust { Aspect = 0.8, PanX = 0.2f, PanY = -0.3f }.ClampedPan(600, 400);
+        var alone = new PhotoAdjust { Aspect = 0.8, PanX = 0.2f }.ClampedPan(600, 400);
+        Assert.Equal(alone.X, wide.X);
+        Assert.True(wide.X > 0f);
+        Assert.Equal(0f, wide.Y);
+    }
+
+    [Fact]
+    public void ClampedPan_NeverReturnsNegativeZero()
+    {
+        var (x, y) = new PhotoAdjust { Aspect = 0.8, PanX = -0.4f, PanY = -0.5f }.ClampedPan(600, 400);
+        Assert.False(float.IsNegative(y));
+        Assert.True(x < 0f);
+    }
+
+    [Fact]
+    public void Clarity_StrengthensMidtoneEdges_SoftensWhenNegative_KeepsFlatAreas()
+    {
+        using var src = new Image<Rgb24>(120, 40);
+        for (int y = 0; y < 40; y++) for (int x = 0; x < 120; x++) src[x, y] = x < 60 ? new Rgb24(110, 110, 110) : new Rgb24(150, 150, 150);
+        using var up = new PhotoAdjust { Clarity = 80 }.Render(src);
+        using var down = new PhotoAdjust { Clarity = -80 }.Render(src);
+        Assert.Equal(new Rgb24(110, 110, 110), up[2, 20]);
+        Assert.True(up[58, 20].R < 110 && up[61, 20].R > 150);
+        Assert.True(down[58, 20].R > 110 && down[61, 20].R < 150);
+    }
+
+    [Fact]
     public void Zoom_ShrinksCrop()
     {
         using var src = Photo(400, 200, new Rgb24(1, 1, 1));

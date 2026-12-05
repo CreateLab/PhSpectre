@@ -45,6 +45,7 @@ public sealed class MaskSetConverter : JsonConverter<MaskSet>
             Enabled = Flag(e, "enabled", true),
             Invert = Flag(e, "invert", false),
             Amount = Number(e, "amount", 1),
+            Softness = Number(e, "softness"),
             Components = components,
             Adjust = new LocalAdjust
             {
@@ -53,7 +54,7 @@ public sealed class MaskSetConverter : JsonConverter<MaskSet>
                 Whites = Number(adjust, "whites"), Blacks = Number(adjust, "blacks"),
                 Temperature = Number(adjust, "temperature"), Tint = Number(adjust, "tint"),
                 Saturation = Number(adjust, "saturation"), Vibrance = Number(adjust, "vibrance"),
-                Sharpness = Number(adjust, "sharpness")
+                Sharpness = Number(adjust, "sharpness"), Clarity = Number(adjust, "clarity")
             }
         };
     }
@@ -109,13 +110,14 @@ public sealed class MaskSetConverter : JsonConverter<MaskSet>
         w.WriteBoolean("enabled", mask.Enabled);
         w.WriteBoolean("invert", mask.Invert);
         w.WriteNumber("amount", mask.Amount);
+        if (mask.Softness != 0f) w.WriteNumber("softness", mask.Softness);
         w.WriteStartObject("adjust");
         var a = mask.Adjust;
         foreach (var (name, value) in new[]
                  {
                      ("exposure", a.Exposure), ("contrast", a.Contrast), ("highlights", a.Highlights), ("shadows", a.Shadows),
                      ("whites", a.Whites), ("blacks", a.Blacks), ("temperature", a.Temperature), ("tint", a.Tint),
-                     ("saturation", a.Saturation), ("vibrance", a.Vibrance), ("sharpness", a.Sharpness)
+                     ("saturation", a.Saturation), ("vibrance", a.Vibrance), ("sharpness", a.Sharpness), ("clarity", a.Clarity)
                  })
             if (value != 0f) w.WriteNumber(name, value);
         w.WriteEndObject();

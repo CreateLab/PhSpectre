@@ -159,6 +159,8 @@
                                 ToolTip.Tip="{l:T 'Undo (Ctrl+Z)'}" AutomationProperties.Name="{l:T 'Undo'}" Icon="UndoVariant" IconSize="18"/>
                         <local:IconButton Width="36" Height="36" Command="{Binding Settings.Process.RedoCommand}"
                                 ToolTip.Tip="{l:T 'Redo (Ctrl+Y)'}" AutomationProperties.Name="{l:T 'Redo'}" Icon="RedoVariant" IconSize="18"/>
+                        <local:IconButton Width="36" Height="36" Command="{Binding Settings.Process.ResetAllCommand}"
+                                ToolTip.Tip="{l:T 'Reset all changes'}" AutomationProperties.Name="{l:T 'Reset all changes'}" Icon="BackupRestore" IconSize="18"/>
                     </StackPanel>
                     <Button x:Name="EditExportButton" Classes="cta" Padding="16,0" Height="36" MinWidth="110"
                             IsVisible="{Binding Settings.IsEditMode}" IsEnabled="{Binding Settings.Process.CanExport}">

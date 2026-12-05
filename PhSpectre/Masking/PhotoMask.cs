@@ -16,6 +16,7 @@ public sealed record LocalAdjust
     public float Saturation { get; init; }
     public float Vibrance { get; init; }
     public float Sharpness { get; init; }
+    public float Clarity { get; init; }
 
     public bool IsNeutral => Normalized() == new LocalAdjust();
 
@@ -26,7 +27,7 @@ public sealed record LocalAdjust
         {
             Exposure = a.Exposure, Contrast = a.Contrast, Highlights = a.Highlights, Shadows = a.Shadows, Whites = a.Whites,
             Blacks = a.Blacks, Temperature = a.Temperature, Tint = a.Tint, Saturation = a.Saturation, Vibrance = a.Vibrance,
-            Sharpness = a.Sharpness
+            Sharpness = a.Sharpness, Clarity = a.Clarity
         };
     }
 
@@ -35,7 +36,7 @@ public sealed record LocalAdjust
     private PhotoAdjust ToPhotoAdjustRaw() => new()
     {
         Exposure = Exposure, Contrast = Contrast, Highlights = Highlights, Shadows = Shadows, Whites = Whites, Blacks = Blacks,
-        Temperature = Temperature, Tint = Tint, Saturation = Saturation, Vibrance = Vibrance, Sharpness = Sharpness
+        Temperature = Temperature, Tint = Tint, Saturation = Saturation, Vibrance = Vibrance, Sharpness = Sharpness, Clarity = Clarity
     };
 }
 
@@ -50,6 +51,7 @@ public sealed record PhotoMask
     public IReadOnlyList<MaskComponent> Components { get; init; } = [];
     public LocalAdjust Adjust { get; init; } = new();
     public float Amount { get; init; } = 1f;
+    public float Softness { get; init; }
 
     public bool IsActive => Enabled && Amount > 0f && Components.Count > 0 && !Adjust.IsNeutral;
 
@@ -62,11 +64,12 @@ public sealed record PhotoMask
             Name = Name ?? "",
             Components = components,
             Adjust = (Adjust ?? new LocalAdjust()).Normalized(),
-            Amount = float.IsFinite(Amount) ? Math.Clamp(Amount, 0f, 1f) : 1f
+            Amount = float.IsFinite(Amount) ? Math.Clamp(Amount, 0f, 1f) : 1f,
+            Softness = float.IsFinite(Softness) ? Math.Clamp(Softness, 0f, 100f) : 0f
         };
     }
 
-    public bool SameShape(PhotoMask other) => Invert == other.Invert
+    public bool SameShape(PhotoMask other) => Invert == other.Invert && Softness == other.Softness
         && (ReferenceEquals(Components, other.Components) || Components.SequenceEqual(other.Components));
 
     public bool Equals(PhotoMask? other) => other != null && Id == other.Id && Name == other.Name && Enabled == other.Enabled

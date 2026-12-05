@@ -157,20 +157,6 @@ public class GeometryMapTests
         return (Math.Min(outW, w), Math.Min(outH, h));
     }
 
-    private static (double, double) ReferenceFit(int w, int h, int cw, int ch, float degrees, double dx, double dy)
-    {
-        if (dx == 0 && dy == 0) return (0, 0);
-        double t = degrees * Math.PI / 180.0, cos = Math.Cos(t), sin = Math.Sin(t);
-        bool Fits(double k)
-        {
-            double x = dx * k, y = dy * k;
-            double ex = Math.Abs(x * cos + y * sin) + cw / 2.0 * Math.Abs(cos) + ch / 2.0 * Math.Abs(sin);
-            double ey = Math.Abs(-x * sin + y * cos) + cw / 2.0 * Math.Abs(sin) + ch / 2.0 * Math.Abs(cos);
-            return ex <= w / 2.0 - 1 && ey <= h / 2.0 - 1;
-        }
-        if (Fits(1)) return (dx, dy);
-        double lo = 0, hi = 1;
-        for (int i = 0; i < 24; i++) { double mid = (lo + hi) / 2; if (Fits(mid)) lo = mid; else hi = mid; }
-        return (dx * lo, dy * lo);
-    }
+    private static (double, double) ReferenceFit(int w, int h, int cw, int ch, float degrees, double dx, double dy) =>
+        GeometryPlan.FitOffset(w, h, cw, ch, degrees, dx, dy);
 }

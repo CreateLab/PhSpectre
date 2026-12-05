@@ -83,6 +83,13 @@ internal static class MaskRaster
 
         var bounds = OutputBounds(mask, fields, map);
         if (bounds.Width <= 0 || bounds.Height <= 0) return new MaskPlane(Rectangle.Empty, []);
+        int soft = MaskRenderer.SoftRadius(mask, Math.Max(map.SourceWidth, map.SourceHeight));
+        if (soft > 0)
+        {
+            int reach = soft * MaskRenderer.BlurPasses;
+            bounds = Rectangle.FromLTRB(Math.Max(0, bounds.Left - reach), Math.Max(0, bounds.Top - reach),
+                Math.Min(map.Width, bounds.Right + reach), Math.Min(map.Height, bounds.Bottom + reach));
+        }
         var alpha = new byte[bounds.Width * bounds.Height];
         Parallel.For(bounds.Top, bounds.Bottom, new ParallelOptions { CancellationToken = ct },
             () => (Sum: new float[bounds.Width], One: new float[bounds.Width]), (y, _, buffers) =>
@@ -105,7 +112,39 @@ internal static class MaskRaster
                 }
                 return buffers;
             }, _ => { });
+        if (soft > 0)
+        {
+            ct.ThrowIfCancellationRequested();
+            var scratch = new byte[alpha.Length];
+            for (int pass = 0; pass < MaskRenderer.BlurPasses; pass++) BoxBlur(alpha, scratch, bounds.Width, bounds.Height, soft);
+        }
         return new MaskPlane(bounds, alpha);
+    }
+
+    private static void BoxBlur(byte[] data, byte[] scratch, int w, int h, int r)
+    {
+        int span = r * 2 + 1;
+        Parallel.For(0, h, y =>
+        {
+            int row = y * w;
+            int sum = 0;
+            for (int i = -r; i <= r; i++) sum += data[row + Math.Clamp(i, 0, w - 1)];
+            for (int x = 0; x < w; x++)
+            {
+                scratch[row + x] = (byte)((sum + span / 2) / span);
+                sum += data[row + Math.Min(w - 1, x + r + 1)] - data[row + Math.Max(0, x - r)];
+            }
+        });
+        Parallel.For(0, w, x =>
+        {
+            int sum = 0;
+            for (int i = -r; i <= r; i++) sum += scratch[Math.Clamp(i, 0, h - 1) * w + x];
+            for (int y = 0; y < h; y++)
+            {
+                data[y * w + x] = (byte)((sum + span / 2) / span);
+                sum += scratch[Math.Min(h - 1, y + r + 1) * w + x] - scratch[Math.Max(0, y - r) * w + x];
+            }
+        });
     }
 
     internal static void Combine(Span<float> sum, ReadOnlySpan<float> values, bool invert, MaskOp op)
@@ -153,6 +192,16 @@ internal static class MaskRaster
 
 public static class MaskRenderer
 {
+    internal const float SoftReach = 0.012f;
+    internal const int BlurPasses = 2;
+    private const float SigmaReach = 3f;
+    private const int ReachPad = 2;
+
+    internal static int SoftRadius(PhotoMask mask, int sourceLongSide) =>
+        mask.Softness > 0f ? (int)Math.Ceiling(mask.Softness / 100f * SoftReach * sourceLongSide) : 0;
+
+    internal static int SoftMargin(PhotoMask mask, int sourceLongSide) => SoftRadius(mask, sourceLongSide) * BlurPasses;
+
     private const int BandHeight = 256;
 
     public static void Apply(Image<Rgb24> toned, MaskSet set, GeometryMap map, IMaskMaps? maps = null, MaskCache? cache = null,
@@ -171,7 +220,7 @@ public static class MaskRenderer
             var plane = cache.Plane(mask, map, maps, ct);
             if (plane == null || plane.IsEmpty) continue;
             var local = mask.Adjust.ToPhotoAdjust();
-            if (local.Sharpness > 0f) Sharpened(toned, plane, local, mask.Amount, longSide, ct);
+            if (local.Sharpness > 0f || local.Clarity != 0f) Sharpened(toned, plane, local, mask.Amount, longSide, ct);
             else if (local.ToneRows() is { } tone) Toned(toned, plane, tone, mask.Amount, ct);
         }
     }
@@ -198,7 +247,7 @@ public static class MaskRenderer
     private static void Sharpened(Image<Rgb24> img, MaskPlane plane, PhotoAdjust local, float amount, int longSide, CancellationToken ct)
     {
         var bounds = plane.Bounds;
-        int context = SharpenContext(longSide);
+        int context = (local.Clarity != 0f ? ClarityContext(longSide) : 0) + (local.Sharpness > 0f ? SharpenContext(longSide) : 0);
         int height = Math.Max(BandHeight, context * 2);
         int left = Math.Max(0, bounds.Left - context), right = Math.Min(img.Width, bounds.Right + context);
         var tone = local.ToneRows();
@@ -216,7 +265,8 @@ public static class MaskRenderer
                 else img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span[left..right].CopyTo(target);
                 tone?.Invoke(target);
             });
-            PhotoAdjust.Sharpen(band, local.Sharpness / 100f, longSide);
+            if (local.Clarity != 0f) PhotoAdjust.AddClarity(band, local.Clarity / 100f, longSide);
+            if (local.Sharpness > 0f) PhotoAdjust.Sharpen(band, local.Sharpness / 100f, longSide);
 
             above.Clear();
             for (int y = Math.Max(bounds.Top, y1 - context); y < y1; y++)
@@ -232,7 +282,11 @@ public static class MaskRenderer
         }
     }
 
-    internal static int SharpenContext(int longSide) => (int)MathF.Ceiling(Math.Max(0.6f, longSide / 2200f) * 3f) + 2;
+    internal static int ClarityContext(int longSide) => Context(PhotoAdjust.ClaritySigma(longSide));
+
+    internal static int SharpenContext(int longSide) => Context(PhotoAdjust.SharpenSigma(longSide));
+
+    private static int Context(float sigma) => (int)MathF.Ceiling(sigma * SigmaReach) + ReachPad;
 
     private static void Blend(Span<Rgb24> row, ReadOnlySpan<Rgb24> local, ReadOnlySpan<byte> alpha, float amount)
     {

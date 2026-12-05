@@ -13,7 +13,8 @@ public partial class ProcessViewModel
 {
     private readonly List<PhotoEdit> _undo = [];
     private readonly List<PhotoEdit> _redo = [];
-    private PhotoEdit _committed = new(null, 100, true, null, 100, true, null, false, new PhotoAdjust());
+    private static PhotoEdit Blank => new(null, 100, true, null, 100, true, null, false, new PhotoAdjust());
+    private PhotoEdit _committed = Blank;
     private DispatcherTimer? _commitTimer;
     private bool _restoring;
 
@@ -65,6 +66,19 @@ public partial class ProcessViewModel
         _undo.Add(_committed);
         Restore(_redo[^1]);
         _redo.RemoveAt(_redo.Count - 1);
+    }
+
+    [RelayCommand]
+    public void ResetAll()
+    {
+        if (_source == null) return;
+        CommitNow();
+        Show(Blank);
+        AdjustChanged(false);
+        FrameChanged(false);
+        LayersChanged();
+        MarkActive();
+        CommitNow();
     }
 
     private void Restore(PhotoEdit s)

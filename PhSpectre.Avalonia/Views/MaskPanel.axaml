@@ -155,6 +155,7 @@
                             Command="{Binding ResetAdjustCommand}"/>
                 </Grid>
                 <local:SliderRow Label="{l:T 'Amount'}" Minimum="0" Maximum="100" Default="100" Format="0" Value="{Binding Amount}"/>
+                <local:SliderRow Label="{l:T 'Edge softness'}" Hint="{l:T 'Blurs the edge of the mask so the change does not leave an outline'}" Minimum="0" Maximum="100" Format="0" Value="{Binding Softness}"/>
                 <local:SliderRow Label="{l:T 'Exposure'}" Minimum="-3" Maximum="3" Format="+0.0 EV;-0.0 EV;0.0 EV" Value="{Binding Exposure}"/>
                 <local:SliderRow Label="{l:T 'Contrast'}" Minimum="-100" Maximum="100" Value="{Binding Contrast}"/>
                 <local:SliderRow Label="{l:T 'Highlights'}" Minimum="-100" Maximum="100" Value="{Binding Highlights}"/>
@@ -166,6 +167,7 @@
                 <local:SliderRow Label="{l:T 'Vibrance'}" Minimum="-100" Maximum="100" TrackColors="#8C8C8C,#6F9FA8,#22B5D6,#4A6CF0" Value="{Binding Vibrance}"/>
                 <local:SliderRow Label="{l:T 'Saturation'}" Minimum="-100" Maximum="100" TrackColors="#8C8C8C,#C0705A,#F0352B,#F2A21B" Value="{Binding Saturation}"/>
                 <local:SliderRow Label="{l:T 'Sharpness'}" Minimum="0" Maximum="100" Format="0" Value="{Binding Sharpness}"/>
+                <local:SliderRow Label="{l:T 'Clarity'}" Minimum="-100" Maximum="100" Format="0" Value="{Binding Clarity}"/>
             </StackPanel>
         </StackPanel>
 

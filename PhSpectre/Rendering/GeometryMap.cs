@@ -6,6 +6,11 @@ namespace PhSpectre.Rendering;
 internal readonly record struct GeometryPlan(int Width, int Height, int CropWidth, int CropHeight, double Dx, double Dy,
     float Angle, Rectangle? Region)
 {
+    private const int RegionPad = 4;
+    private const double LevelSlack = 1e-6;
+    private const double RotatedMargin = 1;
+    private const int BisectSteps = 24;
+
     public static GeometryPlan For(PhotoAdjust a, int sourceW, int sourceH)
     {
         int w = a.Quarter % 2 == 1 ? sourceH : sourceW;
@@ -18,7 +23,7 @@ internal readonly record struct GeometryPlan(int Width, int Height, int CropWidt
             var (cos, sin) = Turn(a.Straighten);
             var (sx, sy) = Centre(w, h, dx, dy, cos, sin);
             double bw = cw * Math.Abs(cos) + ch * Math.Abs(sin), bh = cw * Math.Abs(sin) + ch * Math.Abs(cos);
-            int hw = (int)Math.Ceiling(bw / 2) + 4, hh = (int)Math.Ceiling(bh / 2) + 4;
+            int hw = (int)Math.Ceiling(bw / 2) + RegionPad, hh = (int)Math.Ceiling(bh / 2) + RegionPad;
             var around = new Rectangle((int)Math.Round(sx) - hw, (int)Math.Round(sy) - hh, hw * 2, hh * 2);
             if (around.X >= 0 && around.Y >= 0 && around.Right <= w && around.Bottom <= h && (around.Width < w || around.Height < h))
                 region = around;
@@ -55,17 +60,23 @@ internal readonly record struct GeometryPlan(int Width, int Height, int CropWidt
     {
         if (dx == 0 && dy == 0) return (0, 0);
         var (cos, sin) = Turn(degrees);
-        bool Fits(double k)
+        double tolerance = degrees == 0f ? LevelSlack : -RotatedMargin;
+        bool Fits(double x, double y)
         {
-            double x = dx * k, y = dy * k;
             double ex = Math.Abs(x * cos + y * sin) + cw / 2.0 * Math.Abs(cos) + ch / 2.0 * Math.Abs(sin);
             double ey = Math.Abs(-x * sin + y * cos) + cw / 2.0 * Math.Abs(sin) + ch / 2.0 * Math.Abs(cos);
-            return ex <= w / 2.0 - 1 && ey <= h / 2.0 - 1;
+            return ex <= w / 2.0 + tolerance && ey <= h / 2.0 + tolerance;
         }
-        if (Fits(1)) return (dx, dy);
-        double lo = 0, hi = 1;
-        for (int i = 0; i < 24; i++) { double mid = (lo + hi) / 2; if (Fits(mid)) lo = mid; else hi = mid; }
-        return (dx * lo, dy * lo);
+        double Reach(double x, double y)
+        {
+            if (Fits(x, y)) return 1;
+            double lo = 0, hi = 1;
+            for (int i = 0; i < BisectSteps; i++) { double mid = (lo + hi) / 2; if (Fits(x * mid, y * mid)) lo = mid; else hi = mid; }
+            return lo;
+        }
+        double px = dx * Reach(dx, 0), py = dy * Reach(0, dy);
+        double both = Reach(px, py);
+        return (px * both + 0.0, py * both + 0.0);
     }
 
     public static (int, int) CropSize(int w, int h, PhotoAdjust a)

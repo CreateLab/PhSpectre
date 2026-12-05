@@ -23,6 +23,7 @@ public static class PhotoPart
 {
     private const int LookSharpenPasses = 3;
     private const int Reach = 3;
+    private const double Edge = 1e-6;
 
     // The same pixels PhotoPipeline.Develop would give for this rectangle of its result.
     public static Image<Rgb24> Render(Image<Rgb24> photo, Rectangle output, PartJob job, CancellationToken ct = default)
@@ -38,7 +39,10 @@ public static class PhotoPart
 
         int passes = (adjust.Sharpness > 0f ? 1 : 0) + (look != null ? LookSharpenPasses : 0)
             + (job.Masks?.Items.Count(m => m.IsActive && m.Adjust.Sharpness > 0f) ?? 0);
-        int margin = passes * Masking.MaskRenderer.SharpenContext(longSide);
+        int clarity = (adjust.Clarity != 0f ? 1 : 0) + (look != null ? 1 : 0)
+            + (job.Masks?.Items.Count(m => m.IsActive && m.Adjust.Clarity != 0f) ?? 0);
+        int soft = job.Masks?.Items.Where(m => m.IsActive).Sum(m => Masking.MaskRenderer.SoftMargin(m, Math.Max(photo.Width, photo.Height))) ?? 0;
+        int margin = passes * Masking.MaskRenderer.SharpenContext(longSide) + clarity * Masking.MaskRenderer.ClarityContext(longSide) + soft;
         var padded = Rectangle.Intersect(new Rectangle(output.X - margin, output.Y - margin,
             output.Width + margin * 2, output.Height + margin * 2), frame);
 
@@ -89,10 +93,10 @@ public static class PhotoPart
             (top, bottom) = (Math.Min(top, v * h), Math.Max(bottom, v * h));
         }
         const int align = NoiseReduction.Align;
-        int x0 = Math.Clamp((int)Math.Floor(left + 1e-6) - Reach - context, 0, w - 1) / align * align;
-        int y0 = Math.Clamp((int)Math.Floor(top + 1e-6) - Reach - context, 0, h - 1) / align * align;
-        int x1 = Math.Clamp((int)Math.Ceiling(right - 1e-6) + Reach + context, x0 + 1, w);
-        int y1 = Math.Clamp((int)Math.Ceiling(bottom - 1e-6) + Reach + context, y0 + 1, h);
+        int x0 = Math.Clamp((int)Math.Floor(left + Edge) - Reach - context, 0, w - 1) / align * align;
+        int y0 = Math.Clamp((int)Math.Floor(top + Edge) - Reach - context, 0, h - 1) / align * align;
+        int x1 = Math.Clamp((int)Math.Ceiling(right - Edge) + Reach + context, x0 + 1, w);
+        int y1 = Math.Clamp((int)Math.Ceiling(bottom - Edge) + Reach + context, y0 + 1, h);
         return new Rectangle(x0, y0, x1 - x0, y1 - y0);
     }
 

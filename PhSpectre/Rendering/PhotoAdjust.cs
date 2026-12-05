@@ -30,6 +30,7 @@ public sealed record PhotoAdjust
     public float Temperature { get; init; }
     public float Tint { get; init; }
     public float Sharpness { get; init; }
+    public float Clarity { get; init; }
     public float Vignette { get; init; }
     public float Grain { get; init; }
     public float Glow { get; init; }
@@ -61,7 +62,7 @@ public sealed record PhotoAdjust
         PanY = Math.Clamp(float.IsFinite(PanY) ? PanY : 0f, -MaxZoom, MaxZoom),
         Contrast = Slider(Contrast), Highlights = Slider(Highlights), Shadows = Slider(Shadows), Whites = Slider(Whites), Blacks = Slider(Blacks),
         Saturation = Slider(Saturation), Vibrance = Slider(Vibrance), Temperature = Slider(Temperature), Tint = Slider(Tint),
-        Vignette = Slider(Vignette), Sharpness = Slider(Sharpness, 0f), Grain = Slider(Grain, 0f),
+        Vignette = Slider(Vignette), Sharpness = Slider(Sharpness, 0f), Clarity = Slider(Clarity), Grain = Slider(Grain, 0f),
         Glow = Slider(Glow, 0f), Halation = Slider(Halation, 0f),
         AiDenoise = Slider(AiDenoise, 0f), NoiseLuma = Slider(NoiseLuma, 0f), NoiseColor = Slider(NoiseColor, 0f), SkinSmoothing = Slider(SkinSmoothing, 0f),
         BackgroundBlur = Slider(BackgroundBlur, 0f), BackgroundLight = Slider(BackgroundLight), BackgroundSaturation = Slider(BackgroundSaturation),
@@ -75,11 +76,11 @@ public sealed record PhotoAdjust
     [JsonIgnore] public bool HasExposure => Normalized().Exposure != 0f;
     [JsonIgnore] public bool HasTone => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f }
         or { Whites: not 0f } or { Blacks: not 0f } or { Saturation: not 0f } or { Vibrance: not 0f } or { Temperature: not 0f }
-        or { Tint: not 0f } or { Sharpness: not 0f } or { Vignette: not 0f } or { Grain: not 0f }
+        or { Tint: not 0f } or { Sharpness: not 0f } or { Clarity: not 0f } or { Vignette: not 0f } or { Grain: not 0f }
         or { Glow: not 0f } or { Halation: not 0f } or { Mix.IsNeutral: false } or { Replace.IsNeutral: false };
     [JsonIgnore] public bool HasLight => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f } or { Whites: not 0f } or { Blacks: not 0f };
     [JsonIgnore] public bool HasColor => Normalized() is { Saturation: not 0f } or { Vibrance: not 0f } or { Temperature: not 0f } or { Tint: not 0f } or { Mix.IsNeutral: false } or { Replace.IsNeutral: false };
-    [JsonIgnore] public bool HasEffects => Normalized() is { Sharpness: not 0f } or { Vignette: not 0f } or { Grain: not 0f } or { Glow: not 0f } or { Halation: not 0f } or { NoiseLuma: not 0f } or { NoiseColor: not 0f } or { SkinSmoothing: not 0f } || HasBackground || HasAiDenoise;
+    [JsonIgnore] public bool HasEffects => Normalized() is { Sharpness: not 0f } or { Clarity: not 0f } or { Vignette: not 0f } or { Grain: not 0f } or { Glow: not 0f } or { Halation: not 0f } or { NoiseLuma: not 0f } or { NoiseColor: not 0f } or { SkinSmoothing: not 0f } || HasBackground || HasAiDenoise;
     [JsonIgnore] public bool HasAiDenoise => Normalized() is { AiDenoise: > 0f };
     [JsonIgnore] public bool HasNoiseReduction => Normalized() is { NoiseLuma: > 0f } or { NoiseColor: > 0f };
     [JsonIgnore] public bool HasSkinSmoothing => Normalized() is { SkinSmoothing: > 0f };
@@ -101,12 +102,12 @@ public sealed record PhotoAdjust
     public PhotoAdjust WithoutTone() => this with
     {
         Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0, Saturation = 0, Vibrance = 0,
-        Temperature = 0, Tint = 0, Sharpness = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, Mix = null, Replace = null
+        Temperature = 0, Tint = 0, Sharpness = 0, Clarity = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, Mix = null, Replace = null
     };
     public PhotoAdjust ToneOnly() => new()
     {
         Exposure = Exposure, Contrast = Contrast, Highlights = Highlights, Shadows = Shadows, Whites = Whites, Blacks = Blacks,
-        Saturation = Saturation, Vibrance = Vibrance, Temperature = Temperature, Tint = Tint, Sharpness = Sharpness, Vignette = Vignette, Grain = Grain, Glow = Glow, Halation = Halation, Mix = Mix, Replace = Replace
+        Saturation = Saturation, Vibrance = Vibrance, Temperature = Temperature, Tint = Tint, Sharpness = Sharpness, Clarity = Clarity, Vignette = Vignette, Grain = Grain, Glow = Glow, Halation = Halation, Mix = Mix, Replace = Replace
     };
 
     public (int Width, int Height) OutputSize(int photoW, int photoH)
@@ -223,6 +224,7 @@ public sealed record PhotoAdjust
             Parallel.For(0, img.Height, y => tone(img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span));
         if (a.Mix is { IsNeutral: false } mix) ColorGrading.LutApplier.Apply(img, mix.Lut);
         a.Replace?.Apply(img);
+        if (a.Clarity != 0f) AddClarity(img, a.Clarity / 100f, photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height));
         if (a.Sharpness > 0f) Sharpen(img, a.Sharpness / 100f, photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height));
         LightEffects.Apply(img, a.Glow / 100f, a.Halation / 100f, frame);
         if (a.Vignette != 0f || a.Grain > 0f)
@@ -230,11 +232,25 @@ public sealed record PhotoAdjust
                 FilmGrain.CellSize(photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height)), frame);
     }
 
-    internal static void Sharpen(Image<Rgb24> img, float amount, int photoLongSide)
+    private const float ClarityMinSigma = 2f, ClarityLongSideShare = 200f;
+    private const float SharpenMinSigma = 0.6f, SharpenLongSideShare = 2200f, SharpenGain = 1.5f;
+    private const float VignetteStart = 0.2f, VignetteStartSpan = 0.6f, VignetteStrength = 0.8f, GrainStrength = 0.6f;
+
+    internal static float ClaritySigma(int photoLongSide) => Math.Max(ClarityMinSigma, photoLongSide / ClarityLongSideShare);
+
+    internal static float SharpenSigma(int photoLongSide) => Math.Max(SharpenMinSigma, photoLongSide / SharpenLongSideShare);
+
+    private static float MidtoneWeight(float luma) => 4f * luma * (1f - luma);
+
+    internal static void AddClarity(Image<Rgb24> img, float amount, int photoLongSide) =>
+        Unsharp(img, ClaritySigma(photoLongSide), amount, midtones: true);
+
+    internal static void Sharpen(Image<Rgb24> img, float amount, int photoLongSide) =>
+        Unsharp(img, SharpenSigma(photoLongSide), amount * SharpenGain, midtones: false);
+
+    private static void Unsharp(Image<Rgb24> img, float sigma, float amount, bool midtones)
     {
-        float sigma = Math.Max(0.6f, photoLongSide / 2200f);
         using var blur = img.Clone(x => x.GaussianBlur(sigma));
-        float k = amount * 1.5f;
         Parallel.For(0, img.Height, y =>
         {
             var row = img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
@@ -242,6 +258,12 @@ public sealed record PhotoAdjust
             for (int x = 0; x < row.Length; x++)
             {
                 var p = row[x]; var b = bl[x];
+                float k = amount;
+                if (midtones)
+                {
+                    float luma = ToneMath.Luma(new System.Numerics.Vector3(p.R, p.G, p.B)) / 255f;
+                    k *= MidtoneWeight(luma);
+                }
                 row[x] = new Rgb24(ToneMath.ToByte((p.R + (p.R - b.R) * k) / 255f), ToneMath.ToByte((p.G + (p.G - b.G) * k) / 255f), ToneMath.ToByte((p.B + (p.B - b.B) * k) / 255f));
             }
         });
@@ -253,7 +275,7 @@ public sealed record PhotoAdjust
             ? (frame.Frame.Width, frame.Frame.Height, frame.Area.X, frame.Area.Y)
             : (img.Width, img.Height, 0, 0);
         float cx = (w - 1) / 2f, cy = (h - 1) / 2f, inv = 1f / MathF.Sqrt(cx * cx + cy * cy + 1e-6f);
-        float start = 0.2f + 0.6f * midpoint;
+        float start = VignetteStart + VignetteStartSpan * midpoint;
         Parallel.For(0, img.Height, y =>
         {
             var row = img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
@@ -263,13 +285,13 @@ public sealed record PhotoAdjust
                 if (vig != 0f)
                 {
                     float dx = left + x - cx, dy = top + y - cy;
-                    float t = ToneMath.Smooth(start, 1f, MathF.Sqrt(dx * dx + dy * dy) * inv) * 0.8f;
+                    float t = ToneMath.Smooth(start, 1f, MathF.Sqrt(dx * dx + dy * dy) * inv) * VignetteStrength;
                     c = vig < 0 ? c * (1f + vig * t) : c + (System.Numerics.Vector3.One - c) * (vig * t);
                 }
                 if (grain > 0f)
                 {
                     float luma = ToneMath.Luma(c);
-                    c += new System.Numerics.Vector3(FilmGrain.Sample(left + x, top + y, grainCell) * grain * 0.6f * luma * (1f - luma));
+                    c += new System.Numerics.Vector3(FilmGrain.Sample(left + x, top + y, grainCell) * grain * GrainStrength * MidtoneWeight(luma));
                 }
                 row[x] = new Rgb24(ToneMath.ToByte(c.X), ToneMath.ToByte(c.Y), ToneMath.ToByte(c.Z));
             }

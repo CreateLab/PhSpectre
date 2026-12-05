@@ -63,7 +63,7 @@ public sealed class GradeStack
             int longSide = photoLongSide > 0 ? photoLongSide : Math.Max(image.Width, image.Height);
             using var before = SavedStrength < 1f ? image.Clone() : null;
             var tone = look.Adjust.ToneOnly();
-            if (!detail) tone = tone with { Sharpness = 0 };
+            if (!detail) tone = tone with { Sharpness = 0, Clarity = 0 };
             if (tone.HasTone) tone.ToneInPlace(image, wholeFrameEffects, longSide, frame);
             Inside(look).Apply(image, wholeFrameEffects, detail, longSide, noise, skin, clean: false, frame);
             if (before != null) Blend(before, image, SavedStrength);

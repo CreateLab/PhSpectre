@@ -309,6 +309,10 @@
                         <local:SliderRow Label="{l:T 'Sharpness'}"
                                          Minimum="0" Maximum="100"
                                          Value="{Binding Adjust.Sharpness}"/>
+                        <local:SliderRow Label="{l:T 'Clarity'}"
+                                         Minimum="-100" Maximum="100"
+                                         Format="0"
+                                         Value="{Binding Adjust.Clarity}"/>
                         <local:SliderRow Label="{l:T 'Glow'}"
                                          Minimum="0" Maximum="100"
                                          Format="0"

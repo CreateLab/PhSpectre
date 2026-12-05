@@ -7,6 +7,7 @@ namespace PhSpectre.Rendering;
 public sealed class ImageHistogram
 {
     private const int MaxSamples = 500_000;
+    private const byte MaskThreshold = 128;
 
     private readonly int[] _red = new int[256], _green = new int[256], _blue = new int[256], _luma = new int[256];
     private int _clippedHighlights;
@@ -34,16 +35,18 @@ public sealed class ImageHistogram
         return Total == 0 ? 0f : 1f;
     }
 
-    public static ImageHistogram Compute(Image<Rgb24> image)
+    public static ImageHistogram Compute(Image<Rgb24> image, Rectangle? area = null, byte[]? mask = null)
     {
         ArgumentNullException.ThrowIfNull(image);
+        var box = area ?? new Rectangle(0, 0, image.Width, image.Height);
         var h = new ImageHistogram();
-        int step = Math.Max(1, (int)Math.Ceiling(Math.Sqrt((double)image.Width * image.Height / MaxSamples)));
-        for (int y = step / 2; y < image.Height; y += step)
+        int step = Math.Max(1, (int)Math.Ceiling(Math.Sqrt((double)box.Width * box.Height / MaxSamples)));
+        for (int y = box.Top + step / 2; y < box.Bottom; y += step)
         {
             var row = image.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
-            for (int x = step / 2; x < row.Length; x += step)
+            for (int x = box.Left + step / 2; x < box.Right; x += step)
             {
+                if (mask != null && mask[y * image.Width + x] < MaskThreshold) continue;
                 var p = row[x];
                 h._red[p.R]++; h._green[p.G]++; h._blue[p.B]++;
                 h._luma[(int)(ToneMath.Luma(new System.Numerics.Vector3(p.R, p.G, p.B)) + 0.5f)]++;
