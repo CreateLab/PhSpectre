@@ -32,13 +32,20 @@ public sealed class PhSpectreTools(AppAutomation app)
     [McpServerTool(Name = "set_adjustments"), Description(
         "Change the edit of the selected photo; it updates in the app window. 'values' maps names to numbers: exposure (-3..3 EV), "
         + "straighten (-15..15), zoom (1..4) zooms into the middle, pan_x/pan_y move the zoomed or cropped frame as a fraction of its size (pan_y negative moves it up; it is clamped to the photo), contrast/highlights/shadows/whites/blacks/saturation/vibrance/temperature/tint/vignette (-100..100), "
-        + "sharpness/grain/glow/halation/noise_luma/noise_color (0..100). Unlisted values stay as they are unless reset is true.")]
+        + "sharpness/grain/glow/halation/noise_luma/noise_color/ai_denoise/skin_smoothing/background_blur (0..100), background_light/background_saturation (-100..100; the background is found by AI). "
+        + "Colour mixer, curves and colour replacement go in their own arguments. Unlisted values stay as they are unless reset is true.")]
     public Task<AutomationAdjustments> SetAdjustments(
         [Description("Adjustment name to value")] Dictionary<string, double>? values = null,
         [Description("Crop ratio: Original, 1:1, 4:5, 5:4, 3:2, 2:3, 16:9, 9:16")] string? crop = null,
         [Description("Rotation in quarter turns clockwise, 0..3")] int? rotateQuarters = null,
-        [Description("Zero every adjustment before applying 'values'")] bool reset = false)
-        => Guard(() => app.SetAdjustments(values, crop, rotateQuarters, reset));
+        [Description("Zero every adjustment (including mixer, curves and replacement) before applying the rest")] bool reset = false,
+        [Description("Colour mixer, -100..100: <hue|saturation|luminance>_<red|orange|yellow|green|aqua|blue|purple|magenta>, e.g. {\"hue_orange\": -20, \"saturation_blue\": 30}")] Dictionary<string, double>? hsl = null,
+        [Description("Colour replacement, the hue ring: center (0..360 degrees, the colour to pick), width (5..90), softness (0..100), then hue (-180..180), saturation and luminance (-100..100) applied to it")] Dictionary<string, double>? replace = null,
+        [Description("Tone curves: master, red, green or blue to a list of [x, y] points in 0..255 (2..16 points, x ascending), e.g. {\"master\": [[0,0],[64,50],[192,210],[255,255]]}. An empty list straightens that curve")] Dictionary<string, List<List<double>>>? curves = null)
+        => Guard(() => app.SetAdjustments(values, crop, rotateQuarters, reset, hsl, replace, curves));
+
+    [McpServerTool(Name = "auto_straighten"), Description("Level the selected photo: finds the horizon or the dominant vertical lines and sets 'straighten' (within ±15°). Fails when no clear line is found.")]
+    public Task<AutomationAdjustments> AutoStraighten() => Guard(app.AutoStraighten);
 
     private const string MaskValues =
         "Local adjustments inside the mask: exposure (-3..3), contrast/highlights/shadows/whites/blacks/temperature/tint/saturation/vibrance (-100..100), sharpness (0..100).";

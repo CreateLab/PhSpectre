@@ -765,5 +765,10 @@
   "Softness": "Мягкость",
   "Hue": "Оттенок",
   "Pick a colour on the ring, then change it below. The bars show how much of each colour the photo has.": "Выберите цвет на кольце и измените его ниже. Столбцы показывают, сколько каждого цвета в кадре.",
-  "Hue ring": "Кольцо оттенков"
+  "Hue ring": "Кольцо оттенков",
+  "Auto straighten": "Авто-горизонт",
+  "Levels the horizon or vertical lines": "Выравнивает горизонт или вертикали",
+  "No clear horizon or vertical lines found.": "Горизонт или вертикали не найдены.",
+  "The photo is already level.": "Снимок уже ровный.",
+  "Straightened by {0}°.": "Выровнено на {0}°."
 }

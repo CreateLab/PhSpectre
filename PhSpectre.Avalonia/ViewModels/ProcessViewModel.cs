@@ -238,6 +238,7 @@ public partial class ProcessViewModel : ViewModelBase
             _loadedPath = path;
             PhotoName = fileName;
             ErrorText = "";
+            StraightenStatus = "";
             Original = Services.Bitmaps.From(img);
             Graded = null;
             OpenEdit(Edits.Get(key));

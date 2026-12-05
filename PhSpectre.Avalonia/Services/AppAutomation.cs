@@ -23,7 +23,9 @@ public sealed record AutomationHistogram(
 
 public sealed record AutomationMask(int Index, string Name, bool Enabled, bool Invert, double Amount, IReadOnlyDictionary<string, double> Values, string? Warning);
 
-public sealed record AutomationAdjustments(IReadOnlyDictionary<string, double> Values, string Crop, IReadOnlyList<string> CropChoices);
+public sealed record AutomationAdjustments(
+    IReadOnlyDictionary<string, double> Values, string Crop, IReadOnlyList<string> CropChoices,
+    IReadOnlyDictionary<string, double> Hsl, IReadOnlyDictionary<string, double>? Replace, IReadOnlyDictionary<string, IReadOnlyList<double[]>> Curves);
 
 public sealed class AppAutomation(MainWindowViewModel main)
 {
@@ -50,6 +52,11 @@ public sealed class AppAutomation(MainWindowViewModel main)
         new("halation", 0, 100, a => a.Halation, (a, v) => a with { Halation = v }),
         new("noise_luma", 0, 100, a => a.NoiseLuma, (a, v) => a with { NoiseLuma = v }),
         new("noise_color", 0, 100, a => a.NoiseColor, (a, v) => a with { NoiseColor = v }),
+        new("ai_denoise", 0, 100, a => a.AiDenoise, (a, v) => a with { AiDenoise = v }),
+        new("skin_smoothing", 0, 100, a => a.SkinSmoothing, (a, v) => a with { SkinSmoothing = v }),
+        new("background_blur", 0, 100, a => a.BackgroundBlur, (a, v) => a with { BackgroundBlur = v }),
+        new("background_light", -100, 100, a => a.BackgroundLight, (a, v) => a with { BackgroundLight = v }),
+        new("background_saturation", -100, 100, a => a.BackgroundSaturation, (a, v) => a with { BackgroundSaturation = v }),
         new("straighten", -PhotoAdjust.MaxStraighten, PhotoAdjust.MaxStraighten, a => a.Straighten, (a, v) => a with { Straighten = v }),
         new("zoom", 1, PhotoAdjust.MaxZoom, a => a.Zoom, (a, v) => a with { Zoom = v }),
         new("pan_x", -PhotoAdjust.MaxZoom, PhotoAdjust.MaxZoom, a => a.PanX, (a, v) => a with { PanX = v }),
@@ -114,7 +121,62 @@ public sealed class AppAutomation(MainWindowViewModel main)
         return Snapshot();
     });
 
-    public Task<AutomationAdjustments> SetAdjustments(IReadOnlyDictionary<string, double>? values, string? crop, int? rotateQuarters, bool reset)
+    private static readonly string[] HslChannels = ["hue", "saturation", "luminance"];
+    private static readonly string[] ReplaceKeys = ["center", "width", "softness", "hue", "saturation", "luminance"];
+
+    private static ColorMix ApplyHsl(ColorMix mix, IReadOnlyDictionary<string, double> hsl)
+    {
+        foreach (var (key, value) in hsl)
+        {
+            var parts = key.Split('_', 2);
+            int channel = parts.Length == 2 ? Array.FindIndex(HslChannels, c => string.Equals(c, parts[0], StringComparison.OrdinalIgnoreCase)) : -1;
+            int band = parts.Length == 2 ? ColorMix.BandNames.ToList().FindIndex(b => string.Equals(b, parts[1], StringComparison.OrdinalIgnoreCase)) : -1;
+            if (channel < 0 || band < 0)
+                throw new InvalidOperationException($"Unknown hsl key '{key}'. Use <hue|saturation|luminance>_<{string.Join("|", ColorMix.BandNames.Select(b => b.ToLowerInvariant()))}>, e.g. hue_orange.");
+            if (!double.IsFinite(value)) throw new InvalidOperationException($"'{key}' must be a finite number.");
+            mix = mix.WithBand(channel, band, (float)value);
+        }
+        return mix;
+    }
+
+    private static ColorMix ApplyCurves(ColorMix mix, IReadOnlyDictionary<string, List<List<double>>> curves)
+    {
+        foreach (var (key, points) in curves)
+        {
+            int index = Array.FindIndex(ColorMix.CurveNames.ToArray(), n => string.Equals(n, key, StringComparison.OrdinalIgnoreCase));
+            if (index < 0) throw new InvalidOperationException($"Unknown curve '{key}'. Known: {string.Join(", ", ColorMix.CurveNames.Select(n => n.ToLowerInvariant()))}.");
+            if (points.Count == 0) { mix = mix.WithCurve(index, [new(0, 0), new(255, 255)]); continue; }
+            if (points.Count < 2 || points.Count > ColorMix.MaxPoints || points.Any(p => p.Count != 2 || !p.All(double.IsFinite)))
+                throw new InvalidOperationException($"Curve '{key}' needs 2..{ColorMix.MaxPoints} points as [x, y] pairs in 0..255, or an empty list to straighten it.");
+            mix = mix.WithCurve(index, points.Select(p => new CurvePoint((float)p[0], (float)p[1])).ToArray());
+        }
+        return mix;
+    }
+
+    private static ColorReplace ApplyReplace(ColorReplace replace, IReadOnlyDictionary<string, double> values)
+    {
+        foreach (var (key, value) in values)
+        {
+            if (!ReplaceKeys.Contains(key, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Unknown replace key '{key}'. Known: {string.Join(", ", ReplaceKeys)}.");
+            if (!double.IsFinite(value)) throw new InvalidOperationException($"'{key}' must be a finite number.");
+            var v = (float)value;
+            replace = key.ToLowerInvariant() switch
+            {
+                "center" => replace with { Center = v },
+                "width" => replace with { Width = v },
+                "softness" => replace with { Softness = v },
+                "hue" => replace with { Hue = v },
+                "saturation" => replace with { Saturation = v },
+                _ => replace with { Luminance = v },
+            };
+        }
+        return replace;
+    }
+
+    public Task<AutomationAdjustments> SetAdjustments(IReadOnlyDictionary<string, double>? values, string? crop, int? rotateQuarters, bool reset,
+        IReadOnlyDictionary<string, double>? hsl = null, IReadOnlyDictionary<string, double>? replace = null,
+        IReadOnlyDictionary<string, List<List<double>>>? curves = null)
     {
         return OnUi(() =>
         {
@@ -126,8 +188,12 @@ public sealed class AppAutomation(MainWindowViewModel main)
                     Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0, Saturation = 0, Vibrance = 0,
                     Temperature = 0, Tint = 0, Sharpness = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, NoiseLuma = 0, NoiseColor = 0,
                     Straighten = 0, Zoom = 1, PanX = 0, PanY = 0,
+                    AiDenoise = 0, SkinSmoothing = 0, BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0, Mix = null, Replace = null,
                 }
                 : adjust.Value;
+            if (hsl is { Count: > 0 }) next = next with { Mix = ApplyHsl(next.Mix ?? new ColorMix(), hsl) };
+            if (curves is { Count: > 0 }) next = next with { Mix = ApplyCurves(next.Mix ?? new ColorMix(), curves) };
+            if (replace is { Count: > 0 }) next = next with { Replace = ApplyReplace(next.Replace ?? new ColorReplace(), replace) };
             if (values != null)
                 foreach (var (key, value) in values)
                 {
@@ -148,12 +214,37 @@ public sealed class AppAutomation(MainWindowViewModel main)
         });
     }
 
+    public async Task<AutomationAdjustments> AutoStraighten()
+    {
+        await OnUi(RequirePhoto);
+        var done = await Dispatcher.UIThread.InvokeAsync(Process.TryAutoStraighten);
+        return await OnUi(() => done ? Snapshot() : throw new InvalidOperationException(Process.StraightenStatus));
+    }
+
     private AutomationAdjustments Snapshot()
     {
         var a = Process.Adjust.Value.Normalized();
         var crop = PhotoAdjust.CropChoices.FirstOrDefault(c => c.Ratio == a.Aspect).Label ?? "Original";
+        var hsl = new Dictionary<string, double>();
+        var curves = new Dictionary<string, IReadOnlyList<double[]>>();
+        if (a.Mix is { } mix)
+        {
+            for (int c = 0; c < HslChannels.Length; c++)
+                for (int b = 0; b < ColorMix.Bands; b++)
+                    if (mix.Band(c, b) != 0f) hsl[$"{HslChannels[c]}_{ColorMix.BandNames[b].ToLowerInvariant()}"] = Math.Round((double)mix.Band(c, b), 2);
+            for (int i = 0; i < ColorMix.CurveNames.Count; i++)
+                if (!ColorMix.IsStraight(mix.Curve(i)))
+                    curves[ColorMix.CurveNames[i].ToLowerInvariant()] = mix.Curve(i).Select(p => new[] { Math.Round((double)p.X, 1), Math.Round((double)p.Y, 1) }).ToList();
+        }
+        var replace = a.Replace is { } r
+            ? new Dictionary<string, double>
+            {
+                ["center"] = Math.Round(r.Center, 1), ["width"] = Math.Round(r.Width, 1), ["softness"] = Math.Round(r.Softness, 1),
+                ["hue"] = Math.Round(r.Hue, 1), ["saturation"] = Math.Round(r.Saturation, 1), ["luminance"] = Math.Round(r.Luminance, 1),
+            }
+            : null;
         return new(Knobs.ToDictionary(k => k.Name, k => Math.Round((double)k.Get(a), 2)), crop,
-            PhotoAdjust.CropChoices.Select(c => c.Label).ToList());
+            PhotoAdjust.CropChoices.Select(c => c.Label).ToList(), hsl, replace, curves);
     }
 
     private sealed record LocalKnob(string Name, double Min, double Max, Func<LocalAdjust, float> Get, Action<MasksViewModel, double> Set);
@@ -364,6 +455,7 @@ public sealed class AppAutomation(MainWindowViewModel main)
         if (Settings.IsCameraMode) throw new InvalidOperationException("Switch the app out of camera mode first.");
         if (!Settings.IsEditMode) throw new InvalidOperationException("Switch the app to the photo editor (not collage) first.");
         if (Settings.EditTab != 0) Settings.EditTab = 0;
+        if (Process.LookIsCrop) Process.LookSection = 0;
     }
 
     private void RequirePhoto()

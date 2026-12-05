@@ -765,5 +765,10 @@
   "Softness": "Suavidad",
   "Hue": "Tono",
   "Pick a colour on the ring, then change it below. The bars show how much of each colour the photo has.": "Elige un color en el anillo y cámbialo abajo. Las barras muestran cuánto hay de cada color en la foto.",
-  "Hue ring": "Anillo de tonos"
+  "Hue ring": "Anillo de tonos",
+  "Auto straighten": "Enderezar auto",
+  "Levels the horizon or vertical lines": "Nivela el horizonte o las líneas verticales",
+  "No clear horizon or vertical lines found.": "No se encontró un horizonte ni líneas verticales claras.",
+  "The photo is already level.": "La foto ya está nivelada.",
+  "Straightened by {0}°.": "Enderezada {0}°."
 }
