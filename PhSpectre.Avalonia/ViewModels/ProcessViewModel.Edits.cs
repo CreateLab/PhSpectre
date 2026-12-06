@@ -55,6 +55,7 @@ public partial class ProcessViewModel
         OnPropertyChanged(nameof(SuggestedExportName)); OnPropertyChanged(nameof(CanSaveLook));
         NotifyHistory();
         RaisePaste();
+        RefreshSnapshots();
     }
 
     private GradeStack StackOf(PhotoEdit edit)

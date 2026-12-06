@@ -73,6 +73,7 @@ public partial class ProcessViewModel
             OnPropertyChanged(nameof(IsZoomed)); OnPropertyChanged(nameof(ShowZoom));
             OnPropertyChanged(nameof(ZoomText));
             ViewChanged?.Invoke();
+            RaiseSplit();
             TrackRelease();
             PumpTiles();
         }

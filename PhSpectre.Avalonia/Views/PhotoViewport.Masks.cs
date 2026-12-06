@@ -132,6 +132,27 @@ public sealed partial class PhotoViewport
     private void Hover(Point? at)
     {
         _hover = at;
-        if (Tool is BrushComponent) InvalidateVisual();
+        if (Tool is BrushComponent || _vm?.SpotToolShown == true) InvalidateVisual();
+    }
+
+    private void RenderSpots(DrawingContext context, ProcessViewModel vm)
+    {
+        if (!vm.SpotToolShown || vm.ScreenMapping() is not { } map) return;
+        var (w, h) = vm.SourceSize;
+        double longSide = map.PixelSize * Math.Max(w, h);
+        foreach (var spot in vm.Adjust.Value.Spots?.Items ?? [])
+        {
+            var (x, y) = map.ToScreen(spot.X, spot.Y);
+            var (sx, sy) = map.ToScreen(spot.X + spot.Dx, spot.Y + spot.Dy);
+            double radius = Math.Max(3, spot.Radius * longSide);
+            context.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), 1, DashStyle.Dash), new Point(x, y), new Point(sx, sy));
+            context.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), 1, DashStyle.Dash), new Point(sx, sy), radius, radius);
+            context.DrawEllipse(null, Shadow, new Point(x, y), radius, radius);
+            context.DrawEllipse(null, Line, new Point(x, y), radius, radius);
+        }
+        if (_hover is not { } at) return;
+        double cursor = Math.Max(3, vm.SpotSize / 100.0 * longSide);
+        context.DrawEllipse(null, Shadow, at, cursor, cursor);
+        context.DrawEllipse(null, Line, at, cursor, cursor);
     }
 }

@@ -122,6 +122,13 @@ public partial class SettingsViewModel : ViewModelBase
     };
     [ObservableProperty] private OutputFormat   _outputFormat   = OutputFormat.Jpeg;
     [ObservableProperty] private ExportPreset   _exportPreset   = ExportPreset.Original;
+    [ObservableProperty] private bool           _exportSrgb     = true;
+    [ObservableProperty] private string         _watermarkText  = "";
+    [ObservableProperty] private int            _watermarkCornerIndex;
+    [ObservableProperty] private double         _watermarkSize  = 3;
+    [ObservableProperty] private double         _watermarkOpacity = 70;
+    public WatermarkStyle? Watermark => string.IsNullOrWhiteSpace(WatermarkText) ? null
+        : new WatermarkStyle(WatermarkText, (WatermarkCorner)Math.Clamp(WatermarkCornerIndex, 0, 4), WatermarkSize, WatermarkOpacity);
 
     public static readonly float[]  SizeSteps      = { 0.6f, 0.8f, 1.0f, 1.4f, 1.8f };
     public static readonly string[] SizeStepLabels = { "60%", "80%", "100%", "140%", "180%" };

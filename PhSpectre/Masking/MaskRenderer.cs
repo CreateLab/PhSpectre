@@ -284,6 +284,8 @@ public static class MaskRenderer
 
     internal static int ClarityContext(int longSide) => Context(PhotoAdjust.ClaritySigma(longSide));
 
+    internal static int DehazeContext(int longSide) => Context(PhotoAdjust.DehazeSigma(longSide));
+
     internal static int SharpenContext(int longSide) => Context(PhotoAdjust.SharpenSigma(longSide));
 
     private static int Context(float sigma) => (int)MathF.Ceiling(sigma * SigmaReach) + ReachPad;

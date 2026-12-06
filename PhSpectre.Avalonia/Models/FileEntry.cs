@@ -21,6 +21,21 @@ public partial class FileEntry : ObservableObject
 
     [ObservableProperty] private bool _isCurrent;
 
+    [ObservableProperty] private bool _isShown = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRating), nameof(StarsText))]
+    private int _rating;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPick), nameof(IsReject))]
+    private int _flag;
+
+    public bool HasRating => Rating > 0;
+    public string StarsText => new('★', Rating);
+    public bool IsPick => Flag == 1;
+    public bool IsReject => Flag == 2;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasQuality), nameof(QualityText), nameof(QualityDetails))]
     private QualityScore? _quality;

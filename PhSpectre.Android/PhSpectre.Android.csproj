@@ -6,8 +6,8 @@
         <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
         <Nullable>enable</Nullable>
         <ApplicationId>com.createlab.phspectre</ApplicationId>
-        <ApplicationVersion>33</ApplicationVersion>
-        <ApplicationDisplayVersion>3.9.0</ApplicationDisplayVersion>
+        <ApplicationVersion>34</ApplicationVersion>
+        <ApplicationDisplayVersion>3.10.0</ApplicationDisplayVersion>
         <AndroidPackageFormat>apk</AndroidPackageFormat>
         <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
         <AndroidSdkDirectory Condition="'$(CI)' != 'true'">C:\Android\sdk</AndroidSdkDirectory>

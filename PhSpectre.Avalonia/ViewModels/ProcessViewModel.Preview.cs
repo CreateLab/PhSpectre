@@ -61,7 +61,7 @@ public partial class ProcessViewModel
         PrepareMasks();
         if (LookIsCrop)
         {
-            var tone = CurrentAdjustSettings().ToneOnly() with { Sharpness = 0, Clarity = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0 };
+            var tone = CurrentAdjustSettings().ToneOnly() with { Sharpness = 0, Clarity = 0, Texture = 0, Dehaze = 0, Defringe = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0 };
             if (stack.IsEmpty && !tone.HasTone) { _renderEpoch++; _pendingRender = null; CropBase = Original; IsRendering = false; return; }
             IsRendering = true;
             int ep = _renderEpoch;

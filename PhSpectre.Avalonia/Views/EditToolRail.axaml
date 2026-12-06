@@ -7,7 +7,8 @@
              x:DataType="vm:ProcessViewModel">
     <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,1,0">
         <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
-        <ListBox Classes="seg" Margin="6,12" Width="52" VerticalAlignment="Top"
+        <StackPanel>
+        <ListBox Classes="seg" Margin="6,12,6,0" Width="52" VerticalAlignment="Top"
                  SelectedIndex="{Binding EditSection}" AutomationProperties.Name="{l:T 'Edit tools'}">
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate><StackPanel Orientation="Vertical" Spacing="2"/></ItemsPanelTemplate>
@@ -34,6 +35,10 @@
             <ListBoxItem Padding="0" MinHeight="44" ToolTip.Tip="{l:T 'Masks'}" AutomationProperties.Name="{l:T 'Masks'}">
                 <materialIcons:MaterialIcon Kind="SelectionEllipse" Width="22" Height="22"/>
             </ListBoxItem>
+            <ListBoxItem Padding="0" MinHeight="44" ToolTip.Tip="{l:T 'Review'}" AutomationProperties.Name="{l:T 'Review'}"
+                         IsVisible="{Binding Settings.HasReview}">
+                <materialIcons:MaterialIcon Kind="StarOutline" Width="22" Height="22"/>
+            </ListBoxItem>
             <ListBoxItem Padding="0" MinHeight="44" ToolTip.Tip="{l:T 'Frame'}" AutomationProperties.Name="{l:T 'Frame'}">
                 <materialIcons:MaterialIcon Kind="ImageFrame" Width="22" Height="22"/>
             </ListBoxItem>
@@ -41,6 +46,23 @@
                 <materialIcons:MaterialIcon Kind="TrayArrowDown" Width="22" Height="22"/>
             </ListBoxItem>
         </ListBox>
+        <Border Height="1" Margin="12,10" Background="{DynamicResource CardBorderBrush}" IsVisible="{Binding ShowCompare}"/>
+        <ListBox Classes="seg" Margin="6,0,6,12" Width="52" VerticalAlignment="Top" IsVisible="{Binding ShowCompare}"
+                 SelectedIndex="{Binding CompareIndex}" AutomationProperties.Name="{l:T 'Result, split or original'}">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Orientation="Vertical" Spacing="2"/></ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBoxItem Padding="0" MinHeight="44" ToolTip.Tip="{l:T 'Result'}" AutomationProperties.Name="{l:T 'Result'}">
+                <materialIcons:MaterialIcon Kind="ImageAutoAdjust" Width="22" Height="22"/>
+            </ListBoxItem>
+            <ListBoxItem Padding="0" MinHeight="44" ToolTip.Tip="{l:T 'Split view (original on the left)'}" AutomationProperties.Name="{l:T 'Split'}">
+                <materialIcons:MaterialIcon Kind="ViewSplitVertical" Width="22" Height="22"/>
+            </ListBoxItem>
+            <ListBoxItem Padding="0" MinHeight="44" ToolTip.Tip="{l:T 'Original (hold the backslash key to peek)'}" AutomationProperties.Name="{l:T 'Original'}">
+                <materialIcons:MaterialIcon Kind="ImageOutline" Width="22" Height="22"/>
+            </ListBoxItem>
+        </ListBox>
+        </StackPanel>
         </ScrollViewer>
     </Border>
 </UserControl>

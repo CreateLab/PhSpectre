@@ -52,6 +52,8 @@ public partial class SettingsViewModel
     public bool ShowCameraMode => CameraSupported;
     public bool HasRecipeStatus => RecipeStatusText.Length > 0;
 
+    public MainWindowViewModel? Main { get; set; }
+    public bool HasReview => Main != null;
     public Func<IReadOnlyList<FileEntry>>? PhotosProvider { get; set; }
     public Func<FileEntry?>? CurrentPhotoProvider { get; set; }
     public Action<FileEntry>? SelectPhotoAction { get; set; }

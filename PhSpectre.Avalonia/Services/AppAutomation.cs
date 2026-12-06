@@ -40,7 +40,8 @@ public sealed record AutomationMask(int Index, string Name, bool Enabled, bool I
 
 public sealed record AutomationAdjustments(
     IReadOnlyDictionary<string, double> Values, string Crop, IReadOnlyList<string> CropChoices,
-    IReadOnlyDictionary<string, double> Hsl, IReadOnlyDictionary<string, double>? Replace, IReadOnlyDictionary<string, IReadOnlyList<double[]>> Curves);
+    IReadOnlyDictionary<string, double> Hsl, IReadOnlyDictionary<string, double>? Replace, IReadOnlyDictionary<string, IReadOnlyList<double[]>> Curves,
+    IReadOnlyDictionary<string, double>? Grade = null);
 
 public sealed class AppAutomation(MainWindowViewModel main)
 {
@@ -65,6 +66,9 @@ public sealed class AppAutomation(MainWindowViewModel main)
         new("tint", -100, 100, a => a.Tint, (a, v) => a with { Tint = v }),
         new("sharpness", 0, 100, a => a.Sharpness, (a, v) => a with { Sharpness = v }),
         new("clarity", -100, 100, a => a.Clarity, (a, v) => a with { Clarity = v }),
+        new("texture", -100, 100, a => a.Texture, (a, v) => a with { Texture = v }),
+        new("dehaze", -100, 100, a => a.Dehaze, (a, v) => a with { Dehaze = v }),
+        new("defringe", 0, 100, a => a.Defringe, (a, v) => a with { Defringe = v }),
         new("vignette", -100, 100, a => a.Vignette, (a, v) => a with { Vignette = v }),
         new("grain", 0, 100, a => a.Grain, (a, v) => a with { Grain = v }),
         new("glow", 0, 100, a => a.Glow, (a, v) => a with { Glow = v }),
@@ -267,6 +271,30 @@ public sealed class AppAutomation(MainWindowViewModel main)
         return mix;
     }
 
+    private static readonly string[] GradeKeys = ["shadow_hue", "shadow_amount", "mid_hue", "mid_amount", "high_hue", "high_amount", "balance"];
+
+    private static ColorGrade ApplyGrade(ColorGrade grade, IReadOnlyDictionary<string, double> values)
+    {
+        foreach (var (key, value) in values)
+        {
+            if (!GradeKeys.Contains(key, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Unknown grade key '{key}'. Known: {string.Join(", ", GradeKeys)}.");
+            if (!double.IsFinite(value)) throw new InvalidOperationException($"'{key}' must be a finite number.");
+            var v = (float)value;
+            grade = key.ToLowerInvariant() switch
+            {
+                "shadow_hue" => grade with { ShadowHue = v },
+                "shadow_amount" => grade with { ShadowAmount = v },
+                "mid_hue" => grade with { MidHue = v },
+                "mid_amount" => grade with { MidAmount = v },
+                "high_hue" => grade with { HighHue = v },
+                "high_amount" => grade with { HighAmount = v },
+                _ => grade with { Balance = v },
+            };
+        }
+        return grade;
+    }
+
     private static ColorReplace ApplyReplace(ColorReplace replace, IReadOnlyDictionary<string, double> values)
     {
         foreach (var (key, value) in values)
@@ -290,7 +318,7 @@ public sealed class AppAutomation(MainWindowViewModel main)
 
     public Task<AutomationAdjustments> SetAdjustments(IReadOnlyDictionary<string, double>? values, string? crop, int? rotateQuarters, bool reset,
         IReadOnlyDictionary<string, double>? hsl = null, IReadOnlyDictionary<string, double>? replace = null,
-        IReadOnlyDictionary<string, List<List<double>>>? curves = null)
+        IReadOnlyDictionary<string, List<List<double>>>? curves = null, IReadOnlyDictionary<string, double>? grade = null)
     {
         return OnUi(() =>
         {
@@ -300,14 +328,15 @@ public sealed class AppAutomation(MainWindowViewModel main)
                 ? adjust.Value with
                 {
                     Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0, Saturation = 0, Vibrance = 0,
-                    Temperature = 0, Tint = 0, Sharpness = 0, Clarity = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, NoiseLuma = 0, NoiseColor = 0,
+                    Temperature = 0, Tint = 0, Sharpness = 0, Clarity = 0, Texture = 0, Dehaze = 0, Defringe = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, NoiseLuma = 0, NoiseColor = 0,
                     Straighten = 0, Zoom = 1, PanX = 0, PanY = 0,
-                    AiDenoise = 0, SkinSmoothing = 0, BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0, Mix = null, Replace = null,
+                    AiDenoise = 0, SkinSmoothing = 0, BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0, Mix = null, Replace = null, Grade = null,
                 }
                 : adjust.Value;
             if (hsl is { Count: > 0 }) next = next with { Mix = ApplyHsl(next.Mix ?? new ColorMix(), hsl) };
             if (curves is { Count: > 0 }) next = next with { Mix = ApplyCurves(next.Mix ?? new ColorMix(), curves) };
             if (replace is { Count: > 0 }) next = next with { Replace = ApplyReplace(next.Replace ?? new ColorReplace(), replace) };
+            if (grade is { Count: > 0 }) next = next with { Grade = ApplyGrade(next.Grade ?? new ColorGrade(), grade) };
             if (rotateQuarters is { } q) next = next with { Quarter = ((q % 4) + 4) % 4, PanX = 0, PanY = 0 };
             if (crop != null)
             {
@@ -364,8 +393,16 @@ public sealed class AppAutomation(MainWindowViewModel main)
                 ["hue"] = Math.Round(r.Hue, 1), ["saturation"] = Math.Round(r.Saturation, 1), ["luminance"] = Math.Round(r.Luminance, 1),
             }
             : null;
+        var grade = a.Grade is { } g
+            ? new Dictionary<string, double>
+            {
+                ["shadow_hue"] = Math.Round(g.ShadowHue, 1), ["shadow_amount"] = Math.Round(g.ShadowAmount, 1),
+                ["mid_hue"] = Math.Round(g.MidHue, 1), ["mid_amount"] = Math.Round(g.MidAmount, 1),
+                ["high_hue"] = Math.Round(g.HighHue, 1), ["high_amount"] = Math.Round(g.HighAmount, 1), ["balance"] = Math.Round(g.Balance, 1),
+            }
+            : null;
         return new(Knobs.ToDictionary(k => k.Name, k => Math.Round((double)k.Get(a), 2)), crop,
-            PhotoAdjust.CropChoices.Select(c => c.Label).ToList(), hsl, replace, curves);
+            PhotoAdjust.CropChoices.Select(c => c.Label).ToList(), hsl, replace, curves, grade);
     }
 
     private sealed record LocalKnob(string Name, double Min, double Max, Func<LocalAdjust, float> Get, Action<MasksViewModel, double> Set);

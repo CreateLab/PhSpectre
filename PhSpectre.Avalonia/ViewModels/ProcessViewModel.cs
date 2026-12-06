@@ -81,7 +81,7 @@ public partial class ProcessViewModel : ViewModelBase
             if (_compareHidden == value) return;
             _compareHidden = value;
             OnPropertyChanged();
-            OnPropertyChanged(nameof(ShowCompare));
+            OnPropertyChanged(nameof(ShowCompare)); OnPropertyChanged(nameof(ShowComparePill));
             OnPropertyChanged(nameof(StageMargin));
             if (LookIsMasks) ScheduleRender();
         }
@@ -95,16 +95,20 @@ public partial class ProcessViewModel : ViewModelBase
             if (_phoneStage == value) return;
             _phoneStage = value;
             OnPropertyChanged(); OnPropertyChanged(nameof(StageMargin));
-            OnPropertyChanged(nameof(CompareMargin)); OnPropertyChanged(nameof(ShowPhotoName));
+            OnPropertyChanged(nameof(CompareMargin)); OnPropertyChanged(nameof(ShowPhotoName)); OnPropertyChanged(nameof(ShowComparePill));
             OnPropertyChanged(nameof(HistogramWidth)); OnPropertyChanged(nameof(HistogramHeight));
         }
     }
     public global::Avalonia.Thickness StageMargin => _phoneStage
         ? new(4, 4, 4, _compareHidden ? 4 : 52)
-        : new(32, 28, 32, _compareHidden ? 16 : 84);
-    public global::Avalonia.Thickness CompareMargin => new(0, 0, 0, _phoneStage ? 3 : 18);
+        : new(12, 12, 12, RailOpen || _compareHidden ? 12 : 56);
+    public global::Avalonia.Thickness CompareMargin => new(0, 0, 0, _phoneStage ? 3 : 10);
     public bool ShowPhotoName => HasPhoto && !_phoneStage;
+    [ObservableProperty] private bool _railOpen = true;
+    partial void OnRailOpenChanged(bool value) { OnPropertyChanged(nameof(ShowComparePill)); OnPropertyChanged(nameof(StageMargin)); }
+    [RelayCommand] private void ToggleRail() => RailOpen = !RailOpen;
     public bool ShowCompare => HasPhoto && !_compareHidden;
+    public bool ShowComparePill => ShowCompare && (_phoneStage || !RailOpen);
     public bool HasError => ErrorText.Length > 0;
     public bool ShowEmpty => !HasPhoto && !HasError;
     public Bitmap? Shown => ShowOriginal || Graded == null ? Original : Graded;
@@ -119,18 +123,24 @@ public partial class ProcessViewModel : ViewModelBase
         ResetHistogram();
         ResetSpectrum();
     }
-    partial void OnGradedChanged(Bitmap? value) { OnPropertyChanged(nameof(Shown)); RaiseHistogram(); }
+    partial void OnGradedChanged(Bitmap? value) { OnPropertyChanged(nameof(Shown)); RaiseHistogram(); RaiseSplit(); }
     partial void OnShowOriginalChanged(bool value)
     {
-        OnPropertyChanged(nameof(Shown)); OnPropertyChanged(nameof(CompareIndex)); RaiseHistogram();
+        OnPropertyChanged(nameof(Shown)); OnPropertyChanged(nameof(CompareIndex)); RaiseHistogram(); RaiseSplit();
         TrackSettings();
         KeepPlaceOnCompare();
     }
 
     public int CompareIndex
     {
-        get => ShowOriginal ? 1 : 0;
-        set => ShowOriginal = value == 1;
+        get => ShowOriginal ? 2 : SplitView ? 1 : 0;
+        set
+        {
+            if (value < 0) return;
+            if (value != 2) SplitView = value == 1;
+            ShowOriginal = value == 2;
+            OnPropertyChanged();
+        }
     }
     partial void OnErrorTextChanged(string value) { OnPropertyChanged(nameof(HasError)); OnPropertyChanged(nameof(ShowEmpty)); }
 
@@ -155,6 +165,7 @@ public partial class ProcessViewModel : ViewModelBase
     {
         CommitNow();
         _photoKey = null;
+        RefreshSnapshots();
         ResetView();
         ForgetMaskSources();
         Masks.Load(null);
@@ -274,14 +285,15 @@ public partial class ProcessViewModel : ViewModelBase
     public bool LookIsEffects => LookSection == 4;
     public bool LookIsPortrait => LookSection == 5;
     public bool LookIsMasks => LookSection == 6;
+    public bool LookIsReview => LookSection == 7;
     public int EditSection
     {
-        get => _settings.EditTab == 0 ? LookSection : _settings.EditTab + 6;
+        get => _settings.EditTab == 0 ? LookSection : _settings.EditTab + 7;
         set
         {
             if (value < 0) return;
-            if (value <= 6) { _settings.EditTab = 0; LookSection = value; }
-            else _settings.EditTab = value - 6;
+            if (value <= 7) { _settings.EditTab = 0; LookSection = value; }
+            else _settings.EditTab = value - 7;
             OnPropertyChanged();
         }
     }
@@ -297,7 +309,7 @@ public partial class ProcessViewModel : ViewModelBase
         OnPropertyChanged(nameof(LookIsLooks)); OnPropertyChanged(nameof(LookIsCrop));
         OnPropertyChanged(nameof(LookIsLight)); OnPropertyChanged(nameof(LookIsColor));
         OnPropertyChanged(nameof(LookIsEffects)); OnPropertyChanged(nameof(LookIsPortrait));
-        OnPropertyChanged(nameof(LookIsMasks));
+        OnPropertyChanged(nameof(LookIsMasks)); OnPropertyChanged(nameof(LookIsReview));
         Masks.Compact = false;
         if (LookIsMasks) Masks.Refresh(); else MaskTint = null;
         OnPropertyChanged(nameof(ShowCropView)); RaiseHistogram();

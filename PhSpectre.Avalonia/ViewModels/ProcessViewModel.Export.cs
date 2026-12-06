@@ -69,6 +69,12 @@ public partial class ProcessViewModel
 
     public int PhotoCount => _settings.PhotosProvider?.Invoke().Count ?? 0;
     public bool CanExportAll => PhotoCount > 1 && !IsExporting;
+
+    public void RefreshPhotoCount()
+    {
+        OnPropertyChanged(nameof(PhotoCount)); OnPropertyChanged(nameof(CanExportAll)); OnPropertyChanged(nameof(ExportAllText));
+        OnPropertyChanged(nameof(CanPasteAll)); OnPropertyChanged(nameof(PasteAllText));
+    }
     public string ExportAllText => Loc.N(PhotoCount, "Export all {0} photo…", "Export all {0} photos…");
 
     public async Task ExportAllAsync(string folder, Func<string, string, Task<bool>>? gallery = null)
@@ -85,6 +91,8 @@ public partial class ProcessViewModel
         int quality = (int)Math.Round(ExportQuality);
         var preset = _settings.ExportPreset; bool half = _settings.HalfSize && !_settings.IsMobile;
         bool png = ExportFormatIndex == 1;
+        var watermark = _settings.Watermark;
+        bool toSrgb = _settings.ExportSrgb;
         IsExporting = true;
         using var cancel = new CancellationTokenSource();
         _exportCancel = cancel;
@@ -122,7 +130,8 @@ public partial class ProcessViewModel
                         using var final = RenderAll(Services.FastDecode.LoadUpright(f.FullPath), plan.Stack, plan.Frame, film, plan.Adjust,
                             plan.Masks, progress, cancel.Token);
                         ApplyOutputSize(final, preset, half);
-                        PhSpectre.Services.ExportMetadata.Carry(f.FullPath, final);
+                        WatermarkRenderer.Apply(final, watermark);
+                        PhSpectre.Services.ExportMetadata.Carry(f.FullPath, final, toSrgb);
                         if (png) final.SaveAsPng(dest);
                         else final.SaveAsJpeg(dest, new JpegEncoder { Quality = quality });
                     });
@@ -243,6 +252,8 @@ public partial class ProcessViewModel
         int quality = size?.Quality ?? (int)Math.Round(ExportQuality);
         var preset = size?.Preset ?? _settings.ExportPreset;
         bool half = size?.Half ?? (_settings.HalfSize && !_settings.IsMobile);
+        var watermark = _settings.Watermark;
+        bool toSrgb = _settings.ExportSrgb;
         IsExporting = true;
         ExportStatus = Loc.T("Saving…");
         bool ai = AiStrength(adjust, stack) > 0f && AiDenoiser.Current != null;
@@ -262,7 +273,8 @@ public partial class ProcessViewModel
                 var img = Services.FastDecode.LoadUpright(src);
                 using var final = RenderAll(img, stack, frame, film, adjust, masks, progress, cancel.Token);
                 ApplyOutputSize(final, preset, half);
-                PhSpectre.Services.ExportMetadata.Carry(src, final);
+                WatermarkRenderer.Apply(final, watermark);
+                PhSpectre.Services.ExportMetadata.Carry(src, final, toSrgb);
                 if (Path.GetExtension(outPath).Equals(".png", StringComparison.OrdinalIgnoreCase))
                     final.SaveAsPng(outPath);
                 else

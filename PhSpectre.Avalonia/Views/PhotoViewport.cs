@@ -16,6 +16,9 @@ public sealed partial class PhotoViewport : Control
 
     private readonly ViewGesture _gesture = new();
     private ProcessViewModel? _vm;
+    private bool _splitDrag;
+    private Point? _spotDown;
+    private int _spotPointer;
 
     public PhotoViewport()
     {
@@ -24,7 +27,7 @@ public sealed partial class PhotoViewport : Control
         PointerExited += (_, _) => Hover(null);
         DoubleTapped += (_, e) =>
         {
-            if (Tool is BrushComponent) return;
+            if (Tool is BrushComponent || _vm?.SpotToolShown == true) return;
             var p = e.GetPosition(this);
             _vm?.ToggleZoom(p.X, p.Y);
             e.Handled = true;
@@ -54,7 +57,8 @@ public sealed partial class PhotoViewport : Control
     private void OnVmChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(ProcessViewModel.Shown) or nameof(ProcessViewModel.StageMargin)
-            or nameof(ProcessViewModel.ShowPhotoView) or nameof(ProcessViewModel.LookIsMasks) or nameof(ProcessViewModel.ShowOriginal))
+            or nameof(ProcessViewModel.ShowPhotoView) or nameof(ProcessViewModel.LookIsMasks) or nameof(ProcessViewModel.ShowOriginal)
+            or nameof(ProcessViewModel.LookIsPortrait) or nameof(ProcessViewModel.SpotSize))
             InvalidateVisual();
     }
 
@@ -69,8 +73,27 @@ public sealed partial class PhotoViewport : Control
         using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = global::Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality }))
             context.DrawImage(bitmap, whole);
         if (vm.NeedsTiles) RenderTiles(context, vm, space, shown);
+        if (vm.SplitActive && vm.Original is { } before) RenderSplit(context, vm, before, whole);
         RenderMask(context, vm, whole);
+        RenderSpots(context, vm);
     }
+
+    private double SplitX(ProcessViewModel vm) => Bounds.Width * vm.SplitPos;
+
+    private void RenderSplit(DrawingContext context, ProcessViewModel vm, global::Avalonia.Media.Imaging.Bitmap before, Rect whole)
+    {
+        double x = SplitX(vm);
+        using (context.PushClip(new Rect(0, 0, x, Bounds.Height)))
+        using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = global::Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality }))
+            context.DrawImage(before, whole);
+        context.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb(120, 0, 0, 0)), 4), new Point(x, 0), new Point(x, Bounds.Height));
+        context.DrawLine(new Pen(Brushes.White, 2), new Point(x, 0), new Point(x, Bounds.Height));
+        var centre = new Point(x, Bounds.Height / 2);
+        context.DrawEllipse(new SolidColorBrush(Color.FromArgb(200, 0, 0, 0)), new Pen(Brushes.White, 2), centre, 14, 14);
+        context.DrawLine(new Pen(Brushes.White, 2), new Point(x - 6, centre.Y), new Point(x + 6, centre.Y));
+    }
+
+    private bool NearSplit(Point p) => _vm is { SplitActive: true } vm && Math.Abs(p.X - SplitX(vm)) <= 18;
 
     private void RenderTiles(DrawingContext context, ProcessViewModel vm, ViewSpace space, SixLabors.ImageSharp.RectangleF shown)
     {
@@ -106,6 +129,15 @@ public sealed partial class PhotoViewport : Control
         base.OnPointerPressed(e);
         var point = e.GetCurrentPoint(this);
         if (e.Pointer.Type == PointerType.Mouse && !point.Properties.IsLeftButtonPressed && !point.Properties.IsMiddleButtonPressed) return;
+        if (!_gesture.IsActive && NearSplit(point.Position))
+        {
+            _splitDrag = true;
+            e.Pointer.Capture(this);
+            e.PreventGestureRecognition();
+            e.Handled = true;
+            return;
+        }
+        if (_vm?.SpotToolShown == true && _spotDown == null) { _spotDown = point.Position; _spotPointer = e.Pointer.Id; }
         // A second finger must not replace the handle the first one is holding.
         bool tool = !_gesture.IsActive && TakesTool(e, point.Position);
         Hover(point.Position);
@@ -119,6 +151,13 @@ public sealed partial class PhotoViewport : Control
     {
         base.OnPointerMoved(e);
         var p = e.GetPosition(this);
+        if (_splitDrag && _vm != null && Bounds.Width > 0)
+        {
+            _vm.SplitPos = p.X / Bounds.Width;
+            e.Handled = true;
+            return;
+        }
+        Cursor = NearSplit(p) ? new Cursor(StandardCursorType.SizeWestEast) : null;
         Hover(p);
         if (!_gesture.IsActive) return;
         Apply(_gesture.Move(e.Pointer.Id, p.X, p.Y));
@@ -128,6 +167,13 @@ public sealed partial class PhotoViewport : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        if (_splitDrag) { _splitDrag = false; e.Pointer.Capture(null); return; }
+        if (_spotDown is { } down && e.Pointer.Id == _spotPointer)
+        {
+            _spotDown = null;
+            var at = e.GetPosition(this);
+            if (Math.Abs(at.X - down.X) < 8 && Math.Abs(at.Y - down.Y) < 8) _vm?.AddSpotAt(at.X, at.Y);
+        }
         if (e.Pointer.Type != PointerType.Mouse) Hover(null);
         Apply(_gesture.Up(e.Pointer.Id));
         e.Pointer.Capture(null);
@@ -136,6 +182,7 @@ public sealed partial class PhotoViewport : Control
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
+        _splitDrag = false;
         Apply(_gesture.Up(e.Pointer.Id));
     }
 

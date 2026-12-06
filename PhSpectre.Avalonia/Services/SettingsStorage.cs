@@ -53,6 +53,11 @@ internal sealed class PersistedSettings
     public WorkingQuality WorkingQuality { get; set; } = WorkingQuality.Fast;
     public bool McpEnabled { get; set; }
     public bool DevelopRaw { get; set; }
+    public bool ExportSrgb { get; set; } = true;
+    public string WatermarkText { get; set; } = "";
+    public int WatermarkCornerIndex { get; set; }
+    public double WatermarkSize { get; set; } = 3;
+    public double WatermarkOpacity { get; set; } = 70;
 }
 
 internal static class SettingsStorage
@@ -79,6 +84,8 @@ internal static class SettingsStorage
         nameof(SettingsViewModel.ColorScheme), nameof(SettingsViewModel.Language), nameof(SettingsViewModel.SaveFolder), nameof(SettingsViewModel.ShowInFolderAfterSave),
         nameof(SettingsViewModel.CameraExperimental), nameof(SettingsViewModel.RestoreKeepLast),
         nameof(SettingsViewModel.WorkingQuality), nameof(SettingsViewModel.McpEnabled), nameof(SettingsViewModel.DevelopRaw),
+        nameof(SettingsViewModel.ExportSrgb), nameof(SettingsViewModel.WatermarkText), nameof(SettingsViewModel.WatermarkCornerIndex),
+        nameof(SettingsViewModel.WatermarkSize), nameof(SettingsViewModel.WatermarkOpacity),
     };
 
     public static bool IsPersistedProperty(string propertyName) => PersistedPropertyNames.Contains(propertyName);
@@ -126,6 +133,11 @@ internal static class SettingsStorage
         vm.WorkingQuality        = s.WorkingQuality;
         vm.McpEnabled            = s.McpEnabled;
         vm.DevelopRaw            = s.DevelopRaw;
+        vm.ExportSrgb            = s.ExportSrgb;
+        vm.WatermarkText         = s.WatermarkText ?? "";
+        vm.WatermarkCornerIndex  = s.WatermarkCornerIndex;
+        vm.WatermarkSize         = s.WatermarkSize;
+        vm.WatermarkOpacity      = s.WatermarkOpacity;
     }
 
     public static PersistedSettings Capture(SettingsViewModel vm) => new()
@@ -172,6 +184,11 @@ internal static class SettingsStorage
         WorkingQuality      = vm.WorkingQuality,
         McpEnabled          = vm.McpEnabled,
         DevelopRaw          = vm.DevelopRaw,
+        ExportSrgb          = vm.ExportSrgb,
+        WatermarkText       = vm.WatermarkText,
+        WatermarkCornerIndex = vm.WatermarkCornerIndex,
+        WatermarkSize       = vm.WatermarkSize,
+        WatermarkOpacity    = vm.WatermarkOpacity,
     };
 
     private static string FilePath => Path.Combine(

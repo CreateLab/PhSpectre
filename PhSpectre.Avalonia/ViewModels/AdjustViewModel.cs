@@ -43,6 +43,9 @@ public sealed partial class AdjustViewModel : ObservableObject
 
     public double Sharpness { get => Value.Sharpness; set => Set(Value with { Sharpness = (float)value }); }
     public double Clarity { get => Value.Clarity; set => Set(Value with { Clarity = (float)value }); }
+    public double Texture { get => Value.Texture; set => Set(Value with { Texture = (float)value }); }
+    public double Dehaze { get => Value.Dehaze; set => Set(Value with { Dehaze = (float)value }); }
+    public double Defringe { get => Value.Defringe; set => Set(Value with { Defringe = (float)value }); }
     public double Vignette { get => Value.Vignette; set => Set(Value with { Vignette = (float)value }); }
     public double Grain { get => Value.Grain; set => Set(Value with { Grain = (float)value }); }
     public double Glow { get => Value.Glow; set => Set(Value with { Glow = (float)value }); }
@@ -75,12 +78,12 @@ public sealed partial class AdjustViewModel : ObservableObject
     private void ResetLight() => Apply(Value with { Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0 });
 
     [RelayCommand]
-    private void ResetColor() => Apply(Value with { Saturation = 0, Vibrance = 0, Temperature = 0, Tint = 0, Replace = null });
+    private void ResetColor() => Apply(Value with { Saturation = 0, Vibrance = 0, Temperature = 0, Tint = 0, Replace = null, Grade = null });
 
     [RelayCommand]
     private void ResetEffects() => Apply(Value with
     {
-        Sharpness = 0, Clarity = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, AiDenoise = 0, NoiseLuma = 0, NoiseColor = 0
+        Sharpness = 0, Clarity = 0, Texture = 0, Dehaze = 0, Defringe = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, AiDenoise = 0, NoiseLuma = 0, NoiseColor = 0
     });
 
     [RelayCommand]
@@ -114,7 +117,7 @@ public sealed partial class AdjustViewModel : ObservableObject
         {
             OnPropertyChanged(name);
             OnPropertyChanged(nameof(HasGeometry)); OnPropertyChanged(nameof(HasLight));
-            OnPropertyChanged(nameof(HasColor)); OnPropertyChanged(nameof(HasEffects)); OnPropertyChanged(nameof(HasAiDenoise)); OnPropertyChanged(nameof(HasPortrait)); OnPropertyChanged(nameof(HasReplace));
+            OnPropertyChanged(nameof(HasColor)); OnPropertyChanged(nameof(HasEffects)); OnPropertyChanged(nameof(HasAiDenoise)); OnPropertyChanged(nameof(HasPortrait)); OnPropertyChanged(nameof(HasReplace)); OnPropertyChanged(nameof(HasGrade));
         }
         Changed?.Invoke(new AdjustChange(commit, geometry));
     }

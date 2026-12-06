@@ -40,11 +40,11 @@ public sealed class PhSpectreTools(AppAutomation app)
     [McpServerTool(Name = "set_adjustments"), Description(
         "Change the edit of the selected photo; it updates in the app window. 'values' maps names to numbers: exposure (-3..3 EV), "
         + "straighten (-15..15), zoom (1..4) zooms into the middle, pan_x/pan_y move the crop window over the photo as a fraction of the crop's own size: positive pan_x moves the window right (the content shifts left), positive pan_y moves it down; each axis is clamped to the room the photo leaves, so a 4:5 crop of a landscape photo at zoom 1 has no vertical room and needs zoom above 1 to pan up or down; "
-        + "contrast/highlights/shadows/whites/blacks/saturation/vibrance/temperature/tint (-100..100), clarity (-100..100, local contrast in the midtones; negative softens), vignette (-100..100, negative darkens the edges, positive lightens them), "
-        + "sharpness/grain/glow/halation/skin_smoothing/background_blur (0..100), background_light/background_saturation (-100..100; the background is found by AI). "
+        + "contrast/highlights/shadows/whites/blacks/saturation/vibrance/temperature/tint (-100..100), clarity (-100..100, local contrast in the midtones; negative softens), texture (-100..100, fine detail; negative smooths skin and surfaces), dehaze (-100..100, positive cuts haze and adds depth, negative adds a soft veil), vignette (-100..100, negative darkens the edges, positive lightens them), "
+        + "sharpness/grain/glow/halation/skin_smoothing/background_blur (0..100), defringe (0..100, removes purple and green colour fringes along high-contrast edges), background_light/background_saturation (-100..100; the background is found by AI). "
         + "Noise: ai_denoise (0..70, values above 70 are limited to 70; it is a neural denoiser that repaints detail when pushed, so use 50..70 on noisy shots such as ISO 1600 and up, 20..40 on mild noise) and noise_luma/noise_color (0..100, classic denoise, a fallback when AI denoise is unavailable). "
         + "Run measure_noise first and denoise BEFORE sharpening or clarity, which amplify noise. get_preview is a small downscaled picture and never shows the AI denoise: judge noise with get_detail_preview. grain adds noise: leave it at 0 on noisy photos. "
-        + "Colour mixer, curves and colour replacement go in their own arguments. Unlisted values stay as they are unless reset is true.")]
+        + "Colour mixer, curves, colour grading and colour replacement go in their own arguments. Unlisted values stay as they are unless reset is true.")]
     public Task<AutomationAdjustments> SetAdjustments(
         [Description("Adjustment name to value")] Dictionary<string, double>? values = null,
         [Description("Crop ratio: Original, 1:1, 4:5, 5:4, 3:2, 2:3, 16:9, 9:16")] string? crop = null,
@@ -52,8 +52,9 @@ public sealed class PhSpectreTools(AppAutomation app)
         [Description("Zero every adjustment (including mixer, curves and replacement) before applying the rest")] bool reset = false,
         [Description("Colour mixer, -100..100: <hue|saturation|luminance>_<red|orange|yellow|green|aqua|blue|purple|magenta>, e.g. {\"hue_orange\": -20, \"saturation_blue\": 30}")] Dictionary<string, double>? hsl = null,
         [Description("Colour replacement, the hue ring: center (0..360 degrees, the colour to pick), width (5..90), softness (0..100), then hue (-180..180), saturation and luminance (-100..100) applied to it")] Dictionary<string, double>? replace = null,
-        [Description("Tone curves: master, red, green or blue to a list of [x, y] points in 0..255 (2..16 points, x ascending), e.g. {\"master\": [[0,0],[64,50],[192,210],[255,255]]}. An empty list straightens that curve")] Dictionary<string, List<List<double>>>? curves = null)
-        => Guard(() => app.SetAdjustments(values, crop, rotateQuarters, reset, hsl, replace, curves));
+        [Description("Tone curves: master, red, green or blue to a list of [x, y] points in 0..255 (2..16 points, x ascending), e.g. {\"master\": [[0,0],[64,50],[192,210],[255,255]]}. An empty list straightens that curve")] Dictionary<string, List<List<double>>>? curves = null,
+        [Description("Colour grading, tints for shadows, midtones and highlights: shadow_hue/mid_hue/high_hue (0..360 degrees) with shadow_amount/mid_amount/high_amount (0..100), and balance (-100..100, moves the shadow/highlight split). E.g. {\"shadow_hue\": 210, \"shadow_amount\": 30, \"high_hue\": 40, \"high_amount\": 20}")] Dictionary<string, double>? grade = null)
+        => Guard(() => app.SetAdjustments(values, crop, rotateQuarters, reset, hsl, replace, curves, grade));
 
     [McpServerTool(Name = "auto_straighten"), Description("Level the selected photo: finds the horizon or the dominant vertical lines and sets 'straighten' (within ±15°). Fails when no clear line is found.")]
     public Task<AutomationAdjustments> AutoStraighten() => Guard(app.AutoStraighten);

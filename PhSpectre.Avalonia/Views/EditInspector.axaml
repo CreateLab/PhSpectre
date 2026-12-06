@@ -54,6 +54,10 @@
                         <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Masks'}" AutomationProperties.Name="{l:T 'Masks'}">
                             <materialIcons:MaterialIcon Kind="SelectionEllipse" Width="20" Height="20"/>
                         </ListBoxItem>
+                        <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Review'}" AutomationProperties.Name="{l:T 'Review'}"
+                                     IsVisible="{Binding Settings.HasReview}">
+                            <materialIcons:MaterialIcon Kind="StarOutline" Width="20" Height="20"/>
+                        </ListBoxItem>
                         <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Frame'}" AutomationProperties.Name="{l:T 'Frame'}">
                             <materialIcons:MaterialIcon Kind="ImageFrame" Width="20" Height="20"/>
                         </ListBoxItem>
@@ -76,6 +80,33 @@
                                 Command="{Binding PasteSettingsToAllCommand}"/>
                     </WrapPanel>
                     <TextBlock Classes="hint" TextWrapping="Wrap" Text="{Binding CopyStatus}" IsVisible="{Binding HasCopyStatus}"/>
+                    <Expander Header="{l:T 'Snapshots'}" IsExpanded="False" HorizontalAlignment="Stretch" IsVisible="{Binding !Masks.Compact}">
+                        <StackPanel Spacing="8" Margin="0,8,0,0">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBox Text="{Binding SnapshotName}" PlaceholderText="{l:T 'Snapshot name'}"
+                                         AutomationProperties.Name="{l:T 'Snapshot name'}"/>
+                                <Button Grid.Column="1" Classes="secondary" Content="{l:T 'Save'}" Command="{Binding SaveSnapshotCommand}"
+                                        IsEnabled="{Binding CanSaveSnapshot}"/>
+                            </Grid>
+                            <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding !HasSnapshots}"
+                                       Text="{l:T 'Save the current edit under a name and come back to it any time.'}"/>
+                            <ItemsControl ItemsSource="{Binding SnapshotItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SnapshotItem">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="0,2">
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Time}" Classes="hint"/>
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Classes="link" Content="{l:T 'Apply'}" Command="{Binding ApplyCommand}"/>
+                                            <local:IconButton Grid.Column="2" Width="32" Height="32" Icon="Close" IconSize="14" Command="{Binding DeleteCommand}"
+                                                              AutomationProperties.Name="{l:T 'Delete snapshot'}"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Expander>
 
                     <StackPanel Spacing="12" IsVisible="{Binding LookIsCrop}">
                         <Grid ColumnDefinitions="*,Auto">
@@ -180,7 +211,26 @@
                             <TextBlock Text="{l:T 'Color'}" Classes="section-title first"/>
                             <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset'}" IsVisible="{Binding Adjust.HasColor}" Command="{Binding Adjust.ResetColorCommand}"/>
                         </Grid>
-                        <local:SegmentedControl Labels="{l:T 'Basic|HSL|Replace|Curves'}" SelectedIndex="{Binding Adjust.ColorPage}"/>
+                        <ListBox Classes="seg touch" SelectedIndex="{Binding Adjust.ColorPage}" AutomationProperties.Name="{l:T 'Color tools'}">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Basic'}" AutomationProperties.Name="{l:T 'Basic'}">
+                                <materialIcons:MaterialIcon Kind="Tune" Width="20" Height="20"/>
+                            </ListBoxItem>
+                            <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'HSL'}" AutomationProperties.Name="{l:T 'HSL'}">
+                                <materialIcons:MaterialIcon Kind="Palette" Width="20" Height="20"/>
+                            </ListBoxItem>
+                            <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Replace'}" AutomationProperties.Name="{l:T 'Replace'}">
+                                <materialIcons:MaterialIcon Kind="Eyedropper" Width="20" Height="20"/>
+                            </ListBoxItem>
+                            <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Curves'}" AutomationProperties.Name="{l:T 'Curves'}">
+                                <materialIcons:MaterialIcon Kind="VectorCurve" Width="20" Height="20"/>
+                            </ListBoxItem>
+                            <ListBoxItem Padding="0" ToolTip.Tip="{l:T 'Grade'}" AutomationProperties.Name="{l:T 'Grade'}">
+                                <materialIcons:MaterialIcon Kind="Contrast" Width="20" Height="20"/>
+                            </ListBoxItem>
+                        </ListBox>
                         <StackPanel Spacing="12" IsVisible="{Binding Adjust.ColorIsBasic}">
                             <local:SliderRow Label="{l:T 'Temperature'}"
                                          Minimum="-100" Maximum="100"
@@ -217,6 +267,20 @@
                             <local:SliderRow Label="{l:T 'Saturation'}" Minimum="-100" Maximum="100" TrackColors="#8C8C8C,#C0705A,#F0352B,#F2A21B" Value="{Binding Adjust.ReplaceSaturation}"/>
                             <local:SliderRow Label="{l:T 'Brightness'}" Minimum="-100" Maximum="100" Value="{Binding Adjust.ReplaceLuminance}"/>
                             <Button Classes="link" HorizontalAlignment="Right" Content="{l:T 'Reset'}" IsVisible="{Binding Adjust.HasReplace}" Command="{Binding Adjust.ResetReplaceCommand}"/>
+                        </StackPanel>
+                        <StackPanel Spacing="12" IsVisible="{Binding Adjust.ColorIsGrade}">
+                            <TextBlock Classes="hint" TextWrapping="Wrap" Text="{l:T 'Tint the shadows, midtones and highlights separately. Pick a hue, then how much.'}"/>
+                            <TextBlock Text="{l:T 'Shadows'}" Classes="section-title"/>
+                            <local:SliderRow Label="{l:T 'Hue'}" Minimum="0" Maximum="360" Format="0&#176;" TrackColors="#FF3B30,#FFCC00,#34C759,#32ADE6,#5856D6,#FF2D55,#FF3B30" Value="{Binding Adjust.GradeShadowHue}"/>
+                            <local:SliderRow Label="{l:T 'Amount'}" Minimum="0" Maximum="100" Format="0" Value="{Binding Adjust.GradeShadowAmount}"/>
+                            <TextBlock Text="{l:T 'Midtones'}" Classes="section-title"/>
+                            <local:SliderRow Label="{l:T 'Hue'}" Minimum="0" Maximum="360" Format="0&#176;" TrackColors="#FF3B30,#FFCC00,#34C759,#32ADE6,#5856D6,#FF2D55,#FF3B30" Value="{Binding Adjust.GradeMidHue}"/>
+                            <local:SliderRow Label="{l:T 'Amount'}" Minimum="0" Maximum="100" Format="0" Value="{Binding Adjust.GradeMidAmount}"/>
+                            <TextBlock Text="{l:T 'Highlights'}" Classes="section-title"/>
+                            <local:SliderRow Label="{l:T 'Hue'}" Minimum="0" Maximum="360" Format="0&#176;" TrackColors="#FF3B30,#FFCC00,#34C759,#32ADE6,#5856D6,#FF2D55,#FF3B30" Value="{Binding Adjust.GradeHighHue}"/>
+                            <local:SliderRow Label="{l:T 'Amount'}" Minimum="0" Maximum="100" Format="0" Value="{Binding Adjust.GradeHighAmount}"/>
+                            <local:SliderRow Label="{l:T 'Balance'}" Minimum="-100" Maximum="100" Format="+0;-0;0" Value="{Binding Adjust.GradeBalance}"/>
+                            <Button Classes="link" HorizontalAlignment="Right" Content="{l:T 'Reset'}" IsVisible="{Binding Adjust.HasGrade}" Command="{Binding Adjust.ResetGradeCommand}"/>
                         </StackPanel>
                         <StackPanel Spacing="12" IsVisible="{Binding Adjust.ColorIsCurves}">
                             <local:SegmentedControl Labels="{l:T 'All|R|G|B'}" SelectedIndex="{Binding Adjust.CurveChannel}"/>
@@ -256,11 +320,46 @@
                                          Minimum="-100" Maximum="100"
                                          Format="0"
                                          TrackColors="#8C8C8C,#C0705A,#F0352B,#F2A21B" Value="{Binding Adjust.BackgroundSaturation}"/>
+                        <TextBlock Text="{l:T 'Spot removal'}" Classes="section-title"/>
+                        <TextBlock Classes="hint" TextWrapping="Wrap"
+                                   Text="{l:T 'Turn it on, then tap a dust spot or blemish. The app picks a clean patch nearby to copy from.'}"/>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{l:T 'Tap to remove spots'}" VerticalAlignment="Center"/>
+                            <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding SpotTool}"
+                                          AutomationProperties.Name="{l:T 'Tap to remove spots'}"/>
+                        </Grid>
+                        <local:SegmentedControl Labels="{l:T 'Heal|Clone'}" SelectedIndex="{Binding SpotModeIndex}"/>
+                        <local:SliderRow Label="{l:T 'Spot size'}" Minimum="0.2" Maximum="5" Default="0.6" Format="0.0"
+                                         Value="{Binding SpotSize}"/>
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12" IsVisible="{Binding Adjust.HasSpots}">
+                            <TextBlock Text="{Binding Adjust.SpotCount, StringFormat={l:T 'Spots: {0}'}}" Classes="hint" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Classes="link" Content="{l:T 'Undo last'}" Command="{Binding Adjust.UndoSpotCommand}"/>
+                            <Button Grid.Column="2" Classes="link" Content="{l:T 'Clear all'}" Command="{Binding Adjust.ClearSpotsCommand}"/>
+                        </Grid>
                     </StackPanel>
 
                     <StackPanel IsVisible="{Binding LookIsMasks}">
                         <local:MaskPanel DataContext="{Binding Masks}"/>
                     </StackPanel>
+
+                    <ContentControl IsVisible="{Binding LookIsReview}" Content="{Binding Settings.Main}">
+                    <ContentControl.ContentTemplate><DataTemplate x:DataType="vm:MainWindowViewModel">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="{l:T 'Review'}" Classes="section-title first"/>
+                        <TextBlock Text="{l:T 'Rating'}" Classes="section-title"/>
+                        <local:SegmentedControl Labels="{l:T '0|1 star|2 stars|3 stars|4 stars|5 stars'}" SelectedIndex="{Binding RatingIndex}"
+                                                IsEnabled="{Binding HasSelectedPhoto}" AutomationProperties.Name="{l:T 'Rating'}"/>
+                        <TextBlock Text="{l:T 'Flag'}" Classes="section-title"/>
+                        <local:SegmentedControl Labels="{l:T 'None|Pick|Reject'}" SelectedIndex="{Binding FlagIndex}"
+                                                IsEnabled="{Binding HasSelectedPhoto}" AutomationProperties.Name="{l:T 'Flag'}"/>
+                        <TextBlock Text="{l:T 'Show in the strip'}" Classes="section-title"/>
+                        <local:SegmentedControl Labels="{l:T 'All|Picks|3 stars+|No rejects'}" SelectedIndex="{Binding FilterIndex}"
+                                                AutomationProperties.Name="{l:T 'Filter'}"/>
+                        <TextBlock Classes="hint" TextWrapping="Wrap"
+                                   Text="{l:T 'Export all follows the filter. Keys: Ctrl+1..5 rate, Ctrl+0 clears, P pick, X reject, U clear the flag.'}"/>
+                    </StackPanel>
+                    </DataTemplate></ContentControl.ContentTemplate>
+                    </ContentControl>
 
                     <StackPanel Spacing="12" IsVisible="{Binding LookIsEffects}">
                         <Grid ColumnDefinitions="*,Auto">
@@ -313,6 +412,19 @@
                                          Minimum="-100" Maximum="100"
                                          Format="0"
                                          Value="{Binding Adjust.Clarity}"/>
+                        <local:SliderRow Label="{l:T 'Texture'}"
+                                         Minimum="-100" Maximum="100"
+                                         Format="0"
+                                         Value="{Binding Adjust.Texture}"/>
+                        <local:SliderRow Label="{l:T 'Dehaze'}"
+                                         Minimum="-100" Maximum="100"
+                                         Format="0"
+                                         Value="{Binding Adjust.Dehaze}"/>
+                        <local:SliderRow Label="{l:T 'Defringe'}"
+                                         Hint="{l:T 'Removes purple and green colour fringes along high-contrast edges'}"
+                                         Minimum="0" Maximum="100"
+                                         Format="0"
+                                         Value="{Binding Adjust.Defringe}"/>
                         <local:SliderRow Label="{l:T 'Glow'}"
                                          Minimum="0" Maximum="100"
                                          Format="0"
@@ -705,6 +817,32 @@
                         <Slider Classes="v2" Minimum="50" Maximum="100" local:SliderTapToSeek.Default="95" Value="{Binding ExportQuality}"
                                 AutomationProperties.Name="{l:T 'JPEG quality'}"/>
                     </StackPanel>
+                    <Grid ColumnDefinitions="*,Auto" DataContext="{Binding Settings}" x:DataType="vm:SettingsViewModel"
+                          ToolTip.Tip="{l:T 'Wide-gamut photos (Display P3, Adobe RGB) are converted so colours look right everywhere.'}">
+                        <TextBlock Text="{l:T 'Convert colours to sRGB'}" VerticalAlignment="Center"/>
+                        <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding ExportSrgb}"
+                                      AutomationProperties.Name="{l:T 'Convert colours to sRGB'}"/>
+                    </Grid>
+                    <Expander Header="{l:T 'Watermark'}" IsExpanded="False" HorizontalAlignment="Stretch">
+                        <StackPanel Spacing="10" Margin="0,8,0,0" DataContext="{Binding Settings}" x:DataType="vm:SettingsViewModel">
+                            <TextBox Text="{Binding WatermarkText}" PlaceholderText="{l:T 'Text, e.g. © Your name'}"
+                                     AutomationProperties.Name="{l:T 'Watermark text'}"/>
+                            <ListBox Classes="seg" SelectedIndex="{Binding WatermarkCornerIndex}">
+                                <ListBoxItem Content="{l:T 'Bottom right'}"/>
+                                <ListBoxItem Content="{l:T 'Bottom left'}"/>
+                                <ListBoxItem Content="{l:T 'Top right'}"/>
+                                <ListBoxItem Content="{l:T 'Top left'}"/>
+                                <ListBoxItem Content="{l:T 'Centre'}"/>
+                            </ListBox>
+                            <TextBlock Text="{l:T 'Size'}" Classes="section-title first"/>
+                            <Slider Classes="v2" Minimum="1" Maximum="12" Value="{Binding WatermarkSize}" local:SliderTapToSeek.Default="3"
+                                    AutomationProperties.Name="{l:T 'Watermark size'}"/>
+                            <TextBlock Text="{l:T 'Opacity'}" Classes="section-title first"/>
+                            <Slider Classes="v2" Minimum="5" Maximum="100" Value="{Binding WatermarkOpacity}" local:SliderTapToSeek.Default="70"
+                                    AutomationProperties.Name="{l:T 'Watermark opacity'}"/>
+                            <TextBlock Text="{l:T 'Added to saved photos only, not to the preview.'}" Classes="hint" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Expander>
                     <local:CardExportSection DataContext="{Binding Settings}" x:DataType="vm:SettingsViewModel" Margin="0,-8,0,-20"/>
                     <TextBlock Text="{l:T 'The original file is never changed.'}" Classes="hint" TextWrapping="Wrap"/>
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding HasExportProgress}">

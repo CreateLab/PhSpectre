@@ -39,10 +39,12 @@ public static class PhotoPart
 
         int passes = (adjust.Sharpness > 0f ? 1 : 0) + (look != null ? LookSharpenPasses : 0)
             + (job.Masks?.Items.Count(m => m.IsActive && m.Adjust.Sharpness > 0f) ?? 0);
-        int clarity = (adjust.Clarity != 0f ? 1 : 0) + (look != null ? 1 : 0)
+        int clarity = (adjust.Clarity != 0f ? 1 : 0) + (adjust.Texture != 0f ? 1 : 0) + (adjust.Defringe > 0f ? 1 : 0) + (look != null ? 1 : 0)
             + (job.Masks?.Items.Count(m => m.IsActive && m.Adjust.Clarity != 0f) ?? 0);
         int soft = job.Masks?.Items.Where(m => m.IsActive).Sum(m => Masking.MaskRenderer.SoftMargin(m, Math.Max(photo.Width, photo.Height))) ?? 0;
-        int margin = passes * Masking.MaskRenderer.SharpenContext(longSide) + clarity * Masking.MaskRenderer.ClarityContext(longSide) + soft;
+        bool dehazes = adjust.Dehaze != 0f || job.Look?.SavedDehazes == true;
+        int margin = passes * Masking.MaskRenderer.SharpenContext(longSide) + clarity * Masking.MaskRenderer.ClarityContext(longSide) + soft
+            + (dehazes ? Masking.MaskRenderer.DehazeContext(longSide) : 0);
         var padded = Rectangle.Intersect(new Rectangle(output.X - margin, output.Y - margin,
             output.Width + margin * 2, output.Height + margin * 2), frame);
 
@@ -50,6 +52,7 @@ public static class PhotoPart
         bool cleans = adjust.HasCleaning || look is { Cleans: true };
         int context = smoothsSkin ? SkinRetouch.Context : cleans ? NoiseReduction.Context : 0;
         var from = SourceArea(map, padded, context, photo.Width, photo.Height);
+        if (adjust.Spots is { } spots) from = spots.Reach(from, photo.Width, photo.Height);
 
         var piece = job.AiDenoise > 0f && AiDenoiser.Current is { } denoiser && denoiser.Check()
             ? denoiser.Piece(photo, from, job.AiDenoise, job.AiTiles, ct)
@@ -60,6 +63,7 @@ public static class PhotoPart
             ct.ThrowIfCancellationRequested();
             var noise = job.Noise ?? (cleans ? NoiseReduction.Measure(photo) : null);
             var skin = job.Skin?.Piece(from, photo.Width, photo.Height);
+            adjust.Spots?.Apply(piece, from.X, from.Y, photo.Width, photo.Height);
             adjust.CleanInPlace(piece, noise, skin);
             if (look is { Cleans: true }) look.Clean(piece, noise, skin);
             ct.ThrowIfCancellationRequested();

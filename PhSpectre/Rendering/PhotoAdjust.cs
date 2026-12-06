@@ -31,6 +31,11 @@ public sealed record PhotoAdjust
     public float Tint { get; init; }
     public float Sharpness { get; init; }
     public float Clarity { get; init; }
+    public float Texture { get; init; }
+    public float Dehaze { get; init; }
+    public float Defringe { get; init; }
+    public ColorGrade? Grade { get; init; }
+    public HealSet? Spots { get; init; }
     public float Vignette { get; init; }
     public float Grain { get; init; }
     public float Glow { get; init; }
@@ -62,12 +67,14 @@ public sealed record PhotoAdjust
         PanY = Math.Clamp(float.IsFinite(PanY) ? PanY : 0f, -MaxZoom, MaxZoom),
         Contrast = Slider(Contrast), Highlights = Slider(Highlights), Shadows = Slider(Shadows), Whites = Slider(Whites), Blacks = Slider(Blacks),
         Saturation = Slider(Saturation), Vibrance = Slider(Vibrance), Temperature = Slider(Temperature), Tint = Slider(Tint),
-        Vignette = Slider(Vignette), Sharpness = Slider(Sharpness, 0f), Clarity = Slider(Clarity), Grain = Slider(Grain, 0f),
+        Vignette = Slider(Vignette), Sharpness = Slider(Sharpness, 0f), Clarity = Slider(Clarity), Texture = Slider(Texture), Dehaze = Slider(Dehaze), Defringe = Slider(Defringe, 0f), Grain = Slider(Grain, 0f),
         Glow = Slider(Glow, 0f), Halation = Slider(Halation, 0f),
         AiDenoise = Slider(AiDenoise, 0f), NoiseLuma = Slider(NoiseLuma, 0f), NoiseColor = Slider(NoiseColor, 0f), SkinSmoothing = Slider(SkinSmoothing, 0f),
         BackgroundBlur = Slider(BackgroundBlur, 0f), BackgroundLight = Slider(BackgroundLight), BackgroundSaturation = Slider(BackgroundSaturation),
         Mix = ColorMix.Normalize(Mix),
         Replace = ColorReplace.Normalize(Replace),
+        Grade = ColorGrade.Normalize(Grade),
+        Spots = HealSet.Normalize(Spots),
     };
 
     private static float Slider(float v, float min = -100f) => Math.Clamp(float.IsFinite(v) ? v : 0f, min, 100f);
@@ -76,38 +83,39 @@ public sealed record PhotoAdjust
     [JsonIgnore] public bool HasExposure => Normalized().Exposure != 0f;
     [JsonIgnore] public bool HasTone => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f }
         or { Whites: not 0f } or { Blacks: not 0f } or { Saturation: not 0f } or { Vibrance: not 0f } or { Temperature: not 0f }
-        or { Tint: not 0f } or { Sharpness: not 0f } or { Clarity: not 0f } or { Vignette: not 0f } or { Grain: not 0f }
-        or { Glow: not 0f } or { Halation: not 0f } or { Mix.IsNeutral: false } or { Replace.IsNeutral: false };
+        or { Tint: not 0f } or { Sharpness: not 0f } or { Clarity: not 0f } or { Texture: not 0f } or { Dehaze: not 0f } or { Defringe: not 0f } or { Vignette: not 0f } or { Grain: not 0f }
+        or { Glow: not 0f } or { Halation: not 0f } or { Mix.IsNeutral: false } or { Replace.IsNeutral: false } or { Grade.IsNeutral: false };
     [JsonIgnore] public bool HasLight => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f } or { Whites: not 0f } or { Blacks: not 0f };
-    [JsonIgnore] public bool HasColor => Normalized() is { Saturation: not 0f } or { Vibrance: not 0f } or { Temperature: not 0f } or { Tint: not 0f } or { Mix.IsNeutral: false } or { Replace.IsNeutral: false };
-    [JsonIgnore] public bool HasEffects => Normalized() is { Sharpness: not 0f } or { Clarity: not 0f } or { Vignette: not 0f } or { Grain: not 0f } or { Glow: not 0f } or { Halation: not 0f } or { NoiseLuma: not 0f } or { NoiseColor: not 0f } or { SkinSmoothing: not 0f } || HasBackground || HasAiDenoise;
+    [JsonIgnore] public bool HasColor => Normalized() is { Saturation: not 0f } or { Vibrance: not 0f } or { Temperature: not 0f } or { Tint: not 0f } or { Mix.IsNeutral: false } or { Replace.IsNeutral: false } or { Grade.IsNeutral: false };
+    [JsonIgnore] public bool HasEffects => Normalized() is { Sharpness: not 0f } or { Clarity: not 0f } or { Texture: not 0f } or { Dehaze: not 0f } or { Defringe: not 0f } or { Vignette: not 0f } or { Grain: not 0f } or { Glow: not 0f } or { Halation: not 0f } or { NoiseLuma: not 0f } or { NoiseColor: not 0f } or { SkinSmoothing: not 0f } || HasBackground || HasAiDenoise;
     [JsonIgnore] public bool HasAiDenoise => Normalized() is { AiDenoise: > 0f };
     [JsonIgnore] public bool HasNoiseReduction => Normalized() is { NoiseLuma: > 0f } or { NoiseColor: > 0f };
     [JsonIgnore] public bool HasSkinSmoothing => Normalized() is { SkinSmoothing: > 0f };
     [JsonIgnore] public bool HasBackground => Normalized() is { BackgroundBlur: > 0f } or { BackgroundLight: not 0f } or { BackgroundSaturation: not 0f };
     [JsonIgnore] public bool NeedsMask => HasSkinSmoothing || HasBackground;
     [JsonIgnore] public bool HasCleaning => HasNoiseReduction || HasSkinSmoothing || HasBackground;
-    [JsonIgnore] public bool IsNoOp => !HasGeometry && !HasTone && !HasCleaning && !HasAiDenoise;
+    [JsonIgnore] public bool HasSpots => Normalized().Spots != null;
+    [JsonIgnore] public bool IsNoOp => !HasGeometry && !HasTone && !HasCleaning && !HasAiDenoise && !HasSpots;
 
     public PhotoAdjust CleaningOnly() => new()
     {
         NoiseLuma = NoiseLuma, NoiseColor = NoiseColor, SkinSmoothing = SkinSmoothing,
-        BackgroundBlur = BackgroundBlur, BackgroundLight = BackgroundLight, BackgroundSaturation = BackgroundSaturation
+        BackgroundBlur = BackgroundBlur, BackgroundLight = BackgroundLight, BackgroundSaturation = BackgroundSaturation, Spots = Spots
     };
     public PhotoAdjust WithoutCleaning() => this with
     {
-        AiDenoise = 0, NoiseLuma = 0, NoiseColor = 0, SkinSmoothing = 0, BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0
+        AiDenoise = 0, NoiseLuma = 0, NoiseColor = 0, SkinSmoothing = 0, BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0, Spots = null
     };
 
     public PhotoAdjust WithoutTone() => this with
     {
         Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0, Saturation = 0, Vibrance = 0,
-        Temperature = 0, Tint = 0, Sharpness = 0, Clarity = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, Mix = null, Replace = null
+        Temperature = 0, Tint = 0, Sharpness = 0, Clarity = 0, Texture = 0, Dehaze = 0, Defringe = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, Mix = null, Replace = null, Grade = null
     };
     public PhotoAdjust ToneOnly() => new()
     {
         Exposure = Exposure, Contrast = Contrast, Highlights = Highlights, Shadows = Shadows, Whites = Whites, Blacks = Blacks,
-        Saturation = Saturation, Vibrance = Vibrance, Temperature = Temperature, Tint = Tint, Sharpness = Sharpness, Clarity = Clarity, Vignette = Vignette, Grain = Grain, Glow = Glow, Halation = Halation, Mix = Mix, Replace = Replace
+        Saturation = Saturation, Vibrance = Vibrance, Temperature = Temperature, Tint = Tint, Sharpness = Sharpness, Clarity = Clarity, Texture = Texture, Dehaze = Dehaze, Defringe = Defringe, Vignette = Vignette, Grain = Grain, Glow = Glow, Halation = Halation, Mix = Mix, Replace = Replace, Grade = Grade
     };
 
     public (int Width, int Height) OutputSize(int photoW, int photoH)
@@ -138,6 +146,7 @@ public sealed record PhotoAdjust
         var img = owned;
         try
         {
+            a.Spots?.Apply(img, 0, 0, img.Width, img.Height);
             a.Clean(ref img, noise, skin);
             alsoClean?.Invoke(img);
             if (a.HasGeometry)
@@ -224,6 +233,11 @@ public sealed record PhotoAdjust
             Parallel.For(0, img.Height, y => tone(img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span));
         if (a.Mix is { IsNeutral: false } mix) ColorGrading.LutApplier.Apply(img, mix.Lut);
         a.Replace?.Apply(img);
+        a.Grade?.Apply(img);
+        int longSide = photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height);
+        if (a.Dehaze != 0f) AddDehaze(img, a.Dehaze / 100f, longSide);
+        if (a.Defringe > 0f) Fringe.Remove(img, a.Defringe / 100f, longSide);
+        if (a.Texture != 0f) AddTexture(img, a.Texture / 100f, longSide);
         if (a.Clarity != 0f) AddClarity(img, a.Clarity / 100f, photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height));
         if (a.Sharpness > 0f) Sharpen(img, a.Sharpness / 100f, photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height));
         LightEffects.Apply(img, a.Glow / 100f, a.Halation / 100f, frame);
@@ -241,6 +255,50 @@ public sealed record PhotoAdjust
     internal static float SharpenSigma(int photoLongSide) => Math.Max(SharpenMinSigma, photoLongSide / SharpenLongSideShare);
 
     private static float MidtoneWeight(float luma) => 4f * luma * (1f - luma);
+
+    private const float TextureMinSigma = 0.8f, TextureLongSideShare = 800f, TextureGain = 0.8f;
+    private const float DehazeMinSigma = 8f, DehazeLongSideShare = 60f, DehazeLightest = 0.3f, DehazeAir = 0.88f;
+
+    internal static float TextureSigma(int photoLongSide) => Math.Max(TextureMinSigma, photoLongSide / TextureLongSideShare);
+
+    internal static float DehazeSigma(int photoLongSide) => Math.Max(DehazeMinSigma, photoLongSide / DehazeLongSideShare);
+
+    internal static void AddTexture(Image<Rgb24> img, float amount, int photoLongSide) =>
+        Unsharp(img, TextureSigma(photoLongSide), amount * TextureGain, midtones: true);
+
+    internal static void AddDehaze(Image<Rgb24> img, float amount, int photoLongSide)
+    {
+        using var dark = new Image<L8>(img.Width, img.Height);
+        Parallel.For(0, img.Height, y =>
+        {
+            var row = img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
+            var d = dark.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
+            for (int x = 0; x < row.Length; x++) d[x] = new L8(Math.Min(row[x].R, Math.Min(row[x].G, row[x].B)));
+        });
+        dark.Mutate(x => x.GaussianBlur(DehazeSigma(photoLongSide)));
+        float omega = 0.85f * Math.Abs(amount);
+        Parallel.For(0, img.Height, y =>
+        {
+            var row = img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
+            var d = dark.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
+            for (int x = 0; x < row.Length; x++)
+            {
+                float veil = d[x].PackedValue / 255f;
+                var c = new System.Numerics.Vector3(row[x].R, row[x].G, row[x].B) / 255f;
+                if (amount > 0f)
+                {
+                    float t = Math.Max(1f - omega * veil, DehazeLightest);
+                    c = (c - System.Numerics.Vector3.One) / t + System.Numerics.Vector3.One;
+                }
+                else
+                {
+                    float t = 1f - omega * 0.5f;
+                    c = c * t + new System.Numerics.Vector3(DehazeAir) * (1f - t);
+                }
+                row[x] = new Rgb24(ToneMath.ToByte(c.X), ToneMath.ToByte(c.Y), ToneMath.ToByte(c.Z));
+            }
+        });
+    }
 
     internal static void AddClarity(Image<Rgb24> img, float amount, int photoLongSide) =>
         Unsharp(img, ClaritySigma(photoLongSide), amount, midtones: true);

@@ -49,6 +49,12 @@ public partial class MainWindowViewModel : ViewModelBase
         get => IsComparingToOriginal ? 1 : 0;
         set => IsComparingToOriginal = value == 1;
     }
+    private bool _stripOpen = true;
+    public bool StripOpen { get => _stripOpen; set { if (SetProperty(ref _stripOpen, value)) OnPropertyChanged(nameof(StripToggleIcon)); } }
+    public Material.Icons.MaterialIconKind StripToggleIcon => _stripOpen ? Material.Icons.MaterialIconKind.ChevronDown : Material.Icons.MaterialIconKind.ChevronUp;
+
+    [RelayCommand] private void ToggleStrip() => StripOpen = !StripOpen;
+
     public bool CanCompare => !IsCollageMode && OriginalBitmap != null;
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
@@ -68,9 +74,9 @@ public partial class MainWindowViewModel : ViewModelBase
         get
         {
             var exported = Files.Count(f => f.IsExported);
-            return exported > 0
-                ? $"{Loc.N(Files.Count, "{0} PHOTO", "{0} PHOTOS")} · {Loc.F("{0} EXPORTED", exported)}"
-                : Loc.N(Files.Count, "{0} PHOTO", "{0} PHOTOS");
+            int shown = Files.Count(f => f.IsShown);
+            var count = shown == Files.Count ? Loc.N(Files.Count, "{0} PHOTO", "{0} PHOTOS") : Loc.F("{0} of {1} PHOTOS", shown, Files.Count);
+            return exported > 0 ? $"{count} · {Loc.F("{0} EXPORTED", exported)}" : count;
         }
     }
     public bool HasPhotos => Files.Count > 0;
@@ -281,7 +287,8 @@ public partial class MainWindowViewModel : ViewModelBase
 
         Settings.PropertyChanged += OnSettingsPropertyChanged;
         Settings.TopModeHandler = HandleTopMode;
-        Settings.PhotosProvider = () => Files;
+        Settings.Main = this;
+        Settings.PhotosProvider = ShownFiles;
         Settings.CurrentPhotoProvider = () => SelectedFile;
         Settings.SelectPhotoAction = f => SelectedFile = f;
         Settings.OpenPhotosCommand = OpenFolderCommand;
@@ -386,6 +393,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     partial void OnSelectedFileChanged(FileEntry? value)
     {
+        SelectionMarksChanged();
         RaiseSuggestedNameChanged();
         Settings.HasPhoto = value != null;
         _liveDebounceCts?.Cancel();
@@ -467,9 +475,11 @@ public partial class MainWindowViewModel : ViewModelBase
             .OrderBy(p => p))
         {
             var entry = new FileEntry(Path.GetFileName(path), path);
+            LoadMarks(entry);
             entry.PropertyChanged += OnFileEntryPropertyChanged;
             Files.Add(entry);
         }
+        ApplyFilter();
 
         _thumbnailCts = new CancellationTokenSource();
         _ = LoadThumbnailsAsync(_thumbnailCts.Token);
@@ -480,6 +490,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private void OnFileEntryPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(FileEntry.IsExported)) { OnPropertyChanged(nameof(PhotosHeaderText)); return; }
+        if (e.PropertyName is nameof(FileEntry.Rating) or nameof(FileEntry.Flag) && sender is FileEntry marked) { MarksChanged(marked); return; }
         if (e.PropertyName != nameof(FileEntry.IsChecked) || sender is not FileEntry entry) return;
 
         if (entry.IsChecked)
@@ -625,19 +636,21 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public void SelectPreviousFile()
     {
-        if (Files.Count == 0) return;
-        var idx = SelectedFile == null ? 0 : Files.IndexOf(SelectedFile);
-        if (idx > 0) SelectedFile = Files[idx - 1];
+        var shown = ShownFiles();
+        if (shown.Count == 0) return;
+        var idx = SelectedFile == null ? 0 : shown.IndexOf(SelectedFile);
+        if (idx > 0) SelectedFile = shown[idx - 1];
     }
 
-    public void SelectFirstFile() { if (Files.Count > 0) SelectedFile = Files[0]; }
-    public void SelectLastFile()  { if (Files.Count > 0) SelectedFile = Files[^1]; }
+    public void SelectFirstFile() { if (ShownFiles() is { Count: > 0 } shown) SelectedFile = shown[0]; }
+    public void SelectLastFile()  { if (ShownFiles() is { Count: > 0 } shown) SelectedFile = shown[^1]; }
 
     public void SelectNextFile()
     {
-        if (Files.Count == 0) return;
-        var idx = SelectedFile == null ? -1 : Files.IndexOf(SelectedFile);
-        if (idx < Files.Count - 1) SelectedFile = Files[idx + 1];
+        var shown = ShownFiles();
+        if (shown.Count == 0) return;
+        var idx = SelectedFile == null ? -1 : shown.IndexOf(SelectedFile);
+        if (idx < shown.Count - 1) SelectedFile = shown[idx + 1];
     }
 
     [RelayCommand(CanExecute = nameof(CanSavePng))]

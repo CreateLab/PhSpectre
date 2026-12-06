@@ -30,6 +30,7 @@ public partial class MainWindow : Window
             var dev = Environment.GetEnvironmentVariable("PHSPECTRE_OPEN");
             if (!string.IsNullOrEmpty(dev) && DataContext is MainWindowViewModel m) m.LoadFolder(dev);
         };
+        KeyDown += OnMarkKeyDown;
         KeyDown += OnEditKeyDown;
         KeyUp += OnEditKeyUp;
 
@@ -40,6 +41,17 @@ public partial class MainWindow : Window
                 && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
                 BeginMoveDrag(e);
         };
+    }
+
+    private void OnMarkKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel m || e.Source is TextBox || m.SelectedFile == null) return;
+        if (e.KeyModifiers == KeyModifiers.Control && e.Key is >= Key.D0 and <= Key.D5) m.RatingIndex = e.Key - Key.D0;
+        else if (e.KeyModifiers == KeyModifiers.None && e.Key == Key.P) m.TogglePickCommand.Execute(null);
+        else if (e.KeyModifiers == KeyModifiers.None && e.Key == Key.X) m.ToggleRejectCommand.Execute(null);
+        else if (e.KeyModifiers == KeyModifiers.None && e.Key == Key.U) m.FlagIndex = 0;
+        else return;
+        e.Handled = true;
     }
 
     private void OnEditKeyDown(object? sender, KeyEventArgs e)

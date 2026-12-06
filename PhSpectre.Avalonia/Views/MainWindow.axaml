@@ -190,9 +190,28 @@
             </Grid>
         </Border>
 
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,344" IsVisible="{Binding !Settings.IsCameraMode}">
+        <Grid Grid.Row="1" IsVisible="{Binding !Settings.IsCameraMode}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*" MinWidth="320"/>
+                <ColumnDefinition Width="344" MinWidth="344" MaxWidth="900"/>
+            </Grid.ColumnDefinitions>
 
-            <views:EditToolRail Grid.Column="0" DataContext="{Binding Settings.Process}" IsVisible="{Binding Settings.IsEditMode}"/>
+            <Panel Grid.Column="0" IsVisible="{Binding Settings.IsEditMode}">
+                <views:EditToolRail DataContext="{Binding Settings.Process}" IsVisible="{Binding RailOpen}"/>
+            </Panel>
+
+            <Panel Grid.Column="0" Grid.ColumnSpan="2" ZIndex="20" HorizontalAlignment="Left" VerticalAlignment="Top"
+                   IsVisible="{Binding Settings.IsEditMode}" DataContext="{Binding Settings.Process}" x:DataType="vm:ProcessViewModel">
+                <Button Classes="tab-handle" Margin="65,12,0,0" Command="{Binding ToggleRailCommand}" IsVisible="{Binding RailOpen}"
+                        ToolTip.Tip="{l:T 'Hide the tools panel'}" AutomationProperties.Name="{l:T 'Hide the tools panel'}">
+                    <materialIcons:MaterialIcon Kind="ChevronLeft" Width="14" Height="14"/>
+                </Button>
+                <Button Classes="tab-handle" Margin="0,12,0,0" Command="{Binding ToggleRailCommand}" IsVisible="{Binding !RailOpen}"
+                        ToolTip.Tip="{l:T 'Show the tools panel'}" AutomationProperties.Name="{l:T 'Show the tools panel'}">
+                    <materialIcons:MaterialIcon Kind="ChevronRight" Width="14" Height="14"/>
+                </Button>
+            </Panel>
 
             <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto">
 
@@ -379,19 +398,29 @@
                     </Border>
                 </Panel>
 
-                <Border Grid.Row="2" Background="{DynamicResource FilmstripBrush}" Padding="16,10,16,12"
+                <Border Grid.Row="2" Background="{DynamicResource FilmstripBrush}" Padding="16,6,16,6"
                         BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0">
                     <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding PhotosHeaderText}" Classes="section-title first"
-                                   Margin="0,0,0,8"/>
-                        <Button Grid.Row="0" Grid.Column="1" Classes="secondary" Height="30" Padding="12,0" FontSize="12" Margin="16,-4,4,6" VerticalAlignment="Top"
+                                   Margin="0,0,0,2" VerticalAlignment="Center"/>
+                        <Button Grid.Row="0" Grid.Column="1" Classes="secondary" Height="30" Padding="12,0" FontSize="12" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Right"
                                 Content="{Binding QualityButtonText}" Command="{Binding ToggleQualityOrderCommand}"
                                 IsVisible="{Binding CanRank}"/>
-                        <ListBox x:Name="FilmstripBox" Grid.Row="1" Grid.Column="0" Classes="filmstrip" Height="84" Padding="0,0,0,14"
+                        <Button Classes="tab-handle-h" Grid.Row="0" Grid.RowSpan="2" Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-27,0,0"
+                                Command="{Binding ToggleStripCommand}" ToolTip.Tip="{l:T 'Show or hide the photo strip'}"
+                                AutomationProperties.Name="{l:T 'Show or hide the photo strip'}">
+                            <materialIcons:MaterialIcon Kind="{Binding StripToggleIcon}" Width="14" Height="14"/>
+                        </Button>
+                        <ListBox x:Name="FilmstripBox" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Classes="filmstrip" Height="84" Padding="0,0,0,14" IsVisible="{Binding StripOpen}"
                                      ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedFile}"
                                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                      ScrollViewer.VerticalScrollBarVisibility="Disabled"
                                      Cursor="Hand">
+                                <ListBox.Styles>
+                                    <Style Selector="ListBoxItem">
+                                        <Setter Property="IsVisible" Value="{ReflectionBinding IsShown}"/>
+                                    </Style>
+                                </ListBox.Styles>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="models:FileEntry">
                                         <Border Width="96" Height="62" CornerRadius="7" ClipToBounds="True"
@@ -409,6 +438,18 @@
                                                         CornerRadius="8" Background="#AA000000" IsVisible="{Binding HasQuality}"
                                                         ToolTip.Tip="{Binding QualityDetails}">
                                                     <TextBlock Text="{Binding QualityText}" FontSize="11" FontWeight="SemiBold" Foreground="White"/>
+                                                </Border>
+                                                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="4" Padding="5,1"
+                                                        CornerRadius="8" Background="#AA000000" IsVisible="{Binding HasRating}">
+                                                    <TextBlock Text="{Binding StarsText}" FontSize="10" Foreground="#FFD60A"/>
+                                                </Border>
+                                                <Border Width="18" Height="18" CornerRadius="9" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4"
+                                                        Background="{DynamicResource SuccessBrush}" IsVisible="{Binding IsPick}">
+                                                    <materialIcons:MaterialIcon Kind="Flag" Width="11" Height="11" Foreground="{DynamicResource AccentInkBrush}"/>
+                                                </Border>
+                                                <Border Background="#99000000" IsHitTestVisible="False" IsVisible="{Binding IsReject}">
+                                                    <materialIcons:MaterialIcon Kind="Cancel" Width="22" Height="22" Foreground="White"
+                                                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                 </Border>
                                                 <CheckBox HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2"
                                                           MinWidth="0" MinHeight="0" Padding="0"
@@ -453,6 +494,10 @@
                 </Grid>
                 </Panel>
             </Border>
+
+            <GridSplitter Grid.Column="2" Width="6" HorizontalAlignment="Left" Background="Transparent" Cursor="SizeWestEast"
+                          ResizeDirection="Columns" ResizeBehavior="PreviousAndCurrent" IsVisible="{Binding Settings.IsEditMode}"
+                          AutomationProperties.Name="{l:T 'Resize the panel'}"/>
         </Grid>
 
         <views:CameraModeView Grid.Row="1" DataContext="{Binding Settings}" IsVisible="{Binding IsCameraMode}"/>
