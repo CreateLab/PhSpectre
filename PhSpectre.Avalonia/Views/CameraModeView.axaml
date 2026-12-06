@@ -254,7 +254,7 @@
                                      Foreground="{DynamicResource TextPrimaryBrush}"/>
                             <StackPanel Orientation="Horizontal" Spacing="10">
                                 <TextBlock Text="{Binding SelectedSubtitle}" Classes="hint" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding SelectedFileName}" Classes="mono-data-small" Opacity="0.65" VerticalAlignment="Center"
+                                <SelectableTextBlock Text="{Binding SelectedFileName}" Classes="mono-data-small" Opacity="0.65" VerticalAlignment="Center"
                                            IsVisible="{Binding SelectedIsPhoto}"/>
                                 <Button Classes="link" Padding="0" Content="{l:T 'Change photo'}" IsVisible="{Binding SelectedIsPhoto}"
                                         Command="{Binding ChangePhotoCommand}"/>

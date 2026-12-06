@@ -57,7 +57,7 @@
             <materialIcons:MaterialIcon Kind="AlertCircleOutline" Width="36" Height="36" HorizontalAlignment="Center"
                                         Foreground="{DynamicResource ErrorBrush}"/>
             <TextBlock Text="{Binding ErrorText}" HorizontalAlignment="Center" Foreground="{DynamicResource ErrorBrush}"/>
-            <TextBlock Text="{Binding PhotoName}" HorizontalAlignment="Center" Classes="hint"/>
+            <SelectableTextBlock Text="{Binding PhotoName}" HorizontalAlignment="Center" Classes="hint"/>
         </StackPanel>
 
         <Border Classes="pill" IsVisible="{Binding ShowCompare}" Padding="10,6"
@@ -68,7 +68,7 @@
 
         <Border IsVisible="{Binding ShowPhotoName}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,10,0,0" MaxWidth="220"
                 Background="{DynamicResource ScrimBrush}" CornerRadius="6" Padding="8,3">
-            <TextBlock Text="{Binding PhotoName}" FontSize="12" Foreground="White" TextTrimming="CharacterEllipsis"/>
+            <SelectableTextBlock Text="{Binding PhotoName}" FontSize="12" Foreground="White" TextTrimming="CharacterEllipsis"/>
         </Border>
 
         <Border IsVisible="{Binding ShowBusy}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,12,0"
