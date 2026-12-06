@@ -260,6 +260,8 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             OnPropertyChanged(nameof(PhotosHeaderText));
             OnPropertyChanged(nameof(HasPhotos));
+            OnPropertyChanged(nameof(CanRank));
+            OnPropertyChanged(nameof(QualityButtonText));
             OnPropertyChanged(nameof(EmptyStageText));
             OnPropertyChanged(nameof(FilePositionText));
             OnPropertyChanged(nameof(IdleButtonText));
@@ -447,6 +449,7 @@ public partial class MainWindowViewModel : ViewModelBase
         ClearCollage();
 
         _thumbnailCts?.Cancel();
+        ResetQuality();
         // Files.Clear() alone would keep the old selection and render.
         SelectedFile = null;
         Files.Clear();

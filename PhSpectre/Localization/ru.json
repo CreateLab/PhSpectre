@@ -773,5 +773,13 @@
   "Levels the horizon or vertical lines": "Выравнивает горизонт или вертикали",
   "No clear horizon or vertical lines found.": "Горизонт или вертикали не найдены.",
   "The photo is already level.": "Снимок уже ровный.",
-  "Straightened by {0}°.": "Выровнено на {0}°."
+  "Straightened by {0}°.": "Выровнено на {0}°.",
+  "Rank by quality": "Ранжировать по качеству",
+  "Sort by name": "Сортировать по имени",
+  "Cancel ({0}/{1})": "Отмена ({0}/{1})",
+  "Sharpness {0}": "Резкость {0}",
+  "Exposure {0}": "Экспозиция {0}",
+  "Noise {0} (ISO {1})": "Шум {0} (ISO {1})",
+  "Level {0}": "Горизонт {0}",
+  "Judged by the face": "Оценено по лицу"
 }

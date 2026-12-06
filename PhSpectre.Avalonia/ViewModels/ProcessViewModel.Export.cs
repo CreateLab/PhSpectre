@@ -211,7 +211,22 @@ public partial class ProcessViewModel
         finally { _exportCancel = null; HasExportProgress = false; IsExporting = false; }
     }
 
-    public async Task ExportAsync(string outPath, Func<string, string, Task<bool>>? gallery = null)
+    internal Func<Image<Rgb24>>? PrepareFullRender()
+    {
+        var src = _loadedPath;
+        if (src == null) return null;
+        var stack = BuildStack();
+        var frame = CurrentFrame();
+        var film = CurrentFilm(src, useSettingsMetadata: true);
+        var adjust = CurrentAdjust();
+        var masks = ActiveMasks;
+        return () => RenderAll(Services.FastDecode.LoadUpright(src), stack, frame, film, adjust, masks);
+    }
+
+    internal string? LoadedPath => _loadedPath;
+
+    public async Task ExportAsync(string outPath, Func<string, string, Task<bool>>? gallery = null,
+        (PhSpectre.Rendering.ExportPreset Preset, bool Half, int? Quality)? size = null)
     {
         var src = _loadedPath;
         if (src == null) return;
@@ -225,8 +240,9 @@ public partial class ProcessViewModel
         var film = CurrentFilm(src, useSettingsMetadata: true);
         var adjust = CurrentAdjust();
         var masks = ActiveMasks;
-        int quality = (int)Math.Round(ExportQuality);
-        var preset = _settings.ExportPreset; bool half = _settings.HalfSize && !_settings.IsMobile;
+        int quality = size?.Quality ?? (int)Math.Round(ExportQuality);
+        var preset = size?.Preset ?? _settings.ExportPreset;
+        bool half = size?.Half ?? (_settings.HalfSize && !_settings.IsMobile);
         IsExporting = true;
         ExportStatus = Loc.T("Saving…");
         bool ai = AiStrength(adjust, stack) > 0f && AiDenoiser.Current != null;

@@ -26,6 +26,14 @@ public sealed class PhSpectreTools(AppAutomation app)
         [Description("File name, e.g. DSCF0001.JPG")] string? name = null,
         [Description("1-based position in the list")] int? index = null) => Guard(() => app.SelectPhoto(name, index));
 
+    [McpServerTool(Name = "rank_photos"), Description(
+        "Rank the photos of the open folder by technical quality, best first. Score 0..100 combines sharpness (of the subject or the face when one is found), "
+        + "exposure (clipping, brightness, range), noise (from the EXIF ISO, null when missing) and horizon tilt. It is not an aesthetic judgement. "
+        + "'index' is the 1-based position in the app's list (use it with select_photo). Takes a few seconds per ten photos the first time.")]
+    public Task<IReadOnlyList<AutomationRank>> RankPhotos(
+        [Description("Leave the app's photo list sorted by quality (default); false restores the name order")] bool sortList = true,
+        [Description("Return only the best N photos")] int? top = null) => Guard(() => app.RankPhotos(sortList, top));
+
     [McpServerTool(Name = "get_adjustments", ReadOnly = true), Description("Current edit values of the selected photo and the allowed crop choices.")]
     public Task<AutomationAdjustments> GetAdjustments() => Guard(app.GetAdjustments);
 
@@ -33,7 +41,9 @@ public sealed class PhSpectreTools(AppAutomation app)
         "Change the edit of the selected photo; it updates in the app window. 'values' maps names to numbers: exposure (-3..3 EV), "
         + "straighten (-15..15), zoom (1..4) zooms into the middle, pan_x/pan_y move the crop window over the photo as a fraction of the crop's own size: positive pan_x moves the window right (the content shifts left), positive pan_y moves it down; each axis is clamped to the room the photo leaves, so a 4:5 crop of a landscape photo at zoom 1 has no vertical room and needs zoom above 1 to pan up or down; "
         + "contrast/highlights/shadows/whites/blacks/saturation/vibrance/temperature/tint (-100..100), clarity (-100..100, local contrast in the midtones; negative softens), vignette (-100..100, negative darkens the edges, positive lightens them), "
-        + "sharpness/grain/glow/halation/noise_luma/noise_color/ai_denoise/skin_smoothing/background_blur (0..100), background_light/background_saturation (-100..100; the background is found by AI). "
+        + "sharpness/grain/glow/halation/skin_smoothing/background_blur (0..100), background_light/background_saturation (-100..100; the background is found by AI). "
+        + "Noise: ai_denoise (0..70, values above 70 are limited to 70; it is a neural denoiser that repaints detail when pushed, so use 50..70 on noisy shots such as ISO 1600 and up, 20..40 on mild noise) and noise_luma/noise_color (0..100, classic denoise, a fallback when AI denoise is unavailable). "
+        + "Run measure_noise first and denoise BEFORE sharpening or clarity, which amplify noise. get_preview is a small downscaled picture and never shows the AI denoise: judge noise with get_detail_preview. grain adds noise: leave it at 0 on noisy photos. "
         + "Colour mixer, curves and colour replacement go in their own arguments. Unlisted values stay as they are unless reset is true.")]
     public Task<AutomationAdjustments> SetAdjustments(
         [Description("Adjustment name to value")] Dictionary<string, double>? values = null,
@@ -58,12 +68,15 @@ public sealed class PhSpectreTools(AppAutomation app)
 
     [McpServerTool(Name = "list_masks", ReadOnly = true), Description(
         "Masks of the selected photo with their local adjustments, shape (radial, linear, area) and coverage_percent, the share of the visible picture the mask selects, "
-        + "so you can see what a subject/person/skin mask found. coverage_percent is null while an AI mask is still being worked out.")]
+        + "so you can see what a subject/person/skin mask found. coverage_percent and box are null while an AI mask is still being worked out. "
+        + "box is where the mask actually lies in the visible picture (left, top, right, bottom, center_x, center_y, all 0..1): use it to put a radial or linear light on the subject, e.g. a radial mask with shape x=center_x, y=center_y.")]
     public Task<IReadOnlyList<AutomationMask>> ListMasks() => Guard(app.ListMasks);
 
     [McpServerTool(Name = "add_mask"), Description(
         "Add a mask to the selected photo and set what it adjusts, so only that part of the picture changes. "
-        + "kind: subject (the main subject, AI), person, skin, area (rectangle in the middle), radial, linear. " + MaskValues)]
+        + "kind: subject (the main subject, AI), person, skin, area, radial, linear. "
+        + "area is a rectangle (left, top, right, bottom in shape; starts in the middle) that selects the main subject found INSIDE it: to pick one bird out of a flock or a busy frame, "
+        + "add an area mask and move it over that bird, then read its box with list_masks. " + MaskValues)]
     public Task<IReadOnlyList<AutomationMask>> AddMask(
         [Description("subject, person, skin, area, radial or linear")] string kind,
         [Description("Local adjustment name to value")] Dictionary<string, double>? values = null,
@@ -106,8 +119,46 @@ public sealed class PhSpectreTools(AppAutomation app)
     [McpServerTool(Name = "redo"), Description("Redo the last undone edit.")]
     public Task<AutomationState> Redo() => Guard(app.Redo);
 
-    [McpServerTool(Name = "export"), Description("Export the selected photo with its edit. Without a path it goes to the app's save folder (or next to the original) under a new name; the original is never overwritten.")]
-    public Task<string> Export([Description("Optional output .jpg or .png path")] string? path = null) => Guard(() => app.Export(path));
+    [McpServerTool(Name = "frame_mask"), Description(
+        "Crop the selected photo to a mask: zooms and pans (the 'zoom', 'pan_x', 'pan_y' adjustments) so the mask's bounding box fills the frame with a margin around it. "
+        + "Use it on a subject mask to cut a small bird or person out of a wide shot. Keeps the aspect crop and rotation; resets any earlier zoom and pan first. "
+        + "Zoom is capped at 4x, so a very small subject is framed as tightly as that allows. Set the crop ratio (set_adjustments crop) first. "
+        + "Returns where the mask box ended up in the frame (0..1) and 'fits': false with a note when the subject still touches or crosses a frame edge (the original photo ends there). "
+        + "center_x/center_y (0..1 across the current crop at zoom 1, i.e. the same picture the mask is drawn on) put the subject somewhere else than the middle, e.g. 0.4 for the bird on the left third.")]
+    public Task<AutomationFraming> FrameMask(
+        [Description("1-based index or name from list_masks")] string mask,
+        [Description("Empty space around the mask box as a share of its size on each side, 0..1, default 0.25")] double margin = 0.25,
+        [Description("Optional: the point of the picture to centre the frame on, instead of the mask's middle")] double? centerX = null,
+        [Description("Optional: see center_x")] double? centerY = null)
+        => Guard(() => app.FrameMask(mask, margin, centerX, centerY));
+
+    [McpServerTool(Name = "measure_noise", ReadOnly = true), Description(
+        "Measure the noise of the selected photo at full resolution (not the downscaled preview) and suggest settings. Returns the EXIF ISO, luma and chroma noise (sigma on a 0..255 scale), "
+        + "a level (low, moderate, high, very high), whether AI denoise is available and suggested ai_denoise / noise_luma / noise_color values (AI denoise is capped at 70). "
+        + "Heavy zoom makes noise more visible, so call it after framing. Takes a second or two.")]
+    public Task<AutomationNoise> MeasureNoise() => Guard(app.MeasureNoise);
+
+    [McpServerTool(Name = "get_detail_preview", ReadOnly = true), Description(
+        "A 100% crop of the selected photo rendered exactly as export would (full resolution, AI denoise, sharpening, grain, masks, crop), so you can judge noise, grain, halos and sharpness. "
+        + "Unlike get_preview it is not downscaled and it includes the AI denoise. Centred on a mask or a region of the edited picture, or on the middle. "
+        + "Slow (several seconds, it renders the whole frame): use it a few times per photo, not after every tweak.")]
+    public async Task<IEnumerable<ContentBlock>> GetDetailPreview(
+        [Description("1-based index or name of a mask from list_masks to centre on")] string? mask = null,
+        [Description("Rectangle of the edited picture to show: left, top, right, bottom as 0..1")] Dictionary<string, double>? region = null,
+        [Description("Side of the crop in pixels, 256..1600, default 800")] int size = 800)
+    {
+        var (bytes, mime) = await Guard(() => app.DetailPreview(mask, region, size));
+        return [ImageContentBlock.FromBytes(bytes, mime)];
+    }
+
+    [McpServerTool(Name = "export"), Description(
+        "Export the selected photo with its edit. Without a path it goes to the app's save folder (or next to the original) under a new name; the original is never overwritten. "
+        + "The size is full resolution unless you ask otherwise; it does not follow the app's social-media preset.")]
+    public Task<string> Export(
+        [Description("Optional output .jpg or .png path")] string? path = null,
+        [Description("original (default, full resolution), half, or a padded canvas: square (1080x1080), instagram (1080x1350), story (1080x1920), landscape (1920x1080)")] string? size = null,
+        [Description("JPEG quality 1..100; the app's setting when omitted")] int? quality = null)
+        => Guard(() => app.Export(path, size, quality));
 
     [McpServerTool(Name = "get_histogram", ReadOnly = true), Description(
         "Cheap numeric look at the selected photo as shown (a few hundred tokens, use it instead of get_preview to judge brightness and contrast). "

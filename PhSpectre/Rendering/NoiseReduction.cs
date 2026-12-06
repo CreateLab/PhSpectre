@@ -84,6 +84,10 @@ public static partial class NoiseReduction
         private readonly float[] _luma = new float[Bins];
         internal readonly float[] Color = new float[Levels];
 
+        public float Luma => _luma.Average();
+
+        public float Chroma => Color[0];
+
         internal float LumaSigma(float mean)
         {
             float p = Math.Clamp(mean / 256f * Bins - 0.5f, 0f, Bins - 1);

@@ -773,5 +773,13 @@
   "Levels the horizon or vertical lines": "Nivela el horizonte o las líneas verticales",
   "No clear horizon or vertical lines found.": "No se encontró un horizonte ni líneas verticales claras.",
   "The photo is already level.": "La foto ya está nivelada.",
-  "Straightened by {0}°.": "Enderezada {0}°."
+  "Straightened by {0}°.": "Enderezada {0}°.",
+  "Rank by quality": "Ordenar por calidad",
+  "Sort by name": "Ordenar por nombre",
+  "Cancel ({0}/{1})": "Cancelar ({0}/{1})",
+  "Sharpness {0}": "Nitidez {0}",
+  "Exposure {0}": "Exposición {0}",
+  "Noise {0} (ISO {1})": "Ruido {0} (ISO {1})",
+  "Level {0}": "Nivelación {0}",
+  "Judged by the face": "Valorada por el rostro"
 }

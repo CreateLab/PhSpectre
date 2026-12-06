@@ -10,12 +10,23 @@ using PhSpectre.Masking;
 using PhSpectre.Rendering;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
+using SixLabors.ImageSharp.Processing;
 
 namespace PhSpectre.Avalonia.Services;
 
 public sealed record AutomationState(
     string? Folder, IReadOnlyList<string> Photos, string? Selected, bool EditMode, bool PhotoLoaded,
-    string? Look, double LookStrength, bool CanUndo, bool CanRedo, bool Exporting);
+    string? Look, double LookStrength, bool CanUndo, bool CanRedo, bool Exporting, int? Iso = null, bool AiDenoiseAvailable = false);
+
+public sealed record AutomationFraming(
+    AutomationAdjustments Adjustments, IReadOnlyDictionary<string, double> MaskBox, bool Fits, string? Note);
+
+public sealed record AutomationNoise(
+    int? Iso, double LumaSigma, double ChromaSigma, string Level, bool AiDenoiseAvailable,
+    IReadOnlyDictionary<string, double> Suggested, string Advice);
+
+public sealed record AutomationRank(
+    int Rank, int Index, string Name, int? Score, int? Sharpness, int? Exposure, int? Noise, int? Iso, bool? Faces);
 
 public sealed record AutomationLook(string Id, string Name, string Kind, string Category, bool Active);
 
@@ -24,7 +35,8 @@ public sealed record AutomationHistogram(
     double HighlightClippingPercent, IReadOnlyList<double> BrightnessBins, IReadOnlyDictionary<string, double> MeanRgb);
 
 public sealed record AutomationMask(int Index, string Name, bool Enabled, bool Invert, double Amount, IReadOnlyDictionary<string, double> Values, string? Warning,
-    IReadOnlyDictionary<string, double>? Shape = null, double? CoveragePercent = null, double Softness = 0);
+    IReadOnlyDictionary<string, double>? Shape = null, double? CoveragePercent = null, double Softness = 0,
+    IReadOnlyDictionary<string, double>? Box = null);
 
 public sealed record AutomationAdjustments(
     IReadOnlyDictionary<string, double> Values, string Crop, IReadOnlyList<string> CropChoices,
@@ -79,7 +91,11 @@ public sealed class AppAutomation(MainWindowViewModel main)
     private static Task OnUiAsync(Func<Task> work) => Dispatcher.UIThread.InvokeAsync(work);
     private static Task OnUi(Action work) => Dispatcher.UIThread.InvokeAsync(work).GetTask();
 
-    public Task<AutomationState> GetState() => OnUi(State);
+    public async Task<AutomationState> GetState()
+    {
+        await OnUiAsync(Process.CheckAiDenoiseAsync);
+        return await OnUi(State);
+    }
 
     private AutomationState State()
     {
@@ -93,7 +109,73 @@ public sealed class AppAutomation(MainWindowViewModel main)
             p.HasPhoto,
             active?.Name,
             active == null ? 0 : p.Amount,
-            p.CanUndo, p.CanRedo, p.IsExporting);
+            p.CanUndo, p.CanRedo, p.IsExporting, IsoOf(p.LoadedPath), p.ShowAiDenoise);
+    }
+
+    private string? _isoPath;
+    private int? _iso;
+
+    private int? IsoOf(string? path)
+    {
+        if (path == null) return null;
+        if (_isoPath != path) { _iso = PhSpectre.Services.ImageLoader.ReadIso(path); _isoPath = path; }
+        return _iso;
+    }
+
+    private const double MaxSuggestedAiDenoise = 70;
+
+    public async Task<AutomationNoise> MeasureNoise()
+    {
+        await OnUi(RequirePhoto);
+        await OnUiAsync(Process.CheckAiDenoiseAsync);
+        var (path, iso, ai, zoom) = await OnUi(() =>
+        {
+            RequirePhoto();
+            return (Process.LoadedPath!, IsoOf(Process.LoadedPath), Process.ShowAiDenoise, (double)Process.Adjust.Value.Zoom);
+        });
+        var profile = await Task.Run(() =>
+        {
+            using var photo = FastDecode.LoadUpright(path);
+            return NoiseReduction.Measure(photo);
+        });
+        double luma = Math.Round(profile.Luma, 2), chroma = Math.Round(profile.Chroma, 2);
+        string level = luma < 1.8 ? "low" : luma < 3.5 ? "moderate" : luma < 6 ? "high" : "very high";
+        double aiSuggestion = Math.Clamp(Math.Round((luma * 11 + (zoom - 1) * 8 + 15) / 5) * 5, 0, MaxSuggestedAiDenoise);
+        var suggested = new Dictionary<string, double>
+        {
+            ["ai_denoise"] = ai ? aiSuggestion : 0,
+            ["noise_luma"] = ai ? 0 : Math.Clamp(Math.Round(luma * 8 / 5) * 5, 0, 60),
+            ["noise_color"] = Math.Clamp(Math.Round(chroma / 2 / 5) * 5, 0, 60),
+        };
+        string advice = ai
+            ? $"Use ai_denoise about {aiSuggestion:0} (never above {MaxSuggestedAiDenoise:0}: at 100 it repaints detail) before sharpening, and judge it with get_detail_preview, not get_preview. Do not add grain."
+            : "AI denoise is not available on this computer: use noise_luma and noise_color instead, and keep sharpness low.";
+        return new AutomationNoise(iso, luma, chroma, level, ai, suggested, advice);
+    }
+
+    public async Task<(byte[] Bytes, string MimeType)> DetailPreview(string? mask, IReadOnlyDictionary<string, double>? region, int size)
+    {
+        if (mask != null && region is { Count: > 0 }) throw new InvalidOperationException("Pass either a mask or a region, not both.");
+        await Settle();
+        var render = await OnUi(() => { RequirePhoto(); return Process.PrepareFullRender() ?? throw new InvalidOperationException("No photo is loaded."); });
+        (double L, double T, double R, double B)? box = mask != null ? await BoxOfMask(mask) : null;
+        using var image = await Task.Run(render);
+        int side = Math.Clamp(size, 256, 1600);
+        Rectangle area;
+        if (box is { } b)
+        {
+            int cx = (int)((b.L + b.R) / 2 * image.Width), cy = (int)((b.T + b.B) / 2 * image.Height);
+            int w = Math.Min(image.Width, side), h = Math.Min(image.Height, side);
+            area = new Rectangle(Math.Clamp(cx - w / 2, 0, image.Width - w), Math.Clamp(cy - h / 2, 0, image.Height - h), w, h);
+        }
+        else if (AutomationImages.RegionOf(region, image.Width, image.Height) is { } r) area = r;
+        else
+        {
+            int w = Math.Min(image.Width, side), h = Math.Min(image.Height, side);
+            area = new Rectangle((image.Width - w) / 2, (image.Height - h) / 2, w, h);
+        }
+        using var piece = image.Clone(c => c.Crop(area));
+        return await Task.Run(() => AutomationImages.Encode(piece, side, true));
     }
 
     public async Task<AutomationState> OpenFolder(string path)
@@ -120,6 +202,31 @@ public sealed class AppAutomation(MainWindowViewModel main)
         });
         await WaitForPhoto();
         return await GetState();
+    }
+
+    public async Task<IReadOnlyList<AutomationRank>> RankPhotos(bool keepOrder, int? top)
+    {
+        if (top is < 1) throw new InvalidOperationException("top must be 1 or more.");
+        await OnUi(() =>
+        {
+            if (main.Files.Count == 0) throw new InvalidOperationException("No folder is open.");
+            if (main.IsRanking) throw new InvalidOperationException("Ranking is already running.");
+        });
+        if (!await Dispatcher.UIThread.InvokeAsync(main.RankByQualityAsync))
+            throw new InvalidOperationException("Ranking was cancelled.");
+        return await OnUi(() =>
+        {
+            var ranked = main.Files
+                .Select((file, i) => (File: file, Index: i + 1))
+                .OrderByDescending(x => x.File.Quality?.Total ?? -1)
+                .ThenBy(x => x.Index)
+                .Take(top ?? int.MaxValue)
+                .Select((x, i) => new AutomationRank(i + 1, x.Index, x.File.FileName, x.File.Quality?.Total, x.File.Quality?.Sharpness,
+                    x.File.Quality?.Exposure, x.File.Quality?.Noise, x.File.Quality?.Iso, x.File.Quality?.HasFaces))
+                .ToList();
+            if (!keepOrder) main.SortByName();
+            return (IReadOnlyList<AutomationRank>)ranked;
+        });
     }
 
     public Task<AutomationAdjustments> GetAdjustments() => OnUi(() =>
@@ -214,7 +321,14 @@ public sealed class AppAutomation(MainWindowViewModel main)
                     var knob = Knobs.FirstOrDefault(k => string.Equals(k.Name, key, StringComparison.OrdinalIgnoreCase))
                         ?? throw new InvalidOperationException($"Unknown adjustment '{key}'. Known: {string.Join(", ", AdjustmentNames)}.");
                     if (!double.IsFinite(value)) throw new InvalidOperationException($"'{key}' must be a finite number.");
-                    next = knob.Set(next, (float)Math.Clamp(value, knob.Min, knob.Max));
+                    double set = Math.Clamp(value, knob.Min, knob.Max);
+                    if (knob.Name == "ai_denoise")
+                    {
+                        if (set > 0 && AiDenoiser.Current?.State == AiDenoiseState.Unavailable)
+                            throw new InvalidOperationException("AI denoise is not available on this computer; use noise_luma and noise_color.");
+                        set = Math.Min(set, MaxSuggestedAiDenoise);
+                    }
+                    next = knob.Set(next, (float)set);
                 }
             adjust.Apply(next.Normalized(), geometry: crop != null || rotateQuarters != null || values?.Keys.Any(k => k is "straighten" or "zoom" or "pan_x" or "pan_y") == true);
             return Snapshot();
@@ -330,6 +444,72 @@ public sealed class AppAutomation(MainWindowViewModel main)
         return await OnUi(MaskList);
     }
 
+    private const double EdgeTouch = 0.004;
+
+    private (double L, double T, double R, double B)? BoxOf(PhotoMask mask)
+    {
+        if (Process.PlaneOf(mask) is not { } found) return null;
+        var (plane, w, h) = found;
+        int left = w, top = h, right = -1, bottom = -1;
+        if (!plane.IsEmpty)
+            for (int y = plane.Bounds.Top; y < plane.Bounds.Bottom; y++)
+            {
+                var row = plane.Row(y);
+                for (int i = 0; i < row.Length; i++)
+                {
+                    if (row[i] < 128) continue;
+                    int x = plane.Bounds.X + i;
+                    if (x < left) left = x;
+                    if (x > right) right = x;
+                    if (y < top) top = y;
+                    if (y > bottom) bottom = y;
+                }
+            }
+        return right < 0 ? null : ((double)left / w, (double)top / h, (double)(right + 1) / w, (double)(bottom + 1) / h);
+    }
+
+    private async Task<(double L, double T, double R, double B)> BoxOfMask(string mask)
+    {
+        await Settle();
+        return await OnUi(() =>
+        {
+            var item = MaskItem(mask);
+            if (Process.PlaneOf(item) is null) throw new InvalidOperationException("The mask is not ready yet; try again in a moment.");
+            return BoxOf(item) ?? throw new InvalidOperationException("The mask selects nothing in the visible picture.");
+        });
+    }
+
+    public async Task<AutomationFraming> FrameMask(string mask, double margin, double? centerX = null, double? centerY = null)
+    {
+        await OnUi(() =>
+        {
+            RequirePhoto();
+            var adjust = Process.Adjust;
+            adjust.Apply((adjust.Value with { Zoom = 1, PanX = 0, PanY = 0 }).Normalized(), geometry: true);
+        });
+        var box = await BoxOfMask(mask);
+        await OnUi(() =>
+        {
+            double m = Math.Clamp(margin, 0, 1);
+            double bw = Math.Min(1, (box.R - box.L) * (1 + 2 * m)), bh = Math.Min(1, (box.B - box.T) * (1 + 2 * m));
+            double zoom = Math.Clamp(1 / Math.Max(bw, bh), 1, PhotoAdjust.MaxZoom);
+            double cx = Math.Clamp(centerX ?? (box.L + box.R) / 2, 0, 1), cy = Math.Clamp(centerY ?? (box.T + box.B) / 2, 0, 1);
+            var adjust = Process.Adjust;
+            adjust.Apply((adjust.Value with { Zoom = (float)zoom, PanX = (float)((cx - 0.5) * zoom), PanY = (float)((cy - 0.5) * zoom) }).Normalized(), geometry: true);
+        });
+        var after = await BoxOfMask(mask);
+        var cut = new List<string>();
+        if (after.L <= EdgeTouch) cut.Add("left");
+        if (after.T <= EdgeTouch) cut.Add("top");
+        if (after.R >= 1 - EdgeTouch) cut.Add("right");
+        if (after.B >= 1 - EdgeTouch) cut.Add("bottom");
+        var adjustments = await OnUi(Snapshot);
+        return new AutomationFraming(adjustments,
+            new Dictionary<string, double> { ["left"] = Math.Round(after.L, 3), ["top"] = Math.Round(after.T, 3), ["right"] = Math.Round(after.R, 3), ["bottom"] = Math.Round(after.B, 3) },
+            cut.Count == 0,
+            cut.Count == 0 ? null : $"The subject touches the {string.Join(" and ", cut)} edge: the original frame ends there (or the crop leaves no room to move that way), so it stays cut. Try another crop ratio or pick another photo.");
+    }
+
     private PhotoMask MaskItem(string mask)
     {
         var masks = Process.Masks;
@@ -394,7 +574,11 @@ public sealed class AppAutomation(MainWindowViewModel main)
             LocalKnobs.Where(k => k.Get(m.Adjust) != 0f).ToDictionary(k => k.Name, k => Math.Round((double)k.Get(m.Adjust), 2)),
             m.Components.Any(c => Process.StatusOf(c) is AiStatus.Unavailable or AiStatus.NotFound)
                 ? "AI model unavailable for this mask"
-                : null, Describe(m), CoverageOf(m), Math.Round(m.Softness))).ToList();
+                : null, Describe(m), CoverageOf(m), Math.Round(m.Softness),
+            BoxOf(m) is { } b
+                ? new Dictionary<string, double> { ["left"] = Math.Round(b.L, 3), ["top"] = Math.Round(b.T, 3), ["right"] = Math.Round(b.R, 3), ["bottom"] = Math.Round(b.B, 3),
+                    ["center_x"] = Math.Round((b.L + b.R) / 2, 3), ["center_y"] = Math.Round((b.T + b.B) / 2, 3) }
+                : null)).ToList();
     }
 
     public Task<IReadOnlyList<AutomationLook>> ListLooks() => OnUi<IReadOnlyList<AutomationLook>>(() =>
@@ -445,8 +629,22 @@ public sealed class AppAutomation(MainWindowViewModel main)
         return State();
     });
 
-    public async Task<string> Export(string? path)
+    public static IReadOnlyList<string> ExportSizeNames { get; } = ["original", "half", "square", "instagram", "story", "landscape"];
+
+    private static (PhSpectre.Rendering.ExportPreset Preset, bool Half) ExportSize(string? size) => size?.Trim().ToLowerInvariant() switch
     {
+        null or "" or "original" => (PhSpectre.Rendering.ExportPreset.Original, false),
+        "half" => (PhSpectre.Rendering.ExportPreset.Original, true),
+        "square" => (PhSpectre.Rendering.ExportPreset.Square, false),
+        "instagram" => (PhSpectre.Rendering.ExportPreset.InstagramPost, false),
+        "story" => (PhSpectre.Rendering.ExportPreset.Story, false),
+        "landscape" => (PhSpectre.Rendering.ExportPreset.TelegramLandscape, false),
+        _ => throw new InvalidOperationException($"Unknown size '{size}'. Known: {string.Join(", ", ExportSizeNames)}."),
+    };
+
+    public async Task<string> Export(string? path, string? size = null, int? quality = null)
+    {
+        var (preset, half) = ExportSize(size);
         var target = await OnUi(() =>
         {
             RequirePhoto();
@@ -456,7 +654,7 @@ public sealed class AppAutomation(MainWindowViewModel main)
         });
         var directory = Path.GetDirectoryName(target);
         if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
-        await OnUiAsync(() => Process.ExportAsync(target));
+        await OnUiAsync(() => Process.ExportAsync(target, null, (preset, half, quality is { } q ? Math.Clamp(q, 1, 100) : null)));
         if (!File.Exists(target))
             throw new InvalidOperationException(await OnUi(() => Process.ExportStatus is { Length: > 0 } s ? s : "Export failed."));
         return target;

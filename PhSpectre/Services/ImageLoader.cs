@@ -65,6 +65,19 @@ public static class ImageLoader
         return img;
     }
 
+    public static int? ReadIso(string path)
+    {
+        try
+        {
+            using var noDevelopment = RawDevelopment.Suppress();
+            var profile = ReadExifProfileForOrientation(path);
+            if (profile != null && profile.TryGetValue(ExifTag.ISOSpeedRatings, out var iso) && iso.Value is { Length: > 0 } values && values[0] > 0)
+                return values[0];
+        }
+        catch (Exception) { }
+        return null;
+    }
+
     private static ExifProfile? ReadExifProfileForOrientation(string path) =>
         HeifContainerReader.IsHeifFile(path)
             ? HeifContainerReader.TryReadExifProfile(path)

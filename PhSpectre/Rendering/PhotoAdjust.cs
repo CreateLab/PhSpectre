@@ -246,9 +246,14 @@ public sealed record PhotoAdjust
         Unsharp(img, ClaritySigma(photoLongSide), amount, midtones: true);
 
     internal static void Sharpen(Image<Rgb24> img, float amount, int photoLongSide) =>
-        Unsharp(img, SharpenSigma(photoLongSide), amount * SharpenGain, midtones: false);
+        Unsharp(img, SharpenSigma(photoLongSide), amount * SharpenGain, midtones: false, noiseSafe: true);
 
-    private static void Unsharp(Image<Rgb24> img, float sigma, float amount, bool midtones)
+    // Sharpening works on brightness only and ignores differences below this many levels, so it does not amplify colour speckle and fine noise.
+    private const float SharpenCoring = 2f;
+
+    private static float Core(float d, float t) => d > t ? d - t : d < -t ? d + t : 0f;
+
+    private static void Unsharp(Image<Rgb24> img, float sigma, float amount, bool midtones, bool noiseSafe = false)
     {
         using var blur = img.Clone(x => x.GaussianBlur(sigma));
         Parallel.For(0, img.Height, y =>
@@ -263,6 +268,12 @@ public sealed record PhotoAdjust
                 {
                     float luma = ToneMath.Luma(new System.Numerics.Vector3(p.R, p.G, p.B)) / 255f;
                     k *= MidtoneWeight(luma);
+                }
+                if (noiseSafe)
+                {
+                    float d = Core(0.299f * (p.R - b.R) + 0.587f * (p.G - b.G) + 0.114f * (p.B - b.B), SharpenCoring) * k;
+                    row[x] = new Rgb24(ToneMath.ToByte((p.R + d) / 255f), ToneMath.ToByte((p.G + d) / 255f), ToneMath.ToByte((p.B + d) / 255f));
+                    continue;
                 }
                 row[x] = new Rgb24(ToneMath.ToByte((p.R + (p.R - b.R) * k) / 255f), ToneMath.ToByte((p.G + (p.G - b.G) * k) / 255f), ToneMath.ToByte((p.B + (p.B - b.B) * k) / 255f));
             }

@@ -9,6 +9,7 @@ public static class HeifDesktopSupport
         var config = configuration ?? Configuration.Default;
         config.ImageFormatsManager.AddImageFormat(HeifImageFormat.Instance);
         config.ImageFormatsManager.AddImageFormatDetector(new HeifFormatDetector());
-        config.ImageFormatsManager.SetDecoder(HeifImageFormat.Instance, HeifPixelDecoder.Instance);
+        config.ImageFormatsManager.SetDecoder(HeifImageFormat.Instance,
+            OperatingSystem.IsMacOS() ? MacHeifDecoder.Instance : HeifPixelDecoder.Instance);
     }
 }

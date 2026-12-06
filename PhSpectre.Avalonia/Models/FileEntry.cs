@@ -1,5 +1,8 @@
+using System.Collections.Generic;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
+using PhSpectre.Localization;
+using PhSpectre.Rendering;
 
 namespace PhSpectre.Avalonia.Models;
 
@@ -17,6 +20,27 @@ public partial class FileEntry : ObservableObject
     [ObservableProperty] private bool _isExported;
 
     [ObservableProperty] private bool _isCurrent;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasQuality), nameof(QualityText), nameof(QualityDetails))]
+    private QualityScore? _quality;
+
+    public bool HasQuality => Quality != null;
+
+    public string QualityText => Quality?.Total.ToString() ?? "";
+
+    public string QualityDetails
+    {
+        get
+        {
+            if (Quality is not { } q) return "";
+            var lines = new List<string> { Loc.F("Sharpness {0}", q.Sharpness), Loc.F("Exposure {0}", q.Exposure) };
+            if (q.Noise is { } noise) lines.Add(Loc.F("Noise {0} (ISO {1})", noise, q.Iso));
+            if (q.Tilt is { } tilt) lines.Add(Loc.F("Level {0}", tilt));
+            if (q.HasFaces) lines.Add(Loc.T("Judged by the face"));
+            return string.Join('\n', lines);
+        }
+    }
 
     public FileEntry(string fileName, string fullPath)
     {

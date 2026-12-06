@@ -17,7 +17,7 @@ public partial class ProcessViewModel
     public bool ShowSlowAiDenoise => AiDenoiser.Fallback is { } fallback && AiDenoiser.Current is { State: AiDenoiseState.Unavailable } current
                                      && !ReferenceEquals(current, fallback.Denoiser);
 
-    private async Task CheckAiDenoiseAsync()
+    internal async Task CheckAiDenoiseAsync()
     {
         if (AiDenoiser.Current is not { State: AiDenoiseState.Unknown } denoiser) return;
         try

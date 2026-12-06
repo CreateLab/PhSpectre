@@ -384,7 +384,10 @@
                     <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding PhotosHeaderText}" Classes="section-title first"
                                    Margin="0,0,0,8"/>
-                        <ListBox x:Name="FilmstripBox" Grid.Row="1" Grid.Column="0" Classes="filmstrip" Height="84"
+                        <Button Grid.Row="0" Grid.Column="1" Classes="secondary" Height="30" Padding="12,0" FontSize="12" Margin="16,-4,4,6" VerticalAlignment="Top"
+                                Content="{Binding QualityButtonText}" Command="{Binding ToggleQualityOrderCommand}"
+                                IsVisible="{Binding CanRank}"/>
+                        <ListBox x:Name="FilmstripBox" Grid.Row="1" Grid.Column="0" Classes="filmstrip" Height="84" Padding="0,0,0,14"
                                      ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedFile}"
                                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
                                      ScrollViewer.VerticalScrollBarVisibility="Disabled"
@@ -401,6 +404,11 @@
                                                         IsVisible="{Binding IsExported}">
                                                     <materialIcons:MaterialIcon Kind="Check" Width="13" Height="13"
                                                                                  Foreground="{DynamicResource AccentInkBrush}"/>
+                                                </Border>
+                                                <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4" Padding="5,1"
+                                                        CornerRadius="8" Background="#AA000000" IsVisible="{Binding HasQuality}"
+                                                        ToolTip.Tip="{Binding QualityDetails}">
+                                                    <TextBlock Text="{Binding QualityText}" FontSize="11" FontWeight="SemiBold" Foreground="White"/>
                                                 </Border>
                                                 <CheckBox HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2"
                                                           MinWidth="0" MinHeight="0" Padding="0"

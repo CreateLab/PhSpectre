@@ -1,6 +1,7 @@
 using System;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Avalonia.Input;
@@ -109,7 +110,7 @@ public partial class MainWindow : Window
     private void OnFilmPressed(object? sender, PointerPressedEventArgs e)
     {
         if (e.Pointer.Type != PointerType.Mouse || !e.GetCurrentPoint(FilmstripBox).Properties.IsLeftButtonPressed) return;
-        if (e.Source is Visual v && v.FindAncestorOfType<CheckBox>(true) != null) return;
+        if (e.Source is Visual v && (v.FindAncestorOfType<CheckBox>(true) != null || v.FindAncestorOfType<ScrollBar>(true) != null)) return;
         if (FilmScroller is not { } sv) return;
 
         _dragStart = e.GetPosition(FilmstripBox);
