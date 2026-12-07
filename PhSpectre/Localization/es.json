@@ -856,6 +856,13 @@
   "Show the tools panel": "Mostrar el panel de herramientas",
   "Resize the panel": "Cambiar el ancho del panel",
   "Appearance": "Apariencia",
-  "MODES": "MODOS",
-  "Adds the mode to the switcher at the top. Edit is always there.": "Añade el modo al selector superior. Editar siempre está disponible."
+  "Modes": "Modos",
+  "Adds the mode to the switcher at the top. Edit is always there.": "Añade el modo al selector superior. Editar siempre está disponible.",
+  "Back": "Atrás",
+  "System|Light|Dark": "Sistema|Claro|Oscuro",
+  "Stack": "Apilado",
+  "Add frames": "Añadir fotogramas",
+  "Clear": "Borrar",
+  "Stacking…": "Apilando…",
+  "Add frames of one scene shot at different focus distances. They are merged into one sharp photo.": "Añade fotogramas de una escena tomados a distintas distancias de enfoque. Se combinan en una sola foto nítida."
 }

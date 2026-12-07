@@ -297,6 +297,14 @@ public partial class MainWindowViewModel : ViewModelBase
         PropertyChanged += (_, e) => { if (e.PropertyName is nameof(ShowSaveAllButton) or nameof(IdleButtonText)) SyncCardExport(); };
         SyncCardExport();
 
+        Settings.Stack.ResultPathFor = frames => Path.Combine(Path.GetDirectoryName(frames[0])!,
+            Path.GetFileNameWithoutExtension(frames[0]) + "_stack.jpg");
+        Settings.Stack.OpenResultAsync = path =>
+        {
+            LoadFolder(Path.GetDirectoryName(path)!);
+            SelectedFile = Files.FirstOrDefault(f => string.Equals(f.FullPath, path, StringComparison.OrdinalIgnoreCase));
+            return Task.CompletedTask;
+        };
         Settings.McpAutomation = new AppAutomation(this);
         SettingsStorage.Apply(Settings, SettingsStorage.Load());
         Settings.PropertyChanged += (_, e) =>

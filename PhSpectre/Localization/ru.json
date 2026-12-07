@@ -856,6 +856,13 @@
   "Show the tools panel": "Показать панель инструментов",
   "Resize the panel": "Изменить ширину панели",
   "Appearance": "Оформление",
-  "MODES": "РЕЖИМЫ",
-  "Adds the mode to the switcher at the top. Edit is always there.": "Добавляет режим в переключатель сверху. Правка есть всегда."
+  "Modes": "Режимы",
+  "Adds the mode to the switcher at the top. Edit is always there.": "Добавляет режим в переключатель сверху. Правка есть всегда.",
+  "Back": "Назад",
+  "System|Light|Dark": "Системная|Светлая|Тёмная",
+  "Stack": "Стекинг",
+  "Add frames": "Добавить кадры",
+  "Clear": "Очистить",
+  "Stacking…": "Склеиваю…",
+  "Add frames of one scene shot at different focus distances. They are merged into one sharp photo.": "Добавьте кадры одной сцены, снятые с разной дистанцией фокуса. Они сольются в одно резкое фото."
 }

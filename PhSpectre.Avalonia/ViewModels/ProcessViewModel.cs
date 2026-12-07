@@ -146,9 +146,6 @@ public partial class ProcessViewModel : ViewModelBase
 
     public void Refresh()
     {
-        if (!_libraryBuilt) RefreshLibrary(); else if (Items.Any(i => i.Thumb == null)) ScheduleThumbs();
-        if (Frames.Count == 0) LoadFrames();
-        if (FilmStyles.Count == 0) LoadFilmStyles();
         var entry = _settings.CurrentPhotoProvider?.Invoke();
         if (entry == null)
         {
@@ -156,6 +153,9 @@ public partial class ProcessViewModel : ViewModelBase
             ErrorText = "";
             return;
         }
+        if (!_libraryBuilt) RefreshLibrary(); else if (Items.Any(i => i.Thumb == null)) ScheduleThumbs();
+        if (Frames.Count == 0) LoadFrames();
+        if (FilmStyles.Count == 0) LoadFilmStyles();
         if (entry.FullPath == _loadedPath && Original != null) return;
         if (entry.FullPath == _loadingPath) return;
         _ = LoadPhotoAsync(entry.FullPath, entry.FileName);

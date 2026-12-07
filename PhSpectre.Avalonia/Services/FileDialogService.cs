@@ -70,6 +70,17 @@ public static class FileDialogService
         return [.. common, .. heif, .. raw];
     }
 
+    public static async Task<IReadOnlyList<string>> PickImagePathsAsync(TopLevel topLevel, string title)
+    {
+        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = true,
+            FileTypeFilter = [PhotoPickerFileType()]
+        });
+        return files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
+    }
+
     public static async Task<(Stream Stream, string FileName)?> PickImageAsync(TopLevel topLevel)
     {
         var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions

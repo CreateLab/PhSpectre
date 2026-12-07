@@ -61,7 +61,6 @@ public partial class MainViewModel : ViewModelBase
 
     public Func<Task<(Stream Stream, string FileName)?>>?              PickImageAsync  { get; set; }
     public Func<Task<IReadOnlyList<(Stream Stream, string FileName)>>>? PickImagesAsync { get; set; }
-    public Func<Task<IReadOnlyList<(Stream Stream, string FileName)>>>? PickStackFramesAsync { get; set; }
     public Func<string, string, Task<bool>>?                            SavePngAsync    { get; set; }
 
     private string?                  _lastFileName;
@@ -105,6 +104,8 @@ public partial class MainViewModel : ViewModelBase
             if (e.PropertyName != null && SettingsStorage.IsPersistedProperty(e.PropertyName))
                 SettingsStorage.Save(SettingsStorage.Capture(Settings));
         };
+        Settings.Stack.ResultPathFor = frames => PhotoTempFiles.New(Path.GetFileNameWithoutExtension(frames[0]) + "_stack.jpg");
+        Settings.Stack.OpenResultAsync = path => IngestFromStablePathAsync(path, Path.GetFileName(path), addToRecent: true);
         Settings.PhotosProvider = () => RecentPhotos;
         Settings.CurrentPhotoProvider = () => RecentPhotos.FirstOrDefault(r => r.IsCurrent);
         Settings.SelectPhotoAction = f => SelectRecentPhotoCommand.Execute(f);
@@ -171,7 +172,7 @@ public partial class MainViewModel : ViewModelBase
 
     public bool GoBack()
     {
-        if (Settings.IsSettingsOpen) { Settings.IsSettingsOpen = false; return true; }
+        if (Settings.CloseSettingsLayer()) return true;
         if (Settings.CloseCameraOverlay()) return true;
         if (ShowSheet && Settings.IsEditMode && Settings.Process.Masks.Compact) { Settings.Process.Masks.Compact = false; return true; }
         if (ShowSheet) { IsSheetOpen = false; return true; }
@@ -465,56 +466,6 @@ public partial class MainViewModel : ViewModelBase
         if (picked == null) return;
 
         await IngestNewPhotoAsync(picked.Value.Stream, picked.Value.FileName);
-    }
-
-    private bool _isStacking;
-
-    [RelayCommand]
-    private async Task StackPhotosAsync()
-    {
-        if (_isStacking || IsCollageMode || PickStackFramesAsync == null) return;
-        var picked = await PickStackFramesAsync();
-        if (picked == null || picked.Count == 0) return;
-
-        _isStacking = true;
-        IsGenerating = true;
-        ErrorMessage = null;
-        try
-        {
-            var frames = picked.OrderBy(p => p.FileName, StringComparer.OrdinalIgnoreCase).ToList();
-            var paths = new List<string>();
-            foreach (var (stream, fileName) in frames)
-            {
-                var tempPath = PhotoTempFiles.New(fileName);
-                await using (var fs = File.Create(tempPath))
-                    await stream.CopyToAsync(fs);
-                await stream.DisposeAsync();
-                paths.Add(tempPath);
-            }
-
-            if (paths.Count < 2)
-            {
-                ErrorMessage = Loc.T("Pick at least two frames to stack");
-                return;
-            }
-
-            var resultName = Path.GetFileNameWithoutExtension(frames[0].FileName) + "_stack.jpg";
-            var resultPath = PhotoTempFiles.New(resultName);
-            var options = new FocusStackOptions(Settings.IsMobile ? Settings.WorkingMaxDimension : 32768);
-            await FocusStackService.RenderAsync(paths, resultPath, options, null, CancellationToken.None);
-
-            IsGenerating = false;
-            await IngestFromStablePathAsync(resultPath, resultName, addToRecent: true);
-        }
-        catch (Exception ex)
-        {
-            ShowError("Focus stacking failed", ex);
-        }
-        finally
-        {
-            _isStacking = false;
-            IsGenerating = false;
-        }
     }
 
     private static async Task<FileEntry> BuildCollageEntryAsync(string tempPath, string fileName)

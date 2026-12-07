@@ -51,6 +51,7 @@ internal sealed class PersistedSettings
     public bool CameraExperimental { get; set; }
     public bool ShowCollageTab { get; set; }
     public bool ShowCameraTab { get; set; }
+    public bool ShowStackTab { get; set; }
     public int RestoreKeepLast { get; set; } = 20;
     public WorkingQuality WorkingQuality { get; set; } = WorkingQuality.Fast;
     public bool McpEnabled { get; set; }
@@ -85,7 +86,7 @@ internal static class SettingsStorage
         nameof(SettingsViewModel.HiddenRecipeFields), nameof(SettingsViewModel.RecipeVisibilityUserSet),
         nameof(SettingsViewModel.ColorScheme), nameof(SettingsViewModel.Language), nameof(SettingsViewModel.SaveFolder), nameof(SettingsViewModel.ShowInFolderAfterSave),
         nameof(SettingsViewModel.CameraExperimental), nameof(SettingsViewModel.RestoreKeepLast),
-        nameof(SettingsViewModel.ShowCollageTab), nameof(SettingsViewModel.ShowCameraTab),
+        nameof(SettingsViewModel.ShowCollageTab), nameof(SettingsViewModel.ShowCameraTab), nameof(SettingsViewModel.ShowStackTab),
         nameof(SettingsViewModel.WorkingQuality), nameof(SettingsViewModel.McpEnabled), nameof(SettingsViewModel.DevelopRaw),
         nameof(SettingsViewModel.ExportSrgb), nameof(SettingsViewModel.WatermarkText), nameof(SettingsViewModel.WatermarkCornerIndex),
         nameof(SettingsViewModel.WatermarkSize), nameof(SettingsViewModel.WatermarkOpacity),
@@ -133,6 +134,7 @@ internal static class SettingsStorage
         vm.ShowInFolderAfterSave = s.ShowInFolderAfterSave;
         vm.ShowCollageTab        = s.ShowCollageTab;
         vm.ShowCameraTab         = s.ShowCameraTab;
+        vm.ShowStackTab          = s.ShowStackTab;
         vm.CameraExperimental    = s.CameraExperimental;
         vm.RestoreKeepLast       = s.RestoreKeepLast;
         vm.WorkingQuality        = s.WorkingQuality;
@@ -187,6 +189,7 @@ internal static class SettingsStorage
         ShowInFolderAfterSave = vm.ShowInFolderAfterSave,
         ShowCollageTab      = vm.ShowCollageTab,
         ShowCameraTab       = vm.ShowCameraTab,
+        ShowStackTab        = vm.ShowStackTab,
         CameraExperimental  = vm.CameraExperimental,
         RestoreKeepLast     = vm.RestoreKeepLast,
         WorkingQuality      = vm.WorkingQuality,

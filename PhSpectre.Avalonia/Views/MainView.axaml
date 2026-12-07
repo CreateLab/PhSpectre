@@ -34,6 +34,7 @@
                         <ListBoxItem Content="{l:T 'mode::Edit'}"/>
                         <ListBoxItem Content="{l:T 'Collage'}" IsVisible="{Binding Settings.ShowCollageMode}"/>
                         <ListBoxItem Content="{l:T 'Camera'}" IsVisible="{Binding Settings.ShowCameraMode}"/>
+                        <ListBoxItem Content="{l:T 'Stack'}" IsVisible="{Binding Settings.ShowStackMode}"/>
                     </ListBox>
 
                     <ListBox Grid.ColumnSpan="3" Classes="seg touch compact" Margin="0,0,100,0" VerticalAlignment="Center"
@@ -41,6 +42,7 @@
                         <ListBoxItem Content="{l:T 'mode::Edit'}"/>
                         <ListBoxItem Content="{l:T 'Collage'}" IsVisible="{Binding Settings.ShowCollageMode}"/>
                         <ListBoxItem Content="{l:T 'Camera'}" IsVisible="{Binding Settings.ShowCameraMode}"/>
+                        <ListBoxItem Content="{l:T 'Stack'}" IsVisible="{Binding Settings.ShowStackMode}"/>
                     </ListBox>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10"
@@ -52,15 +54,13 @@
                         </Button>
                         <local:IconButton Width="40" Height="40" Command="{Binding PickMainPhotoCommand}"
                                 ToolTip.Tip="{l:T 'Pick a photo'}" Icon="FolderOutline" IconSize="20"/>
-                        <local:IconButton Width="40" Height="40" Command="{Binding StackPhotosCommand}"
-                                ToolTip.Tip="{l:T 'Focus stack'}" Icon="LayersOutline" IconSize="20"/>
                         <local:ActionButton Classes="cta" Padding="18,0" Height="40" IsVisible="{Binding ShowTabletExport}"
                                 Command="{Binding OpenExportCommand}" Icon="TrayArrowDown" IconSize="18" Text="{l:T 'Export'}"/>
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding !Settings.IsCameraMode}">
+            <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding Settings.ShowMainArea}">
 
                 <Panel Grid.Column="0" IsVisible="{Binding IsWide}">
                     <views:EditToolRail DataContext="{Binding Settings.Process}" IsVisible="{Binding Settings.IsEditMode}"/>
@@ -319,6 +319,9 @@
                 </Border>
             </Grid>
             <views:CameraModeView Grid.Row="1" DataContext="{Binding Settings}" IsVisible="{Binding IsCameraMode}"/>
+            <Panel Grid.Row="1" Background="{DynamicResource BackgroundBrush}" IsVisible="{Binding Settings.IsStackMode}">
+                <views:StackModeView DataContext="{Binding Settings.Stack}"/>
+            </Panel>
             <views:AppSettingsView Grid.Row="1" ZIndex="40" DataContext="{Binding Settings}" IsVisible="{Binding IsSettingsOpen}"/>
         </Grid>
 

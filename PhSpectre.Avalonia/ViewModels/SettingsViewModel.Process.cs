@@ -40,13 +40,14 @@ public partial class SettingsViewModel
     partial void OnFrameNoticeChanged(string value) { OnPropertyChanged(nameof(HasFrameNotice)); OnPropertyChanged(nameof(CanUndoFrameSwitch)); }
 
     private bool IsCollageLike => ShowCollageOptions || ExportMode is ExportMode.Collage or ExportMode.CollageInfoOnly;
-    public bool IsEditMode => !IsCameraMode && !IsCollageLike;
+    public bool IsEditMode => !IsCameraMode && !IsStackMode && !IsCollageLike;
+    public bool ShowMainArea => !IsCameraMode && !IsStackMode;
 
     private bool CardTypeSelected => FrameType is FrameType.Card or FrameType.RecipeCard;
 
     public bool IsProcessMode => IsEditMode && !(CardTypeSelected && EditTab != 0);
 
-    public bool ShowCardBody => !IsCameraMode && !IsProcessMode;
+    public bool ShowCardBody => !IsCameraMode && !IsStackMode && !IsProcessMode;
 
     public bool FrameIsBorder => FrameType == FrameType.Border;
     public bool FrameIsFilm => FrameType == FrameType.Film;
@@ -85,7 +86,7 @@ public partial class SettingsViewModel
     private void RaiseLayoutChanged()
     {
         OnPropertyChanged(nameof(TopModeIndex)); OnPropertyChanged(nameof(TopModeSelection));
-        OnPropertyChanged(nameof(IsEditMode)); OnPropertyChanged(nameof(IsProcessMode));
+        OnPropertyChanged(nameof(IsEditMode)); OnPropertyChanged(nameof(IsProcessMode)); OnPropertyChanged(nameof(ShowMainArea));
         OnPropertyChanged(nameof(ShowCardBody)); OnPropertyChanged(nameof(FrameIsBorder));
             OnPropertyChanged(nameof(FrameIsFilm));
             OnPropertyChanged(nameof(ShowCardHint));OnPropertyChanged(nameof(FrameIsCardType));

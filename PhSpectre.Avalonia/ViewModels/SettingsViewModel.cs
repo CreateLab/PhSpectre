@@ -468,8 +468,9 @@ public partial class SettingsViewModel : ViewModelBase
         || name is nameof(ActiveTab) or nameof(ActiveTabIndex) or nameof(IsStyleTab) or nameof(IsContentTab)
             or nameof(IsExportTab) or nameof(IsRecipeEditorOpen) or nameof(ShowDiscardConfirm)
             or nameof(HasPhoto) or nameof(ShowNoRecipeHint) or nameof(IsMetadataEditorExpanded)
-            or nameof(CameraExperimental) or nameof(IsCameraMode) or nameof(IsSettingsOpen)
-            or nameof(ShowCollageTab) or nameof(ShowCameraTab) or nameof(ShowCollageMode) or nameof(ShowCameraMode) or nameof(ShowTopModes) or nameof(RestoreKeepLast) or nameof(RestoreKeepIndex)
+            or nameof(CameraExperimental) or nameof(IsCameraMode) or nameof(IsStackMode) or nameof(ShowMainArea) or nameof(IsSettingsOpen) or nameof(SettingsPage) or nameof(SettingsTitle)
+            or nameof(IsSettingsHome) or nameof(IsSettingsAppearance) or nameof(IsSettingsModes) or nameof(IsSettingsPhotos) or nameof(IsSettingsMcp)
+            or nameof(ShowCollageTab) or nameof(ShowCameraTab) or nameof(ShowStackTab) or nameof(ShowStackMode) or nameof(ColorSchemeIndex) or nameof(ShowCollageMode) or nameof(ShowCameraMode) or nameof(ShowTopModes) or nameof(RestoreKeepLast) or nameof(RestoreKeepIndex)
             or nameof(RecipeStatusText) or nameof(HasRecipeStatus)
         || name is "CardTopIndex" or "CardTabIndex" or "FrameTypeIndex" or "CardShowsOptions"
             or "CardTabsVisible" or "ShowLegacyInspector" or "ShowLegacyExport"
@@ -604,8 +605,15 @@ public partial class SettingsViewModel : ViewModelBase
     public bool IsColorSchemeLight  => ColorScheme == AppColorScheme.Light;
     public bool IsColorSchemeDark   => ColorScheme == AppColorScheme.Dark;
 
+    public int ColorSchemeIndex
+    {
+        get => (int)ColorScheme;
+        set { if (value >= 0) ColorScheme = (AppColorScheme)value; }
+    }
+
     partial void OnColorSchemeChanged(AppColorScheme value)
     {
+        OnPropertyChanged(nameof(ColorSchemeIndex));
         OnPropertyChanged(nameof(IsColorSchemeSystem));
         OnPropertyChanged(nameof(IsColorSchemeLight));
         OnPropertyChanged(nameof(IsColorSchemeDark));
@@ -656,13 +664,63 @@ public partial class SettingsViewModel : ViewModelBase
     public bool IsPaletteSwitchVisible => ExportMode != ExportMode.Recipe;
 
     [ObservableProperty] private bool _isCameraMode;
+    [ObservableProperty] private bool _isStackMode;
+
+    partial void OnIsStackModeChanged(bool value) => RaiseLayoutChanged();
     [ObservableProperty] private bool _isSettingsOpen;
+    [ObservableProperty] private int _settingsPage = -1;
+
+    public bool IsSettingsHome => SettingsPage < 0;
+    public bool IsSettingsAppearance => SettingsPage == 0;
+    public bool IsSettingsModes => SettingsPage == 1;
+    public bool IsSettingsPhotos => SettingsPage == 2;
+    public bool IsSettingsMcp => SettingsPage == 3;
+    public bool ShowPhotosSettings => RawDevelopAvailable || IsMobile;
+    public string SettingsTitle => SettingsPage switch
+    {
+        0 => Loc.T("Appearance"),
+        1 => Loc.T("Modes"),
+        2 => Loc.T("Photos"),
+        3 => "MCP",
+        _ => Loc.T("SETTINGS"),
+    };
+
+    partial void OnSettingsPageChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsSettingsHome));
+        OnPropertyChanged(nameof(IsSettingsAppearance));
+        OnPropertyChanged(nameof(IsSettingsModes));
+        OnPropertyChanged(nameof(IsSettingsPhotos));
+        OnPropertyChanged(nameof(IsSettingsMcp));
+        OnPropertyChanged(nameof(SettingsTitle));
+    }
+
+    partial void OnIsSettingsOpenChanged(bool value)
+    {
+        if (!value) SettingsPage = -1;
+    }
 
     [RelayCommand]
     private void OpenSettings() => IsSettingsOpen = !IsSettingsOpen;
 
     [RelayCommand]
     private void CloseSettings() => IsSettingsOpen = false;
+
+    [RelayCommand]
+    private void OpenSettingsPage(string page) => SettingsPage = int.Parse(page);
+
+    [RelayCommand]
+    private void SettingsBack()
+    {
+        if (SettingsPage >= 0) SettingsPage = -1; else IsSettingsOpen = false;
+    }
+
+    public bool CloseSettingsLayer()
+    {
+        if (!IsSettingsOpen) return false;
+        SettingsBack();
+        return true;
+    }
 
     partial void OnIsCameraModeChanged(bool value)
     {
@@ -671,7 +729,7 @@ public partial class SettingsViewModel : ViewModelBase
         else if (IsProcessMode) Process.Refresh();
     }
 
-    public int TopModeIndex => IsCameraMode || _camera?.SetupOpen == true ? 2 : IsCollageLike ? 1 : 0;
+    public int TopModeIndex => IsStackMode ? 3 : IsCameraMode || _camera?.SetupOpen == true ? 2 : IsCollageLike ? 1 : 0;
 
     public int TopModeSelection
     {
@@ -688,6 +746,13 @@ public partial class SettingsViewModel : ViewModelBase
     [RelayCommand]
     private void SelectTopMode(int index)
     {
+        if (index == 3)
+        {
+            IsCameraMode = false;
+            IsStackMode = true;
+            return;
+        }
+        IsStackMode = false;
         if (index == 2)
         {
             if (!CameraSupported) return;

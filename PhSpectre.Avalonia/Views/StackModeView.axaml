@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:PhSpectre.Avalonia.Localization"
+             xmlns:vm="using:PhSpectre.Avalonia.ViewModels"
+             xmlns:models="using:PhSpectre.Avalonia.Models"
+             xmlns:local="using:PhSpectre.Avalonia.Views"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             x:Class="PhSpectre.Avalonia.Views.StackModeView"
+             x:DataType="vm:StackViewModel">
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="20,16">
+
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Text="{l:T 'Focus stack'}" Classes="section-title first" Margin="0"/>
+            <TextBlock Classes="hint" TextWrapping="Wrap"
+                       Text="{l:T 'Add frames of one scene shot at different focus distances. They are merged into one sharp photo.'}"/>
+        </StackPanel>
+
+        <Panel Grid.Row="1" Margin="0,16">
+            <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+                <materialIcons:MaterialIcon Kind="LayersOutline" Width="48" Height="48" HorizontalAlignment="Center"
+                                            Foreground="{DynamicResource TextMutedBrush}"/>
+                <Button Classes="cta" Padding="20,0" Height="44" HorizontalAlignment="Center" Command="{Binding AddFramesCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <materialIcons:MaterialIcon Kind="Plus" Width="18" Height="18"/>
+                        <TextBlock Text="{l:T 'Add frames'}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <ScrollViewer IsVisible="{Binding HasFrames}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="Tray" ItemsSource="{Binding Frames}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="models:FileEntry">
+                            <Border Width="104" Height="104" Margin="0,0,10,10" CornerRadius="10" ClipToBounds="True"
+                                    Background="{DynamicResource SurfaceBrush}">
+                                <Panel>
+                                    <Image Source="{Binding ThumbnailBitmap}" Stretch="UniformToFill"/>
+                                    <Button Classes="tray-overlay" Width="28" Height="28" Padding="0"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4"
+                                            Command="{Binding #Tray.((vm:StackViewModel)DataContext).RemoveFrameCommand}"
+                                            CommandParameter="{Binding}" AutomationProperties.Name="{l:T 'Close'}">
+                                        <materialIcons:MaterialIcon Kind="Close" Width="14" Height="14" Foreground="White"/>
+                                    </Button>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                Margin="4" Spacing="2">
+                                        <Button Classes="tray-overlay" Width="28" Height="28" Padding="0"
+                                                Command="{Binding #Tray.((vm:StackViewModel)DataContext).MoveFrameUpCommand}"
+                                                CommandParameter="{Binding}">
+                                            <materialIcons:MaterialIcon Kind="ChevronLeft" Width="16" Height="16" Foreground="White"/>
+                                        </Button>
+                                        <Button Classes="tray-overlay" Width="28" Height="28" Padding="0"
+                                                Command="{Binding #Tray.((vm:StackViewModel)DataContext).MoveFrameDownCommand}"
+                                                CommandParameter="{Binding}">
+                                            <materialIcons:MaterialIcon Kind="ChevronRight" Width="16" Height="16" Foreground="White"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Panel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Panel>
+
+        <StackPanel Grid.Row="2" Spacing="10">
+            <TextBlock Classes="hint" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
+                       IsVisible="{Binding HasError}" Text="{Binding ErrorText}"/>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsBusy}">
+                <materialIcons:MaterialIcon Kind="Loading" Width="16" Height="16"/>
+                <TextBlock Text="{l:T 'Stacking…'}" Classes="hint" VerticalAlignment="Center"/>
+            </StackPanel>
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto" IsVisible="{Binding HasFrames}">
+                <Button Classes="secondary" Height="40" Padding="14,0" Command="{Binding AddFramesCommand}" IsEnabled="{Binding !IsBusy}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <materialIcons:MaterialIcon Kind="Plus" Width="16" Height="16"/>
+                        <TextBlock Text="{l:T 'Add frames'}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="1" Classes="link" Margin="8,0,0,0" Command="{Binding ClearCommand}" IsEnabled="{Binding !IsBusy}">
+                    <TextBlock Text="{l:T 'Clear'}"/>
+                </Button>
+                <Button Grid.Column="3" Classes="cta" Height="40" Padding="22,0" MinWidth="110"
+                        Command="{Binding RunCommand}">
+                    <TextBlock Text="{l:T 'Stack'}" HorizontalAlignment="Center"/>
+                </Button>
+            </Grid>
+        </StackPanel>
+    </Grid>
+</UserControl>

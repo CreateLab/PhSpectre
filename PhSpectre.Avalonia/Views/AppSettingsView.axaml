@@ -6,67 +6,133 @@
              xmlns:local="using:PhSpectre.Avalonia.Views"
              x:Class="PhSpectre.Avalonia.Views.AppSettingsView"
              x:DataType="vm:SettingsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Button.nav-row">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="MinHeight" Value="56"/>
+            <Setter Property="Padding" Value="14,8"/>
+        </Style>
+    </UserControl.Styles>
+
     <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,1,0">
         <Grid RowDefinitions="Auto,*">
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="16,12,8,4">
-                <TextBlock Text="{l:T 'SETTINGS'}" Classes="section-title first" VerticalAlignment="Center" Margin="0"/>
-                <local:IconButton Grid.Column="1" Width="36" Height="36" Command="{Binding CloseSettingsCommand}"
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="8,10,8,4">
+                <local:IconButton Width="36" Height="36" Command="{Binding SettingsBackCommand}"
+                                  IsVisible="{Binding !IsSettingsHome}"
+                                  ToolTip.Tip="{l:T 'Back'}" AutomationProperties.Name="{l:T 'Back'}" Icon="ChevronLeft" IconSize="20"/>
+                <TextBlock Grid.Column="1" Text="{Binding SettingsTitle}" Classes="section-title first"
+                           VerticalAlignment="Center" Margin="8,0"/>
+                <local:IconButton Grid.Column="2" Width="36" Height="36" Command="{Binding CloseSettingsCommand}"
                                   ToolTip.Tip="{l:T 'Close'}" AutomationProperties.Name="{l:T 'Close'}" Icon="Close" IconSize="18"/>
             </Grid>
+
             <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Spacing="2" Margin="16,4,16,24">
-                    <TextBlock Text="{l:T 'Appearance'}" Classes="section-title first" Margin="0,8,0,6"/>
-                    <RadioButton Content="{l:T 'System'}" GroupName="theme" MinHeight="40"
-                                 IsChecked="{Binding IsColorSchemeSystem, Mode=OneWay}"
-                                 Command="{Binding SetColorSchemeCommand}"
-                                 CommandParameter="{x:Static vm:AppColorScheme.System}"/>
-                    <RadioButton Content="{l:T 'theme::Light'}" GroupName="theme" MinHeight="40"
-                                 IsChecked="{Binding IsColorSchemeLight, Mode=OneWay}"
-                                 Command="{Binding SetColorSchemeCommand}"
-                                 CommandParameter="{x:Static vm:AppColorScheme.Light}"/>
-                    <RadioButton Content="{l:T 'theme::Dark'}" GroupName="theme" MinHeight="40"
-                                 IsChecked="{Binding IsColorSchemeDark, Mode=OneWay}"
-                                 Command="{Binding SetColorSchemeCommand}"
-                                 CommandParameter="{x:Static vm:AppColorScheme.Dark}"/>
-                    <TextBlock Classes="hint" Margin="0,4" TextWrapping="Wrap"
-                               Text="{l:T 'Applies to the app. The exported card has its own theme in Style → Card.'}"/>
+                <Panel Margin="16,4,16,24">
 
-                    <TextBlock Text="{l:T 'LANGUAGE'}" Classes="section-title first" Margin="0,14,0,6"/>
-                    <ComboBox ItemsSource="{Binding LanguageLabels}" SelectedIndex="{Binding LanguageIndex}"
-                              HorizontalAlignment="Stretch" MinHeight="40"
-                              AutomationProperties.Name="{l:T 'LANGUAGE'}"/>
-                    <TextBlock Classes="hint" Margin="0,4" TextWrapping="Wrap"
-                               Text="{l:T 'Restart the app to change the language.'}"/>
-
-                    <TextBlock Text="{l:T 'MODES'}" Classes="section-title first" Margin="0,14,0,6"/>
-                    <Grid Classes="row" ColumnDefinitions="*,Auto" MinHeight="40">
-                        <TextBlock Text="{l:T 'Collage'}" Classes="row" VerticalAlignment="Center"/>
-                        <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding ShowCollageTab}"
-                                      AutomationProperties.Name="{l:T 'Collage'}"/>
-                    </Grid>
-                    <Grid Classes="row" ColumnDefinitions="*,Auto" MinHeight="40" IsVisible="{Binding CameraSupported}">
-                        <TextBlock Text="{l:T 'Camera'}" Classes="row" VerticalAlignment="Center"/>
-                        <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding ShowCameraTab}"
-                                      AutomationProperties.Name="{l:T 'Camera'}"/>
-                    </Grid>
-                    <TextBlock Classes="hint" Margin="0,4" TextWrapping="Wrap"
-                               Text="{l:T 'Adds the mode to the switcher at the top. Edit is always there.'}"/>
-
-                    <StackPanel IsVisible="{Binding RawDevelopAvailable}" Spacing="2">
-                        <TextBlock Text="{l:T 'RAW FILES'}" Classes="section-title first" Margin="0,14,0,6"/>
-                        <Grid Classes="row" ColumnDefinitions="*,Auto" MinHeight="40">
-                            <TextBlock Text="{l:T 'Develop RAW'}" Classes="row" VerticalAlignment="Center"/>
-                            <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding DevelopRaw}"
-                                          AutomationProperties.Name="{l:T 'Develop RAW'}"/>
-                        </Grid>
-                        <TextBlock Classes="hint" Margin="0,4" TextWrapping="Wrap"
-                                   Text="{l:T 'Off: the JPEG the camera saved inside the RAW, with its film simulation. On: develops the sensor data, with more room in highlights and shadows, but opens slower. Applies to photos you open next.'}"/>
+                    <StackPanel Spacing="8" IsVisible="{Binding IsSettingsHome}">
+                        <Button Classes="secondary nav-row" Command="{Binding OpenSettingsPageCommand}" CommandParameter="0">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <materialIcons:MaterialIcon Kind="PaletteOutline" Width="20" Height="20" Margin="0,0,12,0"/>
+                                <TextBlock Grid.Column="1" Text="{l:T 'Appearance'}" VerticalAlignment="Center"/>
+                                <materialIcons:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="18" Height="18"/>
+                            </Grid>
+                        </Button>
+                        <Button Classes="secondary nav-row" Command="{Binding OpenSettingsPageCommand}" CommandParameter="1">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <materialIcons:MaterialIcon Kind="ViewDashboardOutline" Width="20" Height="20" Margin="0,0,12,0"/>
+                                <TextBlock Grid.Column="1" Text="{l:T 'Modes'}" VerticalAlignment="Center"/>
+                                <materialIcons:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="18" Height="18"/>
+                            </Grid>
+                        </Button>
+                        <Button Classes="secondary nav-row" Command="{Binding OpenSettingsPageCommand}" CommandParameter="2"
+                                IsVisible="{Binding ShowPhotosSettings}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <materialIcons:MaterialIcon Kind="ImageOutline" Width="20" Height="20" Margin="0,0,12,0"/>
+                                <TextBlock Grid.Column="1" Text="{l:T 'Photos'}" VerticalAlignment="Center"/>
+                                <materialIcons:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="18" Height="18"/>
+                            </Grid>
+                        </Button>
+                        <Button Classes="secondary nav-row" Command="{Binding OpenSettingsPageCommand}" CommandParameter="3"
+                                IsVisible="{Binding McpAvailable}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <materialIcons:MaterialIcon Kind="Robot" Width="20" Height="20" Margin="0,0,12,0"/>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="MCP"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{DynamicResource SuccessBrush}"
+                                                 IsVisible="{Binding McpRunning}"/>
+                                        <Ellipse Width="8" Height="8" VerticalAlignment="Center" Fill="{DynamicResource WarningBrush}"
+                                                 IsVisible="{Binding McpFailed}"/>
+                                        <TextBlock Text="{Binding McpStatusText}" Classes="hint"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <materialIcons:MaterialIcon Grid.Column="2" Kind="ChevronRight" Width="18" Height="18"/>
+                            </Grid>
+                        </Button>
                     </StackPanel>
 
-                    <StackPanel IsVisible="{Binding McpAvailable}" Spacing="2">
-                        <TextBlock Text="MCP" Classes="section-title first" Margin="0,14,0,6"/>
-                        <Grid Classes="row" ColumnDefinitions="*,Auto" MinHeight="40">
-                            <TextBlock Text="{Binding McpStatusText}" Classes="row" VerticalAlignment="Center"/>
+                    <StackPanel Spacing="2" IsVisible="{Binding IsSettingsAppearance}">
+                        <local:SegmentedControl Labels="{l:T 'System|Light|Dark'}" SelectedIndex="{Binding ColorSchemeIndex}"
+                                                AutomationProperties.Name="{l:T 'Appearance'}"/>
+                        <TextBlock Classes="hint" Margin="0,4" TextWrapping="Wrap"
+                                   Text="{l:T 'Applies to the app. The exported card has its own theme in Style → Card.'}"/>
+                        <TextBlock Text="{l:T 'LANGUAGE'}" Classes="section-title first" Margin="0,14,0,6"/>
+                        <ComboBox ItemsSource="{Binding LanguageLabels}" SelectedIndex="{Binding LanguageIndex}"
+                                  HorizontalAlignment="Stretch" MinHeight="40"
+                                  AutomationProperties.Name="{l:T 'LANGUAGE'}"/>
+                        <TextBlock Classes="hint" Margin="0,4" TextWrapping="Wrap"
+                                   Text="{l:T 'Restart the app to change the language.'}"/>
+                    </StackPanel>
+
+                    <StackPanel Spacing="2" IsVisible="{Binding IsSettingsModes}">
+                        <Grid ColumnDefinitions="*,Auto" MinHeight="40">
+                            <TextBlock Text="{l:T 'Collage'}" Classes="row" VerticalAlignment="Center"/>
+                            <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding ShowCollageTab}"
+                                          AutomationProperties.Name="{l:T 'Collage'}"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" MinHeight="40" IsVisible="{Binding CameraSupported}">
+                            <TextBlock Text="{l:T 'Camera'}" Classes="row" VerticalAlignment="Center"/>
+                            <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding ShowCameraTab}"
+                                          AutomationProperties.Name="{l:T 'Camera'}"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" MinHeight="40">
+                            <TextBlock Text="{l:T 'Focus stack'}" Classes="row" VerticalAlignment="Center"/>
+                            <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding ShowStackTab}"
+                                          AutomationProperties.Name="{l:T 'Focus stack'}"/>
+                        </Grid>
+                        <TextBlock Classes="hint" Margin="0,4" TextWrapping="Wrap"
+                                   Text="{l:T 'Adds the mode to the switcher at the top. Edit is always there.'}"/>
+                    </StackPanel>
+
+                    <StackPanel Spacing="2" IsVisible="{Binding IsSettingsPhotos}">
+                        <StackPanel IsVisible="{Binding RawDevelopAvailable}" Spacing="2">
+                            <Grid ColumnDefinitions="*,Auto" MinHeight="40">
+                                <TextBlock Text="{l:T 'Develop RAW'}" Classes="row" VerticalAlignment="Center"/>
+                                <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding DevelopRaw}"
+                                              AutomationProperties.Name="{l:T 'Develop RAW'}"/>
+                            </Grid>
+                            <TextBlock Classes="hint" Margin="0,4" TextWrapping="Wrap"
+                                       Text="{l:T 'Off: the JPEG the camera saved inside the RAW, with its film simulation. On: develops the sensor data, with more room in highlights and shadows, but opens slower. Applies to photos you open next.'}"/>
+                        </StackPanel>
+                        <StackPanel IsVisible="{Binding IsMobile}" Spacing="6" Margin="0,10,0,0">
+                            <TextBlock Text="{l:T 'WORKING QUALITY'}" Classes="section-title first"/>
+                            <local:SegmentedControl Labels="{l:T 'Fast|Balanced|Best'}" SelectedIndex="{Binding WorkingQualityIndex}"/>
+                            <TextBlock Classes="hint" TextWrapping="Wrap"
+                                       Text="{l:T 'Fast 2000 px · Balanced 3400 px · Best 4800 px. Previews are built from a downscaled copy; saved photos stay full size.'}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Spacing="2" IsVisible="{Binding IsSettingsMcp}">
+                        <Grid ColumnDefinitions="*,Auto" MinHeight="40">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Ellipse Width="10" Height="10" VerticalAlignment="Center" Fill="{DynamicResource SuccessBrush}"
+                                         IsVisible="{Binding McpRunning}"/>
+                                <Ellipse Width="10" Height="10" VerticalAlignment="Center" Fill="{DynamicResource WarningBrush}"
+                                         IsVisible="{Binding McpFailed}"/>
+                                <TextBlock Text="{Binding McpStatusText}" Classes="row" VerticalAlignment="Center"/>
+                            </StackPanel>
                             <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding McpEnabled}"
                                           AutomationProperties.Name="MCP"/>
                         </Grid>
@@ -78,14 +144,7 @@
                         <TextBlock Classes="hint" Margin="0,4" TextWrapping="Wrap"
                                    Text="{l:T 'Only programs on this computer can connect.'}"/>
                     </StackPanel>
-
-                    <StackPanel IsVisible="{Binding IsMobile}" Spacing="6" Margin="0,14,0,0">
-                        <TextBlock Text="{l:T 'WORKING QUALITY'}" Classes="section-title first"/>
-                        <local:SegmentedControl Labels="{l:T 'Fast|Balanced|Best'}" SelectedIndex="{Binding WorkingQualityIndex}"/>
-                        <TextBlock Classes="hint" TextWrapping="Wrap"
-                                   Text="{l:T 'Fast 2000 px · Balanced 3400 px · Best 4800 px. Previews are built from a downscaled copy; saved photos stay full size.'}"/>
-                    </StackPanel>
-                </StackPanel>
+                </Panel>
             </ScrollViewer>
         </Grid>
     </Border>

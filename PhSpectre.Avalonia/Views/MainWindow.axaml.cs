@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Avalonia.Input;
 using PhSpectre.Avalonia.Services;
+using PhSpectre.Localization;
 using PhSpectre.Avalonia.ViewModels;
 
 namespace PhSpectre.Avalonia.Views;
@@ -80,6 +81,7 @@ public partial class MainWindow : Window
         if (DataContext is not MainWindowViewModel vm) return;
         var topLevel = TopLevel.GetTopLevel(this)!;
         vm.PickFolderAsync      = () => FileDialogService.PickFolderAsync(topLevel);
+        vm.Settings.Stack.PickFramesAsync = () => FileDialogService.PickImagePathsAsync(topLevel, Loc.T("Select focus stack frames"));
         vm.SavePngAsync         = (name, dir) => FileDialogService.SavePngAsync(topLevel, name, dir);
         vm.PickBatchFolderAsync = defaultDir => FileDialogService.PickExportFolderAsync(topLevel, defaultDir);
         vm.OpenUrlAsync         = url => topLevel.Launcher.LaunchUriAsync(new Uri(url));

@@ -1,5 +1,7 @@
 using PhSpectre.Localization;
 using System;
+using System.Collections.Generic;
+using System.IO;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -74,7 +76,20 @@ public partial class MainView : UserControl
         // Resolved per call: on Android there is no TopLevel yet when the DataContext is set.
         vm.PickImageAsync  = () => FileDialogService.PickImageAsync(RequireTopLevel());
         vm.PickImagesAsync = () => FileDialogService.PickImagesAsync(RequireTopLevel());
-        vm.PickStackFramesAsync = () => FileDialogService.PickImagesAsync(RequireTopLevel(), Loc.T("Select focus stack frames"));
+        vm.Settings.Stack.PickFramesAsync = async () =>
+        {
+            var picked = await FileDialogService.PickImagesAsync(RequireTopLevel(), Loc.T("Select focus stack frames"));
+            var paths = new List<string>();
+            foreach (var (stream, fileName) in picked)
+            {
+                var tempPath = PhotoTempFiles.New(fileName);
+                await using (var fs = File.Create(tempPath))
+                    await stream.CopyToAsync(fs);
+                await stream.DisposeAsync();
+                paths.Add(tempPath);
+            }
+            return paths;
+        };
         vm.SavePngAsync    = (name, path) => FileDialogService.SavePngFromFileAsync(RequireTopLevel(), name, path);
         vm.Settings.OpenUrlAsync = url => RequireTopLevel().Launcher.LaunchUriAsync(new Uri(url));
     }

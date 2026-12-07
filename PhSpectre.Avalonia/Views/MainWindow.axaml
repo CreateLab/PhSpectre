@@ -64,6 +64,12 @@
                             <TextBlock Text="{l:T 'Camera'}"/>
                         </StackPanel>
                     </ListBoxItem>
+                    <ListBoxItem IsVisible="{Binding Settings.ShowStackMode}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <materialIcons:MaterialIcon Kind="LayersOutline" Width="16" Height="16"/>
+                            <TextBlock Text="{l:T 'Stack'}"/>
+                        </StackPanel>
+                    </ListBoxItem>
                 </ListBox>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10"
@@ -128,7 +134,7 @@
         <views:AppSettingsView Grid.Row="1" Width="340" HorizontalAlignment="Left" ZIndex="40"
                                DataContext="{Binding Settings}" IsVisible="{Binding IsSettingsOpen}"/>
 
-        <Grid Grid.Row="1" IsVisible="{Binding !Settings.IsCameraMode}">
+        <Grid Grid.Row="1" IsVisible="{Binding Settings.ShowMainArea}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*" MinWidth="320"/>
@@ -439,6 +445,9 @@
         </Grid>
 
         <views:CameraModeView Grid.Row="1" DataContext="{Binding Settings}" IsVisible="{Binding IsCameraMode}"/>
+        <Panel Grid.Row="1" Background="{DynamicResource BackgroundBrush}" IsVisible="{Binding Settings.IsStackMode}">
+            <views:StackModeView DataContext="{Binding Settings.Stack}"/>
+        </Panel>
 
         <views:CameraOverlay Grid.RowSpan="2" DataContext="{Binding Settings}"/>
     </Grid>
