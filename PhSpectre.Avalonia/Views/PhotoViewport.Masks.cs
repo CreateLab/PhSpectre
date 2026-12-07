@@ -140,10 +140,13 @@ public sealed partial class PhotoViewport
         if (!vm.SpotToolShown || vm.ScreenMapping() is not { } map) return;
         var (w, h) = vm.SourceSize;
         double longSide = map.PixelSize * Math.Max(w, h);
+        var lens = LensWarp.For(vm.Adjust.Value, w, h);
         foreach (var spot in vm.Adjust.Value.Spots?.Items ?? [])
         {
-            var (x, y) = map.ToScreen(spot.X, spot.Y);
-            var (sx, sy) = map.ToScreen(spot.X + spot.Dx, spot.Y + spot.Dy);
+            var (cx, cy) = lens.ToCorrected(spot.X, spot.Y);
+            var (cdx, cdy) = lens.ToCorrected(spot.X + spot.Dx, spot.Y + spot.Dy);
+            var (x, y) = map.ToScreen(cx, cy);
+            var (sx, sy) = map.ToScreen(cdx, cdy);
             double radius = Math.Max(3, spot.Radius * longSide);
             context.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), 1, DashStyle.Dash), new Point(x, y), new Point(sx, sy));
             context.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), 1, DashStyle.Dash), new Point(sx, sy), radius, radius);

@@ -31,8 +31,9 @@ public partial class ProcessViewModel
     public void AddSpotAt(double screenX, double screenY)
     {
         if (!SpotToolShown || _source is not { } src || ScreenMapping() is not { } map) return;
-        var (u, v) = map.ToSource(screenX, screenY);
-        if (u < 0 || u > 1 || v < 0 || v > 1) return;
+        var (cu, cv) = map.ToSource(screenX, screenY);
+        if (cu < 0 || cu > 1 || cv < 0 || cv > 1) return;
+        var (u, v) = LensWarp.For(Adjust.Value, src.Width, src.Height).ToSource(cu, cv);
         float radius = Math.Clamp((float)(SpotSize / 100.0), HealSpot.MinRadius, HealSpot.MaxRadius);
         float pixels = Math.Max(2f, radius * Math.Max(src.Width, src.Height));
         var (dx, dy) = HealSet.FindDonor(src, (float)(u * src.Width), (float)(v * src.Height), pixels);

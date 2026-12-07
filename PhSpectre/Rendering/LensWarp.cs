@@ -1,0 +1,116 @@
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Advanced;
+using SixLabors.ImageSharp.PixelFormats;
+
+namespace PhSpectre.Rendering;
+
+public sealed class LensWarp
+{
+    public const float MaxDistortion = 100f;
+    public const float MaxKeystone = 100f;
+    private const double RadialRange = 0.3;
+    private const double KeystoneRange = 0.4;
+    private const int EdgeSamples = 48;
+
+    private readonly int _width, _height;
+    private readonly double _radius, _k, _horizontal, _vertical, _scale;
+
+    public static LensWarp None { get; } = new(0, 0, 0, 0, 0, 0);
+
+    public bool IsIdentity => _k == 0 && _horizontal == 0 && _vertical == 0;
+
+    private LensWarp(int width, int height, double k, double horizontal, double vertical, double scale)
+    {
+        (_width, _height, _k, _horizontal, _vertical, _scale) = (width, height, k, horizontal, vertical, scale);
+        _radius = Math.Sqrt((double)width * width + (double)height * height) / 2;
+    }
+
+    public static LensWarp For(PhotoAdjust adjust, int width, int height)
+    {
+        var a = adjust.Normalized();
+        if (!a.HasLens || width < 1 || height < 1) return None;
+        var warp = new LensWarp(width, height, -a.Distortion / 100.0 * RadialRange, a.KeystoneH / 100.0 * KeystoneRange,
+            a.KeystoneV / 100.0 * KeystoneRange, 1);
+        return new LensWarp(width, height, warp._k, warp._horizontal, warp._vertical, warp.FitScale());
+    }
+
+    public (double U, double V) ToSource(double u, double v)
+    {
+        if (IsIdentity) return (u, v);
+        var (x, y) = Raw((u - 0.5) * _width / _radius * _scale, (v - 0.5) * _height / _radius * _scale);
+        return (x * _radius / _width + 0.5, y * _radius / _height + 0.5);
+    }
+
+    public (double U, double V) ToCorrected(double u, double v)
+    {
+        if (IsIdentity) return (u, v);
+        double cu = u, cv = v;
+        const double step = 1e-5;
+        for (int i = 0; i < 12; i++)
+        {
+            var (fu, fv) = ToSource(cu, cv);
+            double eu = fu - u, ev = fv - v;
+            if (eu * eu + ev * ev < 1e-20) break;
+            var (au, av) = ToSource(cu + step, cv);
+            var (bu, bv) = ToSource(cu, cv + step);
+            double a = (au - fu) / step, c = (av - fv) / step, b = (bu - fu) / step, d = (bv - fv) / step;
+            double det = a * d - b * c;
+            if (Math.Abs(det) < 1e-12) break;
+            cu -= (d * eu - b * ev) / det;
+            cv -= (a * ev - c * eu) / det;
+        }
+        return (cu, cv);
+    }
+
+    public Image<Rgb24> Apply(Image<Rgb24> source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        var result = new Image<Rgb24>(source.Width, source.Height);
+        int w = source.Width, h = source.Height;
+        Parallel.For(0, h, y =>
+        {
+            var row = result.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
+            for (int x = 0; x < w; x++)
+            {
+                var (u, v) = ToSource((x + 0.5) / w, (y + 0.5) / h);
+                row[x] = PhotoPart.Cubic(source, u * w - 0.5, v * h - 0.5);
+            }
+        });
+        return result;
+    }
+
+    private (double X, double Y) Raw(double x, double y)
+    {
+        double d = 1 + _horizontal * x + _vertical * y;
+        double px = x / d, py = y / d;
+        double f = 1 + _k * (px * px + py * py);
+        return (px * f, py * f);
+    }
+
+    private double FitScale()
+    {
+        double hx = _width / 2.0 / _radius, hy = _height / 2.0 / _radius;
+        if (Inside(1)) return 1;
+        double low = 0.2, high = 1;
+        for (int i = 0; i < 30; i++)
+        {
+            double mid = (low + high) / 2;
+            if (Inside(mid)) low = mid; else high = mid;
+        }
+        return low;
+
+        bool Inside(double s)
+        {
+            for (int i = 0; i <= EdgeSamples; i++)
+            {
+                double t = (double)i / EdgeSamples * 2 - 1;
+                foreach (var (x, y) in new[] { (t * hx, -hy), (t * hx, hy), (-hx, t * hy), (hx, t * hy) })
+                {
+                    var (sx, sy) = Raw(x * s, y * s);
+                    if (Math.Abs(sx) > hx + 1e-9 || Math.Abs(sy) > hy + 1e-9) return false;
+                }
+            }
+            return true;
+        }
+    }
+}

@@ -198,6 +198,12 @@
   "Straighten": "Горизонт",
   "Zoom": "Масштаб",
   "Crop zoom": "Масштаб кадра",
+  "Distortion": "Дисторсия",
+  "Lens distortion": "Дисторсия объектива",
+  "Vertical": "Вертикаль",
+  "Vertical perspective": "Вертикальная перспектива",
+  "Horizontal": "Горизонталь",
+  "Horizontal perspective": "Горизонтальная перспектива",
   "Rotate": "Поворот",
   "Rotate 90° left": "Повернуть на 90° влево",
   "Rotate left": "Повернуть влево",
@@ -338,6 +344,9 @@
   "Saved · {0}": "Сохранено · {0}",
   "Photos · PhSpectre": "Фото · PhSpectre",
   "Add a photo": "Добавить фото",
+  "Focus stack": "Фокус-стекинг",
+  "Select focus stack frames": "Выберите кадры для фокус-стекинга",
+  "Pick at least two frames to stack": "Выберите минимум два кадра для стекинга",
   "Adjust": "Настройки",
   "Open": "Открыть",
   "Undo (Ctrl+Z)": "Отменить (Ctrl+Z)",
@@ -845,5 +854,8 @@
   "Original (hold the backslash key to peek)": "Оригинал (удерживайте обратный слэш, чтобы глянуть)",
   "Hide the tools panel": "Скрыть панель инструментов",
   "Show the tools panel": "Показать панель инструментов",
-  "Resize the panel": "Изменить ширину панели"
+  "Resize the panel": "Изменить ширину панели",
+  "Appearance": "Оформление",
+  "MODES": "РЕЖИМЫ",
+  "Adds the mode to the switcher at the top. Edit is always there.": "Добавляет режим в переключатель сверху. Правка есть всегда."
 }

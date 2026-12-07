@@ -22,6 +22,7 @@ public sealed record PhotoEdit(string? PresetId, double PresetStrength, bool Pre
             {
                 Quarter = own.Quarter, Straighten = own.Straighten, Zoom = own.Zoom, Aspect = own.Aspect,
                 PanX = own.PanX, PanY = own.PanY, Spots = own.Spots,
+                Distortion = own.Distortion, KeystoneV = own.KeystoneV, KeystoneH = own.KeystoneH,
             }
         };
     }

@@ -142,6 +142,24 @@
                                          Default="1"
                                          Format="0%"
                                          Value="{Binding Adjust.Zoom}"/>
+                        <local:SliderRow Label="{l:T 'Distortion'}"
+                                         Hint="{l:T 'Lens distortion'}"
+                                         LabelWidth="72"
+                                         Minimum="-100" Maximum="100"
+                                         Format="+0;-0;0"
+                                         Value="{Binding Adjust.Distortion}"/>
+                        <local:SliderRow Label="{l:T 'Vertical'}"
+                                         Hint="{l:T 'Vertical perspective'}"
+                                         LabelWidth="72"
+                                         Minimum="-100" Maximum="100"
+                                         Format="+0;-0;0"
+                                         Value="{Binding Adjust.KeystoneV}"/>
+                        <local:SliderRow Label="{l:T 'Horizontal'}"
+                                         Hint="{l:T 'Horizontal perspective'}"
+                                         LabelWidth="72"
+                                         Minimum="-100" Maximum="100"
+                                         Format="+0;-0;0"
+                                         Value="{Binding Adjust.KeystoneH}"/>
                         <Grid ColumnDefinitions="72,*">
                             <TextBlock Text="{l:T 'Rotate'}" Classes="hint" VerticalAlignment="Center"/>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">

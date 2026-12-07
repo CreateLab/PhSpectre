@@ -24,6 +24,7 @@ public static class PhotoPart
     private const int LookSharpenPasses = 3;
     private const int Reach = 3;
     private const double Edge = 1e-6;
+    private const int EdgeSteps = 16;
 
     // The same pixels PhotoPipeline.Develop would give for this rectangle of its result.
     public static Image<Rgb24> Render(Image<Rgb24> photo, Rectangle output, PartJob job, CancellationToken ct = default)
@@ -51,7 +52,8 @@ public static class PhotoPart
         bool smoothsSkin = adjust.HasSkinSmoothing || look is { SmoothsSkin: true };
         bool cleans = adjust.HasCleaning || look is { Cleans: true };
         int context = smoothsSkin ? SkinRetouch.Context : cleans ? NoiseReduction.Context : 0;
-        var from = SourceArea(map, padded, context, photo.Width, photo.Height);
+        var lens = LensWarp.For(adjust, photo.Width, photo.Height);
+        var from = SourceArea(map, lens, padded, context, photo.Width, photo.Height);
         if (adjust.Spots is { } spots) from = spots.Reach(from, photo.Width, photo.Height);
 
         var piece = job.AiDenoise > 0f && AiDenoiser.Current is { } denoiser && denoiser.Check()
@@ -68,7 +70,7 @@ public static class PhotoPart
             if (look is { Cleans: true }) look.Clean(piece, noise, skin);
             ct.ThrowIfCancellationRequested();
 
-            result = Resample(piece, from.Location, map, padded, adjust.Straighten != 0f);
+            result = Resample(piece, from.Location, map, lens, padded, adjust.Straighten != 0f || !lens.IsIdentity);
             var lights = job.Lights ?? new LightLog();
             var part = FramePart.Of(padded, frame.Size, lights);
             adjust.ToneInPlace(result, true, longSide, part);
@@ -87,14 +89,21 @@ public static class PhotoPart
         finally { piece.Dispose(); }
     }
 
-    private static Rectangle SourceArea(GeometryMap map, Rectangle output, int context, int w, int h)
+    private static Rectangle SourceArea(GeometryMap map, LensWarp lens, Rectangle output, int context, int w, int h)
     {
         double left = double.MaxValue, top = double.MaxValue, right = double.MinValue, bottom = double.MinValue;
-        foreach (var (x, y) in new[] { (output.Left, output.Top), (output.Right, output.Top), (output.Left, output.Bottom), (output.Right, output.Bottom) })
+        int steps = lens.IsIdentity ? 1 : EdgeSteps;
+        for (int i = 0; i <= steps; i++)
         {
-            var (u, v) = map.ToSource(x, y);
-            (left, right) = (Math.Min(left, u * w), Math.Max(right, u * w));
-            (top, bottom) = (Math.Min(top, v * h), Math.Max(bottom, v * h));
+            double t = (double)i / steps;
+            double x = output.Left + t * output.Width, y = output.Top + t * output.Height;
+            foreach (var (px, py) in new[] { (x, (double)output.Top), (x, (double)output.Bottom), ((double)output.Left, y), ((double)output.Right, y) })
+            {
+                var (mu, mv) = map.ToSource(px, py);
+                var (u, v) = lens.ToSource(mu, mv);
+                (left, right) = (Math.Min(left, u * w), Math.Max(right, u * w));
+                (top, bottom) = (Math.Min(top, v * h), Math.Max(bottom, v * h));
+            }
         }
         const int align = NoiseReduction.Align;
         int x0 = Math.Clamp((int)Math.Floor(left + Edge) - Reach - context, 0, w - 1) / align * align;
@@ -104,7 +113,7 @@ public static class PhotoPart
         return new Rectangle(x0, y0, x1 - x0, y1 - y0);
     }
 
-    private static Image<Rgb24> Resample(Image<Rgb24> piece, Point at, GeometryMap map, Rectangle area, bool smooth)
+    private static Image<Rgb24> Resample(Image<Rgb24> piece, Point at, GeometryMap map, LensWarp lens, Rectangle area, bool smooth)
     {
         var result = new Image<Rgb24>(area.Width, area.Height);
         Parallel.For(0, area.Height, y =>
@@ -112,7 +121,8 @@ public static class PhotoPart
             var row = result.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
             for (int x = 0; x < row.Length; x++)
             {
-                var (u, v) = map.ToSource(area.X + x + 0.5, area.Y + y + 0.5);
+                var (mu, mv) = map.ToSource(area.X + x + 0.5, area.Y + y + 0.5);
+                var (u, v) = lens.ToSource(mu, mv);
                 double sx = u * map.SourceWidth - at.X, sy = v * map.SourceHeight - at.Y;
                 row[x] = smooth ? Cubic(piece, sx - 0.5, sy - 0.5)
                     : piece.Frames.RootFrame.DangerousGetPixelRowMemory(Math.Clamp((int)sy, 0, piece.Height - 1))
@@ -122,7 +132,7 @@ public static class PhotoPart
         return result;
     }
 
-    private static Rgb24 Cubic(Image<Rgb24> image, double x, double y)
+    internal static Rgb24 Cubic(Image<Rgb24> image, double x, double y)
     {
         int ix = (int)Math.Floor(x), iy = (int)Math.Floor(y);
         Span<float> across = stackalloc float[4], down = stackalloc float[4];

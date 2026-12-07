@@ -84,6 +84,9 @@ public sealed class AppAutomation(MainWindowViewModel main)
         new("zoom", 1, PhotoAdjust.MaxZoom, a => a.Zoom, (a, v) => a with { Zoom = v }),
         new("pan_x", -PhotoAdjust.MaxZoom, PhotoAdjust.MaxZoom, a => a.PanX, (a, v) => a with { PanX = v }),
         new("pan_y", -PhotoAdjust.MaxZoom, PhotoAdjust.MaxZoom, a => a.PanY, (a, v) => a with { PanY = v }),
+        new("distortion", -LensWarp.MaxDistortion, LensWarp.MaxDistortion, a => a.Distortion, (a, v) => a with { Distortion = v }),
+        new("keystone_v", -LensWarp.MaxKeystone, LensWarp.MaxKeystone, a => a.KeystoneV, (a, v) => a with { KeystoneV = v }),
+        new("keystone_h", -LensWarp.MaxKeystone, LensWarp.MaxKeystone, a => a.KeystoneH, (a, v) => a with { KeystoneH = v }),
     ];
 
     public static IReadOnlyList<string> AdjustmentNames { get; } = Knobs.Select(k => k.Name).ToList();
@@ -329,7 +332,7 @@ public sealed class AppAutomation(MainWindowViewModel main)
                 {
                     Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0, Saturation = 0, Vibrance = 0,
                     Temperature = 0, Tint = 0, Sharpness = 0, Clarity = 0, Texture = 0, Dehaze = 0, Defringe = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, NoiseLuma = 0, NoiseColor = 0,
-                    Straighten = 0, Zoom = 1, PanX = 0, PanY = 0,
+                    Straighten = 0, Zoom = 1, PanX = 0, PanY = 0, Distortion = 0, KeystoneV = 0, KeystoneH = 0,
                     AiDenoise = 0, SkinSmoothing = 0, BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0, Mix = null, Replace = null, Grade = null,
                 }
                 : adjust.Value;
@@ -359,7 +362,7 @@ public sealed class AppAutomation(MainWindowViewModel main)
                     }
                     next = knob.Set(next, (float)set);
                 }
-            adjust.Apply(next.Normalized(), geometry: crop != null || rotateQuarters != null || values?.Keys.Any(k => k is "straighten" or "zoom" or "pan_x" or "pan_y") == true);
+            adjust.Apply(next.Normalized(), geometry: crop != null || rotateQuarters != null || values?.Keys.Any(k => k is "straighten" or "zoom" or "pan_x" or "pan_y" or "distortion" or "keystone_v" or "keystone_h") == true);
             return Snapshot();
         });
     }

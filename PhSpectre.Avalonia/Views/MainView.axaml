@@ -30,71 +30,30 @@
                     </StackPanel>
 
                     <ListBox Grid.Column="1" Classes="seg touch" Width="360" VerticalAlignment="Center"
-                             IsVisible="{Binding IsWide}" SelectedIndex="{Binding Settings.TopModeSelection}">
+                             IsVisible="{Binding ShowWideTopModes}" SelectedIndex="{Binding Settings.TopModeSelection}">
                         <ListBoxItem Content="{l:T 'mode::Edit'}"/>
-                        <ListBoxItem Content="{l:T 'Collage'}"/>
+                        <ListBoxItem Content="{l:T 'Collage'}" IsVisible="{Binding Settings.ShowCollageMode}"/>
                         <ListBoxItem Content="{l:T 'Camera'}" IsVisible="{Binding Settings.ShowCameraMode}"/>
                     </ListBox>
 
                     <ListBox Grid.ColumnSpan="3" Classes="seg touch compact" Margin="0,0,100,0" VerticalAlignment="Center"
-                             IsVisible="{Binding IsPhone}" SelectedIndex="{Binding Settings.TopModeSelection}">
+                             IsVisible="{Binding ShowPhoneTopModes}" SelectedIndex="{Binding Settings.TopModeSelection}">
                         <ListBoxItem Content="{l:T 'mode::Edit'}"/>
-                        <ListBoxItem Content="{l:T 'Collage'}"/>
+                        <ListBoxItem Content="{l:T 'Collage'}" IsVisible="{Binding Settings.ShowCollageMode}"/>
                         <ListBoxItem Content="{l:T 'Camera'}" IsVisible="{Binding Settings.ShowCameraMode}"/>
                     </ListBox>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10"
                                 HorizontalAlignment="Right" VerticalAlignment="Center">
                         <Panel IsVisible="{Binding IsWide}" VerticalAlignment="Center"><views:CameraIndicator DataContext="{Binding Settings}"/></Panel>
-                        <Button Classes="icon-toolbar" Width="40" Height="40" ToolTip.Tip="{l:T 'Settings'}">
+                        <Button Classes="icon-toolbar" Width="40" Height="40" ToolTip.Tip="{l:T 'Settings'}"
+                                Command="{Binding Settings.OpenSettingsCommand}" AutomationProperties.Name="{l:T 'Settings'}">
                             <materialIcons:MaterialIcon Kind="Cog" Width="20" Height="20"/>
-                            <Button.Flyout>
-                                <Flyout Placement="BottomEdgeAlignedRight">
-                                    <StackPanel Width="230" Spacing="2" DataContext="{Binding Settings}"
-                                                x:DataType="vm:SettingsViewModel">
-                                        <TextBlock Text="{l:T 'SETTINGS'}" Classes="section-title first" Margin="4,4,0,6"/>
-                                        <RadioButton Content="{l:T 'System'}" GroupName="theme" MinHeight="44"
-                                                     IsChecked="{Binding IsColorSchemeSystem, Mode=OneWay}"
-                                                     Command="{Binding SetColorSchemeCommand}"
-                                                     CommandParameter="{x:Static vm:AppColorScheme.System}"/>
-                                        <RadioButton Content="{l:T 'theme::Light'}" GroupName="theme" MinHeight="44"
-                                                     IsChecked="{Binding IsColorSchemeLight, Mode=OneWay}"
-                                                     Command="{Binding SetColorSchemeCommand}"
-                                                     CommandParameter="{x:Static vm:AppColorScheme.Light}"/>
-                                        <RadioButton Content="{l:T 'theme::Dark'}" GroupName="theme" MinHeight="44"
-                                                     IsChecked="{Binding IsColorSchemeDark, Mode=OneWay}"
-                                                     Command="{Binding SetColorSchemeCommand}"
-                                                     CommandParameter="{x:Static vm:AppColorScheme.Dark}"/>
-                                        <TextBlock Classes="hint" Margin="4,6,4,4"
-                                                   Text="{l:T 'Applies to the app. The exported card has its own theme in Style → Card.'}"/>
-                                        <TextBlock Text="{l:T 'LANGUAGE'}" Classes="section-title first" Margin="4,10,4,6"/>
-                                        <ComboBox ItemsSource="{Binding LanguageLabels}" SelectedIndex="{Binding LanguageIndex}"
-                                                  HorizontalAlignment="Stretch" MinHeight="44" Margin="4,0"
-                                                  AutomationProperties.Name="{l:T 'LANGUAGE'}"/>
-                                        <TextBlock Classes="hint" Margin="4,4" TextWrapping="Wrap"
-                                                   Text="{l:T 'Restart the app to change the language.'}"/>
-                                        <StackPanel IsVisible="{Binding RawDevelopAvailable}" Spacing="2" Margin="0,10,0,0">
-                                            <TextBlock Text="{l:T 'RAW FILES'}" Classes="section-title first" Margin="4,0,4,6"/>
-                                            <Grid Classes="row" ColumnDefinitions="*,Auto" Margin="4,0" MinHeight="44">
-                                                <TextBlock Text="{l:T 'Develop RAW'}" Classes="row" VerticalAlignment="Center"/>
-                                                <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding DevelopRaw}"
-                                                              AutomationProperties.Name="{l:T 'Develop RAW'}"/>
-                                            </Grid>
-                                            <TextBlock Classes="hint" Margin="4,4" TextWrapping="Wrap"
-                                                       Text="{l:T 'Off: the JPEG the camera saved inside the RAW, with its film simulation. On: develops the sensor data, with more room in highlights and shadows, but opens slower. Applies to photos you open next.'}"/>
-                                        </StackPanel>
-                                        <StackPanel IsVisible="{Binding IsMobile}" Spacing="6" Margin="4,10,4,4">
-                                            <TextBlock Text="{l:T 'WORKING QUALITY'}" Classes="section-title first"/>
-                                            <local:SegmentedControl Labels="{l:T 'Fast|Balanced|Best'}" SelectedIndex="{Binding WorkingQualityIndex}"/>
-                                            <TextBlock Classes="hint" TextWrapping="Wrap"
-                                                       Text="{l:T 'Fast 2000 px · Balanced 3400 px · Best 4800 px. Previews are built from a downscaled copy; saved photos stay full size.'}"/>
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Flyout>
-                            </Button.Flyout>
                         </Button>
                         <local:IconButton Width="40" Height="40" Command="{Binding PickMainPhotoCommand}"
                                 ToolTip.Tip="{l:T 'Pick a photo'}" Icon="FolderOutline" IconSize="20"/>
+                        <local:IconButton Width="40" Height="40" Command="{Binding StackPhotosCommand}"
+                                ToolTip.Tip="{l:T 'Focus stack'}" Icon="LayersOutline" IconSize="20"/>
                         <local:ActionButton Classes="cta" Padding="18,0" Height="40" IsVisible="{Binding ShowTabletExport}"
                                 Command="{Binding OpenExportCommand}" Icon="TrayArrowDown" IconSize="18" Text="{l:T 'Export'}"/>
                     </StackPanel>
@@ -360,6 +319,7 @@
                 </Border>
             </Grid>
             <views:CameraModeView Grid.Row="1" DataContext="{Binding Settings}" IsVisible="{Binding IsCameraMode}"/>
+            <views:AppSettingsView Grid.Row="1" ZIndex="40" DataContext="{Binding Settings}" IsVisible="{Binding IsSettingsOpen}"/>
         </Grid>
 
         <views:CameraOverlay DataContext="{Binding Settings}"/>

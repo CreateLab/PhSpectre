@@ -44,12 +44,16 @@ public partial class SettingsViewModel
     }
 
     [ObservableProperty] private bool _cameraExperimental;
+    [ObservableProperty] private bool _showCollageTab;
+    [ObservableProperty] private bool _showCameraTab;
     [ObservableProperty] private int _restoreKeepLast = 20;
 
     [ObservableProperty] private string _recipeStatusText = "";
 
     public bool CameraSupported => CameraService.IsSupported;
-    public bool ShowCameraMode => CameraSupported;
+    public bool ShowCameraMode => CameraSupported && ShowCameraTab;
+    public bool ShowCollageMode => ShowCollageTab;
+    public bool ShowTopModes => ShowCollageMode || ShowCameraMode;
     public bool HasRecipeStatus => RecipeStatusText.Length > 0;
 
     public MainWindowViewModel? Main { get; set; }
@@ -75,6 +79,20 @@ public partial class SettingsViewModel
             Camera.CloseSetup();
             IsCameraMode = true;
         }
+    }
+
+    partial void OnShowCameraTabChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowCameraMode));
+        OnPropertyChanged(nameof(ShowTopModes));
+        if (!value && TopModeIndex == 2) SelectTopMode(0);
+    }
+
+    partial void OnShowCollageTabChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowCollageMode));
+        OnPropertyChanged(nameof(ShowTopModes));
+        if (!value && TopModeIndex == 1) SelectTopMode(0);
     }
 
     partial void OnRestoreKeepLastChanged(int value) => OnPropertyChanged(nameof(RestoreKeepIndex));

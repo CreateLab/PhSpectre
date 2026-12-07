@@ -85,11 +85,11 @@ public static class FileDialogService
         return (stream, file.Name);
     }
 
-    public static async Task<IReadOnlyList<(Stream Stream, string FileName)>> PickImagesAsync(TopLevel topLevel)
+    public static async Task<IReadOnlyList<(Stream Stream, string FileName)>> PickImagesAsync(TopLevel topLevel, string? title = null)
     {
         var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = Loc.T("Select photos for the collage"),
+            Title = title ?? Loc.T("Select photos for the collage"),
             AllowMultiple = true,
             FileTypeFilter = [PhotoPickerFileType()]
         });

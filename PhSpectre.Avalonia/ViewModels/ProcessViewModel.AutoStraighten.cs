@@ -22,8 +22,12 @@ public partial class ProcessViewModel
         var src = _source;
         if (src == null) return false;
         StraightenStatus = "";
-        var copy = src.Clone();
-        var found = await Task.Run(() => { using (copy) return HorizonDetector.Detect(copy, PhotoAdjust.MaxStraighten); });
+        var lens = Adjust.Value;
+        var found = await Task.Run(() =>
+        {
+            using var copy = lens.HasLens ? LensWarp.For(lens, src.Width, src.Height).Apply(src) : src.Clone();
+            return HorizonDetector.Detect(copy, PhotoAdjust.MaxStraighten);
+        });
         if (!ReferenceEquals(src, _source)) return false;
         if (found is not { } angle)
         {

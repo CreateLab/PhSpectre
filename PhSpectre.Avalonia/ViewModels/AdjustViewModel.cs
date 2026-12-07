@@ -23,6 +23,9 @@ public sealed partial class AdjustViewModel : ObservableObject
     public double Zoom { get => Value.Zoom; set => Set(Value with { Zoom = (float)value }, geometry: true); }
     public double PanX { get => Value.PanX; set => Set(Value with { PanX = (float)value }, geometry: true); }
     public double PanY { get => Value.PanY; set => Set(Value with { PanY = (float)value }, geometry: true); }
+    public double Distortion { get => Value.Distortion; set => Set(Value with { Distortion = (float)value }, geometry: true); }
+    public double KeystoneV { get => Value.KeystoneV; set => Set(Value with { KeystoneV = (float)value }, geometry: true); }
+    public double KeystoneH { get => Value.KeystoneH; set => Set(Value with { KeystoneH = (float)value }, geometry: true); }
     public int CropIndex
     {
         get => Math.Max(0, Array.FindIndex(PhotoAdjust.CropChoices, c => c.Ratio == Value.Aspect));
@@ -59,7 +62,7 @@ public sealed partial class AdjustViewModel : ObservableObject
     public double BackgroundLight { get => Value.BackgroundLight; set => Set(Value with { BackgroundLight = (float)value }); }
     public double BackgroundSaturation { get => Value.BackgroundSaturation; set => Set(Value with { BackgroundSaturation = (float)value }); }
 
-    public bool HasGeometry => Value.Normalized().HasGeometry;
+    public bool HasGeometry => Value.Normalized() is { HasGeometry: true } or { HasLens: true };
     public bool HasLight => Value.Normalized().HasLight;
     public bool HasColor => Value.Normalized().HasColor;
     public bool HasEffects => WithoutPortrait(Value).Normalized().HasEffects;
@@ -72,7 +75,7 @@ public sealed partial class AdjustViewModel : ObservableObject
     [RelayCommand] private void RotateRight() => Quarter = (Quarter + 1) % 4;
 
     [RelayCommand]
-    private void ResetGeometry() => Apply(Value with { Quarter = 0, Straighten = 0, Zoom = 1, Aspect = null, PanX = 0, PanY = 0 }, geometry: true);
+    private void ResetGeometry() => Apply(Value with { Quarter = 0, Straighten = 0, Zoom = 1, Aspect = null, PanX = 0, PanY = 0, Distortion = 0, KeystoneV = 0, KeystoneH = 0 }, geometry: true);
 
     [RelayCommand]
     private void ResetLight() => Apply(Value with { Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0 });

@@ -45,14 +45,14 @@
                 </StackPanel>
 
                 <ListBox x:Name="TopModeBox" Grid.Column="1" Classes="seg" Width="340" VerticalAlignment="Center"
-                         SelectedIndex="{Binding Settings.TopModeSelection}">
+                         IsVisible="{Binding Settings.ShowTopModes}" SelectedIndex="{Binding Settings.TopModeSelection}">
                     <ListBoxItem>
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <materialIcons:MaterialIcon Kind="PaletteOutline" Width="16" Height="16"/>
                             <TextBlock Text="{l:T 'mode::Edit'}"/>
                         </StackPanel>
                     </ListBoxItem>
-                    <ListBoxItem>
+                    <ListBoxItem IsVisible="{Binding Settings.ShowCollageMode}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <materialIcons:MaterialIcon Kind="ViewGridOutline" Width="16" Height="16"/>
                             <TextBlock Text="{l:T 'Collage'}"/>
@@ -83,74 +83,9 @@
 
                     <views:CameraIndicator DataContext="{Binding Settings}" VerticalAlignment="Center"/>
 
-                    <Button Classes="icon-toolbar" Width="36" Height="36" ToolTip.Tip="{Binding Settings.McpStatusText}"
-                            IsVisible="{Binding Settings.McpAvailable}" AutomationProperties.Name="MCP">
-                        <Panel>
-                            <materialIcons:MaterialIcon Kind="Robot" Width="18" Height="18"/>
-                            <Ellipse Width="7" Height="7" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                     Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding Settings.McpRunning}"/>
-                            <Ellipse Width="7" Height="7" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                     Fill="{DynamicResource WarningBrush}" IsVisible="{Binding Settings.McpFailed}"/>
-                        </Panel>
-                        <Button.Flyout>
-                            <Flyout Placement="BottomEdgeAlignedRight">
-                                <StackPanel Width="300" Spacing="4" DataContext="{Binding Settings}"
-                                            x:DataType="vm:SettingsViewModel">
-                                    <TextBlock Text="MCP" Classes="section-title first" Margin="4,4,0,6"/>
-                                    <Grid Classes="row" ColumnDefinitions="*,Auto" Margin="4,0">
-                                        <TextBlock Text="{Binding McpStatusText}" Classes="row"/>
-                                        <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding McpEnabled}"
-                                                      AutomationProperties.Name="MCP"/>
-                                    </Grid>
-                                    <TextBlock Classes="hint" Margin="4,2" TextWrapping="Wrap" IsVisible="{Binding HasMcpError}"
-                                               Text="{Binding McpError}"/>
-                                    <TextBlock Classes="hint" Margin="4,6,4,0" TextWrapping="Wrap"
-                                               Text="{l:T 'Lets an AI assistant on this computer see and edit the open photo. Add it to Claude Code with:'}"/>
-                                    <TextBox IsReadOnly="True" TextWrapping="Wrap" Margin="4,0" Text="{Binding McpConfigText, Mode=OneWay}"/>
-                                    <TextBlock Classes="hint" Margin="4,4" TextWrapping="Wrap"
-                                               Text="{l:T 'Only programs on this computer can connect.'}"/>
-                                </StackPanel>
-                            </Flyout>
-                        </Button.Flyout>
-                    </Button>
-
-                    <Button Classes="icon-toolbar" Width="36" Height="36" ToolTip.Tip="{l:T 'Settings'}">
+                    <Button Classes="icon-toolbar" Width="36" Height="36" ToolTip.Tip="{l:T 'Settings'}"
+                            Command="{Binding Settings.OpenSettingsCommand}" AutomationProperties.Name="{l:T 'Settings'}">
                         <materialIcons:MaterialIcon Kind="Cog" Width="18" Height="18"/>
-                        <Button.Flyout>
-                            <Flyout Placement="BottomEdgeAlignedRight">
-                                <StackPanel Width="220" Spacing="2" DataContext="{Binding Settings}"
-                                            x:DataType="vm:SettingsViewModel">
-                                    <TextBlock Text="{l:T 'SETTINGS'}" Classes="section-title first" Margin="4,4,0,6"/>
-                                    <RadioButton Content="{l:T 'System'}" GroupName="theme" IsChecked="{Binding IsColorSchemeSystem, Mode=OneWay}"
-                                                 Command="{Binding SetColorSchemeCommand}"
-                                                 CommandParameter="{x:Static vm:AppColorScheme.System}"/>
-                                    <RadioButton Content="{l:T 'theme::Light'}" GroupName="theme" IsChecked="{Binding IsColorSchemeLight, Mode=OneWay}"
-                                                 Command="{Binding SetColorSchemeCommand}"
-                                                 CommandParameter="{x:Static vm:AppColorScheme.Light}"/>
-                                    <RadioButton Content="{l:T 'theme::Dark'}" GroupName="theme" IsChecked="{Binding IsColorSchemeDark, Mode=OneWay}"
-                                                 Command="{Binding SetColorSchemeCommand}"
-                                                 CommandParameter="{x:Static vm:AppColorScheme.Dark}"/>
-                                    <TextBlock Classes="hint" Margin="4,6,4,4"
-                                               Text="{l:T 'Applies to the app. The exported card has its own theme in Style → Card.'}"/>
-                                    <TextBlock Text="{l:T 'LANGUAGE'}" Classes="section-title first" Margin="4,10,4,6"/>
-                                    <ComboBox ItemsSource="{Binding LanguageLabels}" SelectedIndex="{Binding LanguageIndex}"
-                                              HorizontalAlignment="Stretch" MinHeight="32" Margin="4,0"
-                                              AutomationProperties.Name="{l:T 'LANGUAGE'}"/>
-                                    <TextBlock Classes="hint" Margin="4,4" TextWrapping="Wrap"
-                                               Text="{l:T 'Restart the app to change the language.'}"/>
-                                    <StackPanel IsVisible="{Binding RawDevelopAvailable}" Spacing="2">
-                                        <TextBlock Text="{l:T 'RAW FILES'}" Classes="section-title first" Margin="4,10,4,6"/>
-                                        <Grid Classes="row" ColumnDefinitions="*,Auto" Margin="4,0">
-                                            <TextBlock Text="{l:T 'Develop RAW'}" Classes="row"/>
-                                            <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding DevelopRaw}"
-                                                          AutomationProperties.Name="{l:T 'Develop RAW'}"/>
-                                        </Grid>
-                                        <TextBlock Classes="hint" Margin="4,4" TextWrapping="Wrap"
-                                                   Text="{l:T 'Off: the JPEG the camera saved inside the RAW, with its film simulation. On: develops the sensor data, with more room in highlights and shadows, but opens slower. Applies to photos you open next.'}"/>
-                                    </StackPanel>
-                                </StackPanel>
-                            </Flyout>
-                        </Button.Flyout>
                     </Button>
 
                     <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding Settings.IsProcessMode}"
@@ -189,6 +124,9 @@
                 </StackPanel>
             </Grid>
         </Border>
+
+        <views:AppSettingsView Grid.Row="1" Width="340" HorizontalAlignment="Left" ZIndex="40"
+                               DataContext="{Binding Settings}" IsVisible="{Binding IsSettingsOpen}"/>
 
         <Grid Grid.Row="1" IsVisible="{Binding !Settings.IsCameraMode}">
             <Grid.ColumnDefinitions>

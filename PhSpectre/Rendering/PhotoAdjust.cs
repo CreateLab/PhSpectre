@@ -19,6 +19,9 @@ public sealed record PhotoAdjust
     public float Exposure { get; init; }
     public float PanX { get; init; }
     public float PanY { get; init; }
+    public float Distortion { get; init; }
+    public float KeystoneV { get; init; }
+    public float KeystoneH { get; init; }
 
     public float Contrast { get; init; }
     public float Highlights { get; init; }
@@ -65,6 +68,9 @@ public sealed record PhotoAdjust
         Exposure = Math.Clamp(float.IsFinite(Exposure) ? Exposure : 0f, -MaxExposure, MaxExposure),
         PanX = Math.Clamp(float.IsFinite(PanX) ? PanX : 0f, -MaxZoom, MaxZoom),
         PanY = Math.Clamp(float.IsFinite(PanY) ? PanY : 0f, -MaxZoom, MaxZoom),
+        Distortion = Math.Clamp(float.IsFinite(Distortion) ? Distortion : 0f, -LensWarp.MaxDistortion, LensWarp.MaxDistortion),
+        KeystoneV = Math.Clamp(float.IsFinite(KeystoneV) ? KeystoneV : 0f, -LensWarp.MaxKeystone, LensWarp.MaxKeystone),
+        KeystoneH = Math.Clamp(float.IsFinite(KeystoneH) ? KeystoneH : 0f, -LensWarp.MaxKeystone, LensWarp.MaxKeystone),
         Contrast = Slider(Contrast), Highlights = Slider(Highlights), Shadows = Slider(Shadows), Whites = Slider(Whites), Blacks = Slider(Blacks),
         Saturation = Slider(Saturation), Vibrance = Slider(Vibrance), Temperature = Slider(Temperature), Tint = Slider(Tint),
         Vignette = Slider(Vignette), Sharpness = Slider(Sharpness, 0f), Clarity = Slider(Clarity), Texture = Slider(Texture), Dehaze = Slider(Dehaze), Defringe = Slider(Defringe, 0f), Grain = Slider(Grain, 0f),
@@ -80,6 +86,7 @@ public sealed record PhotoAdjust
     private static float Slider(float v, float min = -100f) => Math.Clamp(float.IsFinite(v) ? v : 0f, min, 100f);
 
     [JsonIgnore] public bool HasGeometry => Normalized() is { Quarter: not 0 } or { Straighten: not 0f } or { Aspect: not null } or { Zoom: > 1f } or { PanX: not 0f } or { PanY: not 0f };
+    [JsonIgnore] public bool HasLens => Normalized() is { Distortion: not 0f } or { KeystoneV: not 0f } or { KeystoneH: not 0f };
     [JsonIgnore] public bool HasExposure => Normalized().Exposure != 0f;
     [JsonIgnore] public bool HasTone => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f }
         or { Whites: not 0f } or { Blacks: not 0f } or { Saturation: not 0f } or { Vibrance: not 0f } or { Temperature: not 0f }
@@ -95,7 +102,7 @@ public sealed record PhotoAdjust
     [JsonIgnore] public bool NeedsMask => HasSkinSmoothing || HasBackground;
     [JsonIgnore] public bool HasCleaning => HasNoiseReduction || HasSkinSmoothing || HasBackground;
     [JsonIgnore] public bool HasSpots => Normalized().Spots != null;
-    [JsonIgnore] public bool IsNoOp => !HasGeometry && !HasTone && !HasCleaning && !HasAiDenoise && !HasSpots;
+    [JsonIgnore] public bool IsNoOp => !HasGeometry && !HasLens &&!HasTone && !HasCleaning && !HasAiDenoise && !HasSpots;
 
     public PhotoAdjust CleaningOnly() => new()
     {
@@ -149,6 +156,12 @@ public sealed record PhotoAdjust
             a.Spots?.Apply(img, 0, 0, img.Width, img.Height);
             a.Clean(ref img, noise, skin);
             alsoClean?.Invoke(img);
+            if (a.HasLens)
+            {
+                var warped = LensWarp.For(a, img.Width, img.Height).Apply(img);
+                img.Dispose();
+                img = warped;
+            }
             if (a.HasGeometry)
             {
                 var plan = GeometryPlan.For(a, img.Width, img.Height);

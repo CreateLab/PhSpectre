@@ -99,6 +99,20 @@ public class ZoomTests
     }
 
     [Fact]
+    public void Part_MatchesTheWholeRender_WithLens()
+    {
+        var adjust = new PhotoAdjust { Distortion = 40, KeystoneV = -30, KeystoneH = 20, Exposure = 0.2f };
+        AssertPartsMatch(adjust, null, Masks(), 0.05, 2);
+    }
+
+    [Fact]
+    public void Part_MatchesTheWholeRender_WithLensAndStraighten()
+    {
+        var adjust = new PhotoAdjust { Distortion = -35, KeystoneV = 25, Straighten = 3f, Aspect = 1.0 };
+        AssertPartsMatch(adjust, null, null, 3.0, 40);
+    }
+
+    [Fact]
     public void Part_MatchesNoiseReductionAndAPresetLook()
     {
         var look = new GradeStack { Preset = LrPreset.FromSettings(new Dictionary<string, float>

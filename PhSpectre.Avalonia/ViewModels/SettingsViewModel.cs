@@ -468,7 +468,8 @@ public partial class SettingsViewModel : ViewModelBase
         || name is nameof(ActiveTab) or nameof(ActiveTabIndex) or nameof(IsStyleTab) or nameof(IsContentTab)
             or nameof(IsExportTab) or nameof(IsRecipeEditorOpen) or nameof(ShowDiscardConfirm)
             or nameof(HasPhoto) or nameof(ShowNoRecipeHint) or nameof(IsMetadataEditorExpanded)
-            or nameof(CameraExperimental) or nameof(IsCameraMode) or nameof(RestoreKeepLast) or nameof(RestoreKeepIndex)
+            or nameof(CameraExperimental) or nameof(IsCameraMode) or nameof(IsSettingsOpen)
+            or nameof(ShowCollageTab) or nameof(ShowCameraTab) or nameof(ShowCollageMode) or nameof(ShowCameraMode) or nameof(ShowTopModes) or nameof(RestoreKeepLast) or nameof(RestoreKeepIndex)
             or nameof(RecipeStatusText) or nameof(HasRecipeStatus)
         || name is "CardTopIndex" or "CardTabIndex" or "FrameTypeIndex" or "CardShowsOptions"
             or "CardTabsVisible" or "ShowLegacyInspector" or "ShowLegacyExport"
@@ -655,6 +656,13 @@ public partial class SettingsViewModel : ViewModelBase
     public bool IsPaletteSwitchVisible => ExportMode != ExportMode.Recipe;
 
     [ObservableProperty] private bool _isCameraMode;
+    [ObservableProperty] private bool _isSettingsOpen;
+
+    [RelayCommand]
+    private void OpenSettings() => IsSettingsOpen = !IsSettingsOpen;
+
+    [RelayCommand]
+    private void CloseSettings() => IsSettingsOpen = false;
 
     partial void OnIsCameraModeChanged(bool value)
     {

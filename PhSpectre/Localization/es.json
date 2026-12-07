@@ -198,6 +198,12 @@
   "Straighten": "Enderezar",
   "Zoom": "Zoom",
   "Crop zoom": "Zoom del recorte",
+  "Distortion": "Distorsión",
+  "Lens distortion": "Distorsión del objetivo",
+  "Vertical": "Vertical",
+  "Vertical perspective": "Perspectiva vertical",
+  "Horizontal": "Horizontal",
+  "Horizontal perspective": "Perspectiva horizontal",
   "Rotate": "Girar",
   "Rotate 90° left": "Girar 90° a la izquierda",
   "Rotate left": "Girar a la izquierda",
@@ -338,6 +344,9 @@
   "Saved · {0}": "Guardado · {0}",
   "Photos · PhSpectre": "Fotos · PhSpectre",
   "Add a photo": "Añadir una foto",
+  "Focus stack": "Apilado de enfoque",
+  "Select focus stack frames": "Elegir fotogramas para el apilado de enfoque",
+  "Pick at least two frames to stack": "Elige al menos dos fotogramas para apilar",
   "Adjust": "Ajustar",
   "Open": "Abrir",
   "Undo (Ctrl+Z)": "Deshacer (Ctrl+Z)",
@@ -845,5 +854,8 @@
   "Original (hold the backslash key to peek)": "Original (mantén la barra invertida para ver)",
   "Hide the tools panel": "Ocultar el panel de herramientas",
   "Show the tools panel": "Mostrar el panel de herramientas",
-  "Resize the panel": "Cambiar el ancho del panel"
+  "Resize the panel": "Cambiar el ancho del panel",
+  "Appearance": "Apariencia",
+  "MODES": "MODOS",
+  "Adds the mode to the switcher at the top. Edit is always there.": "Añade el modo al selector superior. Editar siempre está disponible."
 }
