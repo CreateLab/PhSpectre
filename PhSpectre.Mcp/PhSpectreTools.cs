@@ -21,6 +21,25 @@ public sealed class PhSpectreTools(AppAutomation app)
     [McpServerTool(Name = "open_folder"), Description("Open a folder of JPEG/HEIF photos in the app and select the first one.")]
     public Task<AutomationState> OpenFolder([Description("Absolute folder path")] string path) => Guard(() => app.OpenFolder(path));
 
+    [McpServerTool(Name = "focus_stack"), Description(
+        "Focus-stack photos of the open folder (in list order) into one sharp picture saved next to the first frame as <first>_stack.jpg; when done it opens in the app and can be edited and exported. " +
+        "Starts a background job and returns at once: poll get_stack_status (hundreds of full-size frames take minutes).")]
+    public Task<AutomationStackStatus> FocusStack(
+        [Description("1-based first frame of the list, default 1")] int? from = null,
+        [Description("1-based last frame of the list, default the last photo")] int? to = null,
+        [Description("How strictly the sharpest frame wins at each point, 1..64, default 24; lower blends more frames (softer), higher picks one frame (crisper, can be harsher)")] int? strength = null,
+        [Description("Smoothing radius 1..12, default 3")] int? radius = null,
+        [Description("Align frames for focus breathing and hand shake, default true")] bool align = true,
+        [Description("Pick the frames automatically: measures every frame's sharpness and keeps the continuous run around the sharpest one, dropping the blurred ends. from/to, when given, limit the search")] bool auto = false,
+        [Description("With auto: a frame is kept while its sharpness is at least this share of the best frame, 0.05..1, default 0.6")] double? keep = null) =>
+        Guard(() => app.StartFocusStack(from, to, strength, radius, align, auto, keep));
+
+    [McpServerTool(Name = "get_stack_status", ReadOnly = true), Description("State of the focus stack job: idle, running, done, failed or cancelled, with progress 0..1 and the result path.")]
+    public AutomationStackStatus GetStackStatus() => app.GetStackStatus();
+
+    [McpServerTool(Name = "cancel_focus_stack"), Description("Cancel the running focus stack job.")]
+    public AutomationStackStatus CancelFocusStack() => app.CancelFocusStack();
+
     [McpServerTool(Name = "select_photo"), Description("Select a photo of the open folder by file name or by 1-based index.")]
     public Task<AutomationState> SelectPhoto(
         [Description("File name, e.g. DSCF0001.JPG")] string? name = null,

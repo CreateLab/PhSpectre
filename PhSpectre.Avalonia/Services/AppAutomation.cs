@@ -43,7 +43,7 @@ public sealed record AutomationAdjustments(
     IReadOnlyDictionary<string, double> Hsl, IReadOnlyDictionary<string, double>? Replace, IReadOnlyDictionary<string, IReadOnlyList<double[]>> Curves,
     IReadOnlyDictionary<string, double>? Grade = null);
 
-public sealed class AppAutomation(MainWindowViewModel main)
+public sealed partial class AppAutomation(MainWindowViewModel main)
 {
     public const int DefaultPreviewSide = 1024;
     private static readonly TimeSpan LoadTimeout = TimeSpan.FromSeconds(20);

@@ -864,5 +864,22 @@
   "Add frames": "Добавить кадры",
   "Clear": "Очистить",
   "Stacking…": "Склеиваю…",
-  "Add frames of one scene shot at different focus distances. They are merged into one sharp photo.": "Добавьте кадры одной сцены, снятые с разной дистанцией фокуса. Они сольются в одно резкое фото."
+  "Add frames of one scene shot at different focus distances. They are merged into one sharp photo.": "Добавьте кадры одной сцены, снятые с разной дистанцией фокуса. Они сольются в одно резкое фото.",
+  "Stack settings": "Настройки стекинга",
+  "Pick the sharp frames automatically": "Выбирать резкие кадры автоматически",
+  "Measures every frame and drops the blurred ends of the series, so they do not smear the result.": "Измеряет резкость каждого кадра и отбрасывает размытые края серии, чтобы они не мылили результат.",
+  "Keep frames down to": "Брать кадры резче",
+  "Share of the sharpest frame a frame must reach. Lower keeps more depth but risks halos, higher keeps a narrower, cleaner slice.": "Какой доли резкости лучшего кадра должен достигать кадр. Ниже: больше глубины, но возможны ореолы. Выше: уже, но чище.",
+  "Crispness": "Чёткость",
+  "How strictly the sharpest frame wins at each point. Low blends frames (softer), high picks one (crisper, harsher).": "Насколько жёстко в каждой точке побеждает самый резкий кадр. Низкая смешивает кадры (мягче), высокая берёт один (чётче, жёстче).",
+  "Smoothing": "Сглаживание",
+  "Smooths the choice between frames. Higher means fewer patchy seams but less fine detail.": "Сглаживает выбор между кадрами. Выше: меньше пятен и швов, но меньше мелких деталей.",
+  "Align frames": "Выравнивать кадры",
+  "Fixes the slight zoom and shift between frames. Turn off only for perfectly locked-down shots.": "Исправляет небольшой зум и сдвиг между кадрами. Отключай только для идеально неподвижной съёмки.",
+  "Stacking {0} frames… {1}%": "Склеиваю {0} кадров… {1}%",
+  "Measuring frame sharpness…": "Измеряю резкость кадров…",
+  "Stacking frames: {0} of {1}": "Склеиваю кадры: {0} из {1}",
+  "About {0} left": "Осталось около {0}",
+  "Measuring sharpness: {0} of {1}": "Измеряю резкость: {0} из {1}",
+  "Stacking progress": "Ход склейки"
 }

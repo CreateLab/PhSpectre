@@ -864,5 +864,22 @@
   "Add frames": "Añadir fotogramas",
   "Clear": "Borrar",
   "Stacking…": "Apilando…",
-  "Add frames of one scene shot at different focus distances. They are merged into one sharp photo.": "Añade fotogramas de una escena tomados a distintas distancias de enfoque. Se combinan en una sola foto nítida."
+  "Add frames of one scene shot at different focus distances. They are merged into one sharp photo.": "Añade fotogramas de una escena tomados a distintas distancias de enfoque. Se combinan en una sola foto nítida.",
+  "Stack settings": "Ajustes del apilado",
+  "Pick the sharp frames automatically": "Elegir los fotogramas nítidos automáticamente",
+  "Measures every frame and drops the blurred ends of the series, so they do not smear the result.": "Mide cada fotograma y descarta los extremos borrosos de la serie para que no emborronen el resultado.",
+  "Keep frames down to": "Conservar fotogramas hasta",
+  "Share of the sharpest frame a frame must reach. Lower keeps more depth but risks halos, higher keeps a narrower, cleaner slice.": "Proporción de la nitidez del mejor fotograma que debe alcanzar. Menos: más profundidad pero con riesgo de halos; más: un tramo más estrecho y limpio.",
+  "Crispness": "Nitidez",
+  "How strictly the sharpest frame wins at each point. Low blends frames (softer), high picks one (crisper, harsher).": "Con qué rigor gana el fotograma más nítido en cada punto. Bajo mezcla fotogramas (más suave), alto elige uno (más nítido, más duro).",
+  "Smoothing": "Suavizado",
+  "Smooths the choice between frames. Higher means fewer patchy seams but less fine detail.": "Suaviza la elección entre fotogramas. Más: menos manchas y costuras, pero menos detalle fino.",
+  "Align frames": "Alinear fotogramas",
+  "Fixes the slight zoom and shift between frames. Turn off only for perfectly locked-down shots.": "Corrige el ligero zoom y desplazamiento entre fotogramas. Desactívalo solo con tomas perfectamente fijas.",
+  "Stacking {0} frames… {1}%": "Apilando {0} fotogramas… {1}%",
+  "Measuring frame sharpness…": "Midiendo la nitidez de los fotogramas…",
+  "Stacking frames: {0} of {1}": "Apilando fotogramas: {0} de {1}",
+  "About {0} left": "Quedan unos {0}",
+  "Measuring sharpness: {0} of {1}": "Midiendo nitidez: {0} de {1}",
+  "Stacking progress": "Progreso del apilado"
 }

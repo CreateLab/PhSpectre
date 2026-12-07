@@ -8,7 +8,8 @@
              x:Class="PhSpectre.Avalonia.Views.StackModeView"
              x:DataType="vm:StackViewModel">
 
-    <Grid RowDefinitions="Auto,*,Auto" Margin="20,16">
+    <Grid x:Name="Root" ColumnDefinitions="*,344">
+    <Grid x:Name="MainArea" RowDefinitions="Auto,*,Auto" Margin="20,16">
 
         <StackPanel Grid.Row="0" Spacing="4">
             <TextBlock Text="{l:T 'Focus stack'}" Classes="section-title first" Margin="0"/>
@@ -66,15 +67,34 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </ScrollViewer>
+
+            <Border IsVisible="{Binding IsBusy}" Background="{DynamicResource BackgroundBrush}" Opacity="0.96">
+                <Border Width="360" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="28,24"
+                        CornerRadius="16" Background="{DynamicResource PanelBrush}"
+                        BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="{Binding PercentText}" FontSize="44" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource AccentBrush}"/>
+                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding Progress}" Height="8" MinWidth="0"
+                                     AutomationProperties.Name="{l:T 'Stacking progress'}"/>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding StatusText}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding DetailText}" Classes="hint" HorizontalAlignment="Center" TextAlignment="Center"/>
+                        </StackPanel>
+                        <Button Classes="secondary" Height="40" HorizontalAlignment="Center" Padding="22,0"
+                                Command="{Binding CancelCommand}" IsEnabled="{Binding !IsCancelling}">
+                            <TextBlock Text="{l:T 'Cancel'}"/>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Border>
         </Panel>
 
         <StackPanel Grid.Row="2" Spacing="10">
             <TextBlock Classes="hint" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
                        IsVisible="{Binding HasError}" Text="{Binding ErrorText}"/>
-            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsBusy}">
-                <materialIcons:MaterialIcon Kind="Loading" Width="16" Height="16"/>
-                <TextBlock Text="{l:T 'Stacking…'}" Classes="hint" VerticalAlignment="Center"/>
-            </StackPanel>
+
+
             <Grid ColumnDefinitions="Auto,Auto,*,Auto" IsVisible="{Binding HasFrames}">
                 <Button Classes="secondary" Height="40" Padding="14,0" Command="{Binding AddFramesCommand}" IsEnabled="{Binding !IsBusy}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -91,5 +111,53 @@
                 </Button>
             </Grid>
         </StackPanel>
+    </Grid>
+    <Border x:Name="SidePanel" Grid.Column="1" Background="{DynamicResource PanelBrush}"
+            BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1,0,0,0" IsEnabled="{Binding !IsBusy}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="10" Margin="16,14,16,16">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{l:T 'Stack settings'}" Classes="section-title first" Margin="0"/>
+                    <Button Grid.Column="1" Classes="link" Command="{Binding ResetOptionsCommand}">
+                        <TextBlock Text="{l:T 'Reset'}"/>
+                    </Button>
+                </Grid>
+
+                    <CheckBox IsChecked="{Binding AutoSelect}" Content="{l:T 'Pick the sharp frames automatically'}"/>
+                    <TextBlock Classes="hint" TextWrapping="Wrap"
+                               Text="{l:T 'Measures every frame and drops the blurred ends of the series, so they do not smear the result.'}"/>
+                    <Grid Classes="row" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" IsVisible="{Binding AutoSelect}">
+                        <TextBlock Text="{l:T 'Keep frames down to'}" Classes="row-dim"/>
+                        <TextBlock Grid.Column="1" Text="{Binding KeepText}" Classes="value" TextAlignment="Right"/>
+                        <Slider Grid.Row="1" Grid.ColumnSpan="2" Classes="v2" local:SliderTapToSeek.Default="60" Value="{Binding KeepPercent}"
+                                Minimum="20" Maximum="95" TickFrequency="5" IsSnapToTickEnabled="True"/>
+                    </Grid>
+                    <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding AutoSelect}"
+                               Text="{l:T 'Share of the sharpest frame a frame must reach. Lower keeps more depth but risks halos, higher keeps a narrower, cleaner slice.'}"/>
+
+                    <Grid Classes="row" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                        <TextBlock Text="{l:T 'Crispness'}" Classes="row-dim"/>
+                        <TextBlock Grid.Column="1" Text="{Binding StrengthText}" Classes="value" TextAlignment="Right"/>
+                        <Slider Grid.Row="1" Grid.ColumnSpan="2" Classes="v2" local:SliderTapToSeek.Default="24" Value="{Binding Strength}"
+                                Minimum="1" Maximum="64" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    </Grid>
+                    <TextBlock Classes="hint" TextWrapping="Wrap"
+                               Text="{l:T 'How strictly the sharpest frame wins at each point. Low blends frames (softer), high picks one (crisper, harsher).'}"/>
+
+                    <Grid Classes="row" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                        <TextBlock Text="{l:T 'Smoothing'}" Classes="row-dim"/>
+                        <TextBlock Grid.Column="1" Text="{Binding RadiusText}" Classes="value" TextAlignment="Right"/>
+                        <Slider Grid.Row="1" Grid.ColumnSpan="2" Classes="v2" local:SliderTapToSeek.Default="3" Value="{Binding Radius}"
+                                Minimum="1" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                    </Grid>
+                    <TextBlock Classes="hint" TextWrapping="Wrap"
+                               Text="{l:T 'Smooths the choice between frames. Higher means fewer patchy seams but less fine detail.'}"/>
+
+                    <CheckBox IsChecked="{Binding Align}" Content="{l:T 'Align frames'}"/>
+                    <TextBlock Classes="hint" TextWrapping="Wrap"
+                               Text="{l:T 'Fixes the slight zoom and shift between frames. Turn off only for perfectly locked-down shots.'}"/>
+            </StackPanel>
+        </ScrollViewer>
+    </Border>
     </Grid>
 </UserControl>

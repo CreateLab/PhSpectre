@@ -1,5 +1,7 @@
 using PhSpectre.Localization;
 using System;
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -7,6 +9,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PhSpectre.Avalonia.Models;
@@ -34,6 +37,44 @@ public partial class StackViewModel : ObservableObject
 
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string _errorText = "";
+    [ObservableProperty] private string _statusText = "";
+    [ObservableProperty] private string _detailText = "";
+    [ObservableProperty] private double _progress;
+    [ObservableProperty] private bool _isCancelling;
+    [ObservableProperty] private bool _autoSelect = true;
+
+    private CancellationTokenSource? _cts;
+
+    public string PercentText => $"{Progress * 100:0}%";
+
+    partial void OnProgressChanged(double value) => OnPropertyChanged(nameof(PercentText));
+
+    [RelayCommand]
+    private void Cancel()
+    {
+        if (!IsBusy || _cts == null) return;
+        IsCancelling = true;
+        StatusText = Loc.T("Cancelling…");
+        _cts.Cancel();
+    }
+    [ObservableProperty] private double _keepPercent = 60;
+    [ObservableProperty] private double _strength = 24;
+    [ObservableProperty] private double _radius = 3;
+    [ObservableProperty] private bool _align = true;
+
+    public string KeepText => $"{KeepPercent:0}%";
+    public string StrengthText => $"{Strength:0}";
+    public string RadiusText => $"{Radius:0}";
+
+    partial void OnKeepPercentChanged(double value) => OnPropertyChanged(nameof(KeepText));
+    partial void OnStrengthChanged(double value) => OnPropertyChanged(nameof(StrengthText));
+    partial void OnRadiusChanged(double value) => OnPropertyChanged(nameof(RadiusText));
+
+    [RelayCommand]
+    private void ResetOptions()
+    {
+        AutoSelect = true; KeepPercent = 60; Strength = 24; Radius = 3; Align = true;
+    }
 
     public bool HasFrames => Frames.Count > 0;
     public bool IsEmpty => Frames.Count == 0;
@@ -112,22 +153,44 @@ public partial class StackViewModel : ObservableObject
         ErrorText = "";
     }
 
+    private const double MeasureShare = 0.12;
+
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task RunAsync()
     {
         if (ResultPathFor == null || OpenResultAsync == null) return;
         IsBusy = true;
+        IsCancelling = false;
+        Progress = 0;
+        DetailText = "";
         ErrorText = "";
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
         try
         {
             var paths = Frames.Select(f => f.FullPath).ToList();
+            bool measure = AutoSelect && paths.Count >= 4;
+            if (measure) paths = await PickSharpFramesAsync(paths, token);
             var resultPath = ResultPathFor(paths);
             var maxDimension = _settings.IsMobile ? _settings.WorkingMaxDimension : 32768;
-            await FocusStackService.RenderAsync(paths, resultPath, new FocusStackOptions(maxDimension), null, CancellationToken.None);
+            var options = new FocusStackOptions(maxDimension, (int)Strength, (int)Radius, Align);
+            double from = measure ? MeasureShare : 0;
+            var clock = Stopwatch.StartNew();
+            var progress = new Progress<double>(p =>
+            {
+                if (token.IsCancellationRequested) return;
+                Progress = from + (1 - from) * p;
+                StatusText = Loc.F("Stacking frames: {0} of {1}", Math.Min(paths.Count, (int)Math.Round(p * paths.Count)), paths.Count);
+                DetailText = p > 0.03 ? Loc.F("About {0} left", Duration(clock.Elapsed.TotalSeconds / p * (1 - p))) : "";
+            });
+            StatusText = Loc.F("Stacking frames: {0} of {1}", 0, paths.Count);
+            await FocusStackService.RenderAsync(paths, resultPath, options, progress, token);
+            Progress = 1;
             Frames.Clear();
             _settings.TopModeSelection = 0;
             await OpenResultAsync(resultPath);
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             AppLogger.LogError("Focus stacking failed", ex);
@@ -136,6 +199,40 @@ public partial class StackViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+            IsCancelling = false;
+            StatusText = "";
+            DetailText = "";
+            Progress = 0;
+            _cts?.Dispose();
+            _cts = null;
         }
+    }
+
+    private static string Duration(double seconds)
+    {
+        var t = TimeSpan.FromSeconds(Math.Max(1, seconds));
+        return t.TotalMinutes >= 1 ? $"{(int)t.TotalMinutes}:{t.Seconds:00}" : $"{t.Seconds} s";
+    }
+
+    private async Task<List<string>> PickSharpFramesAsync(List<string> paths, CancellationToken token)
+    {
+        StatusText = Loc.F("Measuring sharpness: {0} of {1}", 0, paths.Count);
+        int done = 0;
+        var scores = new ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        await QualityRanker.ScoreAsync(paths, (path, score) =>
+        {
+            if (score != null) scores[path] = score.Sharpness;
+            int n = Interlocked.Increment(ref done);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (token.IsCancellationRequested) return;
+                Progress = MeasureShare * n / paths.Count;
+                StatusText = Loc.F("Measuring sharpness: {0} of {1}", n, paths.Count);
+            });
+        }, token);
+        var measured = paths.Select(p => scores.TryGetValue(p, out var v) ? (int?)v : null).ToList();
+        if (measured.All(v => v == null)) return paths;
+        var (from, to) = StackFrameRange.Auto(measured, 1, paths.Count, KeepPercent / 100);
+        return to - from + 1 >= 2 ? paths.GetRange(from - 1, to - from + 1) : paths;
     }
 }

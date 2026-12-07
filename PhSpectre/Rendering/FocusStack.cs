@@ -5,7 +5,7 @@ using SixLabors.ImageSharp.Processing;
 
 namespace PhSpectre.Rendering;
 
-public sealed record FocusStackOptions(int MaxDimension = 32768, int Strength = 6, int Radius = 3, bool Align = true);
+public sealed record FocusStackOptions(int MaxDimension = 32768, int Strength = 24, int Radius = 3, bool Align = true);
 
 public readonly record struct FrameAlignment(float Scale, float ShiftX, float ShiftY)
 {
@@ -45,13 +45,14 @@ public static class FocusStacker
         ArgumentNullException.ThrowIfNull(options);
         if (count < 1) throw new ArgumentException("At least one frame is required.", nameof(count));
 
-        int power = Math.Clamp(options.Strength, 1, 12);
+        int power = Math.Clamp(options.Strength, 1, 64);
         int radius = Math.Clamp(options.Radius, 1, 12);
 
         var reference = ReadPixels(load(0), out int width, out int height, null, null);
         int total = width * height;
         var accumulated = new float[total * 3];
         var weightSum = new float[total];
+        var peak = new float[total];
         var gray = new float[total];
         var scratch = new float[total];
         var weight = new float[total];
@@ -78,7 +79,7 @@ public static class FocusStacker
 
             FillGray(source, gray);
             Sharpness(gray, scratch, weight, blurTemp, width, height, radius, power);
-            Accumulate(source, weight, accumulated, weightSum, width, height, mapping);
+            Accumulate(source, weight, peak, power, accumulated, weightSum, width, height, mapping);
 
             progress?.Report((index + 1d) / count);
         }
@@ -136,7 +137,7 @@ public static class FocusStacker
                 int left = Math.Max(x - 1, 0), right = Math.Min(x + 1, width - 1);
                 float c = gray[y * width + x];
                 float lap = 4f * c - gray[y * width + left] - gray[y * width + right] - gray[up * width + x] - gray[down * width + x];
-                scratch[y * width + x] = MathF.Abs(lap) * (1f / 255f);
+                scratch[y * width + x] = MathF.Max(MathF.Abs(lap) * (1f / 255f) - 0.015f, 0f);
             }
         });
 
@@ -146,7 +147,7 @@ public static class FocusStacker
         Parallel.For(0, height, y =>
         {
             for (int i = y * width; i < (y + 1) * width; i++)
-                weight[i] = IntPow(scratch[i] + Epsilon, power);
+                weight[i] = scratch[i] + Epsilon;
         });
     }
 
@@ -199,7 +200,7 @@ public static class FocusStacker
         });
     }
 
-    private static void Accumulate(Rgb24[] source, float[] weight, float[] accumulated, float[] weightSum, int width, int height, FrameAlignment mapping)
+    private static void Accumulate(Rgb24[] source, float[] weight, float[] peak, int power, float[] accumulated, float[] weightSum, int width, int height, FrameAlignment mapping)
     {
         bool identity = mapping.IsIdentity;
         Parallel.For(0, height, y =>
@@ -209,13 +210,25 @@ public static class FocusStacker
             for (int x = 0; x < width; x++)
             {
                 int i = y * width + x;
-                float w = weight[i];
+                float s = weight[i];
                 if (!identity)
                 {
                     float u = (x + 0.5f) / width - 0.5f;
-                    if (!rowInside || MathF.Abs(mapping.Scale * u + mapping.ShiftX) > 0.5f) w = 0f;
+                    if (!rowInside || MathF.Abs(mapping.Scale * u + mapping.ShiftX) > 0.5f) continue;
                 }
-                if (w <= 0f) continue;
+                float w;
+                float best = peak[i];
+                if (s > best)
+                {
+                    float shrink = best > 0f ? IntPow(best / s, power) : 0f;
+                    accumulated[i * 3] *= shrink;
+                    accumulated[i * 3 + 1] *= shrink;
+                    accumulated[i * 3 + 2] *= shrink;
+                    weightSum[i] *= shrink;
+                    peak[i] = s;
+                    w = 1f;
+                }
+                else w = IntPow(s / best, power);
                 var p = source[i];
                 accumulated[i * 3] += w * p.R;
                 accumulated[i * 3 + 1] += w * p.G;
