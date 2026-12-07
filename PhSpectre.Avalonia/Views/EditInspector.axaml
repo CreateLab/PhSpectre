@@ -104,6 +104,23 @@
                             <TextBlock Text="Light" Classes="section-title first"/>
                             <Button Grid.Column="1" Classes="link" Content="Reset" IsVisible="{Binding HasLightAdjust}" Command="{Binding ResetLightCommand}"/>
                         </Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="secondary" Height="36" Padding="12,0" Command="{Binding AutoLightCommand}"
+                                    ToolTip.Tip="Set the sliders below from the photo's histogram" AutomationProperties.Name="Auto light">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <materialIcons:MaterialIcon Kind="AutoFix" Width="16" Height="16" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Auto" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <ToggleButton Height="36" Padding="12,0" CornerRadius="10" FontSize="13" VerticalContentAlignment="Center"
+                                          IsChecked="{Binding ShowHistogram}" ToolTip.Tip="Show the histogram over the photo"
+                                          AutomationProperties.Name="Histogram">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <materialIcons:MaterialIcon Kind="ChartHistogram" Width="16" Height="16" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Histogram" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </ToggleButton>
+                        </StackPanel>
                         <Grid ColumnDefinitions="84,*,56">
                             <TextBlock Text="Exposure" Classes="hint" VerticalAlignment="Center"/>
                             <Slider Grid.Column="1" Classes="v2" Minimum="-3" Maximum="3" Value="{Binding Exposure}" AutomationProperties.Name="Exposure"/>

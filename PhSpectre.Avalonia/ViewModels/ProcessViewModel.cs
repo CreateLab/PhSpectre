@@ -93,6 +93,7 @@ public partial class ProcessViewModel : ViewModelBase
             _phoneStage = value;
             OnPropertyChanged(); OnPropertyChanged(nameof(StageMargin));
             OnPropertyChanged(nameof(CompareMargin)); OnPropertyChanged(nameof(ShowPhotoName));
+            OnPropertyChanged(nameof(HistogramWidth)); OnPropertyChanged(nameof(HistogramHeight));
         }
     }
     /// <summary>Room around the photo; the bottom strip is only reserved while the compare switch floats there.</summary>
@@ -107,9 +108,9 @@ public partial class ProcessViewModel : ViewModelBase
     public Bitmap? Shown => ShowOriginal || Graded == null ? Original : Graded;
     public string? PhotoPath => _loadedPath;
 
-    partial void OnOriginalChanged(Bitmap? value) { OnPropertyChanged(nameof(ShowCropView)); OnPropertyChanged(nameof(ShowPhotoView)); OnPropertyChanged(nameof(FilmFrameAuto)); OnPropertyChanged(nameof(FilmFrameWatermark)); OnPropertyChanged(nameof(HasPhoto)); OnPropertyChanged(nameof(ShowPhotoName)); OnPropertyChanged(nameof(ShowCompare)); OnPropertyChanged(nameof(ShowEmpty)); OnPropertyChanged(nameof(Shown)); OnPropertyChanged(nameof(CanExport)); OnPropertyChanged(nameof(CanExportAll)); }
-    partial void OnGradedChanged(Bitmap? value) => OnPropertyChanged(nameof(Shown));
-    partial void OnShowOriginalChanged(bool value) { OnPropertyChanged(nameof(Shown)); OnPropertyChanged(nameof(CompareIndex)); }
+    partial void OnOriginalChanged(Bitmap? value) { OnPropertyChanged(nameof(ShowCropView)); OnPropertyChanged(nameof(ShowPhotoView)); OnPropertyChanged(nameof(FilmFrameAuto)); OnPropertyChanged(nameof(FilmFrameWatermark)); OnPropertyChanged(nameof(HasPhoto)); OnPropertyChanged(nameof(ShowPhotoName)); OnPropertyChanged(nameof(ShowCompare)); OnPropertyChanged(nameof(ShowEmpty)); OnPropertyChanged(nameof(Shown)); OnPropertyChanged(nameof(CanExport)); OnPropertyChanged(nameof(CanExportAll)); ResetHistogram(); }
+    partial void OnGradedChanged(Bitmap? value) { OnPropertyChanged(nameof(Shown)); RaiseHistogram(); }
+    partial void OnShowOriginalChanged(bool value) { OnPropertyChanged(nameof(Shown)); OnPropertyChanged(nameof(CompareIndex)); RaiseHistogram(); }
 
     // Result | Original segment (same control as the pill on the Main screen).
     public int CompareIndex
@@ -619,13 +620,15 @@ public partial class ProcessViewModel : ViewModelBase
         LoadFrames();
     }
 
-    // Grade, then frame. Returns a new image; the source is untouched.
-    private static Image<Rgb24> RenderAll(Image<Rgb24> src, GradeStack stack, PhotoFrame? frame, FilmLayer? film = null, PhotoAdjust? adjust = null)
+    // Grade, then frame. Returns a new image; the source is untouched. `beforeFrame` sees the graded picture alone.
+    private static Image<Rgb24> RenderAll(Image<Rgb24> src, GradeStack stack, PhotoFrame? frame, FilmLayer? film = null, PhotoAdjust? adjust = null,
+        Action<Image<Rgb24>>? beforeFrame = null)
     {
         // Crop / straighten / exposure come first, so the Look and the frame see the picture as it will be shown.
         using var adjusted = adjust is { IsNoOp: false } ? adjust.Render(src) : null;
         var basis = adjusted ?? src;
         using var graded = stack.IsEmpty ? null : stack.Render(basis);
+        beforeFrame?.Invoke(graded ?? basis);
         if (film != null) return FilmFrameRenderer.Render(graded ?? basis, film.Style, film.Meta, film.Number, film.LookName, film.Label);
         return frame is { IsNoOp: false } ? frame.Render(graded ?? basis) : (graded ?? basis).Clone();
     }
@@ -684,7 +687,7 @@ public partial class ProcessViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(EditSection));
         OnPropertyChanged(nameof(LookIsLooks)); OnPropertyChanged(nameof(LookIsCrop)); OnPropertyChanged(nameof(LookIsLight)); OnPropertyChanged(nameof(LookIsColor)); OnPropertyChanged(nameof(LookIsEffects));
-        OnPropertyChanged(nameof(ShowCropView)); OnPropertyChanged(nameof(ShowPhotoView));
+        OnPropertyChanged(nameof(ShowCropView)); OnPropertyChanged(nameof(ShowPhotoView)); RaiseHistogram();
         // Crop shows the whole photo moved by transforms (no re-render per drag); the cropped result is built once on leaving it.
         ScheduleRender();
         LookChanged?.Invoke();
@@ -817,13 +820,14 @@ public partial class ProcessViewModel : ViewModelBase
     [RelayCommand] private void RotateLeft() => Quarter = (Quarter + 3) % 4;
     [RelayCommand] private void RotateRight() => Quarter = (Quarter + 1) % 4;
     [RelayCommand] private void ResetExposure() => Exposure = 0;
-    [RelayCommand] private void ResetLight() => ResetGroup(() => { Exposure = 0; Contrast = 0; Highlights = 0; Shadows = 0; Whites = 0; Blacks = 0; });
-    [RelayCommand] private void ResetColor() => ResetGroup(() => { Saturation = 0; Vibrance = 0; Temperature = 0; Tint = 0; });
-    [RelayCommand] private void ResetEffects() => ResetGroup(() => { Sharpness = 0; Vignette = 0; Grain = 0; Glow = 0; Halation = 0; });
-    private void ResetGroup(Action reset)
+    [RelayCommand] private void ResetLight() => ApplyGroup(() => { Exposure = 0; Contrast = 0; Highlights = 0; Shadows = 0; Whites = 0; Blacks = 0; });
+    [RelayCommand] private void ResetColor() => ApplyGroup(() => { Saturation = 0; Vibrance = 0; Temperature = 0; Tint = 0; });
+    [RelayCommand] private void ResetEffects() => ApplyGroup(() => { Sharpness = 0; Vignette = 0; Grain = 0; Glow = 0; Halation = 0; });
+    // Several sliders at once, as one undo step.
+    private void ApplyGroup(Action change)
     {
         _restoring = true;
-        try { reset(); }
+        try { change(); }
         finally { _restoring = false; }
         AdjustChanged(true, geometry: false);
     }
@@ -901,15 +905,17 @@ public partial class ProcessViewModel : ViewModelBase
         try
         {
             // The bitmap is filled on the worker thread straight from the render, so the UI thread only swaps it in.
+            ImageHistogram? measured = null;
+            Action<Image<Rgb24>>? measure = ShowHistogram && !forCrop ? img => measured = ImageHistogram.Compute(img) : null;
             var shown = await Task.Run(() =>
             {
                 // _source is only replaced on the UI thread together with a new render, and a
                 // stale result is dropped below, so reading it here is safe.
-                using var graded = RenderPreview(src, stack, frame, film, adjust);
+                using var graded = RenderPreview(src, stack, frame, film, adjust, measure);
                 return ToWriteable(graded);
             });
             if (epoch != _renderEpoch || !ReferenceEquals(src, _source)) return;
-            if (forCrop) CropBase = shown; else Graded = shown;
+            if (forCrop) CropBase = shown; else { _resultHistogram = measured; Graded = shown; }
         }
         catch (ObjectDisposedException) { } // photo changed mid-render
         finally { if (_pendingRender == null) IsRendering = false; }
@@ -921,7 +927,8 @@ public partial class ProcessViewModel : ViewModelBase
     private string? _geomKey;
     private Image<Rgb24>? _geomImg, _geomSrc;
 
-    private Image<Rgb24> RenderPreview(Image<Rgb24> src, GradeStack stack, PhotoFrame? frame, FilmLayer? film, PhotoAdjust? adjust)
+    private Image<Rgb24> RenderPreview(Image<Rgb24> src, GradeStack stack, PhotoFrame? frame, FilmLayer? film, PhotoAdjust? adjust,
+        Action<Image<Rgb24>>? measure)
     {
         var geometry = adjust == null ? new PhotoAdjust() : adjust.WithoutTone();
         var tone = adjust?.ToneOnly();
@@ -940,7 +947,7 @@ public partial class ProcessViewModel : ViewModelBase
                 basis = _geomImg!;
             }
             using var exposed = tone is { HasTone: true } ? tone.Render(basis) : null;
-            return RenderAll(exposed ?? basis, stack, frame, film);
+            return RenderAll(exposed ?? basis, stack, frame, film, beforeFrame: measure);
         }
     }
 
