@@ -52,6 +52,11 @@ internal sealed class PersistedSettings
     public bool ShowCollageTab { get; set; }
     public bool ShowCameraTab { get; set; }
     public bool ShowStackTab { get; set; }
+    public bool StackAutoSelect { get; set; } = true;
+    public double StackKeepPercent { get; set; } = 60;
+    public double StackStrength { get; set; } = 24;
+    public double StackRadius { get; set; } = 3;
+    public bool StackAlign { get; set; } = true;
     public int RestoreKeepLast { get; set; } = 20;
     public WorkingQuality WorkingQuality { get; set; } = WorkingQuality.Fast;
     public bool McpEnabled { get; set; }
@@ -91,6 +96,10 @@ internal static class SettingsStorage
         nameof(SettingsViewModel.ExportSrgb), nameof(SettingsViewModel.WatermarkText), nameof(SettingsViewModel.WatermarkCornerIndex),
         nameof(SettingsViewModel.WatermarkSize), nameof(SettingsViewModel.WatermarkOpacity),
     };
+
+    public static bool IsPersistedStackProperty(string propertyName) =>
+        propertyName is nameof(StackViewModel.AutoSelect) or nameof(StackViewModel.KeepPercent) or nameof(StackViewModel.Strength)
+            or nameof(StackViewModel.Radius) or nameof(StackViewModel.Align);
 
     public static bool IsPersistedProperty(string propertyName) => PersistedPropertyNames.Contains(propertyName);
 
@@ -135,6 +144,11 @@ internal static class SettingsStorage
         vm.ShowCollageTab        = s.ShowCollageTab;
         vm.ShowCameraTab         = s.ShowCameraTab;
         vm.ShowStackTab          = s.ShowStackTab;
+        vm.Stack.AutoSelect      = s.StackAutoSelect;
+        vm.Stack.KeepPercent     = Math.Clamp(s.StackKeepPercent, 5, 100);
+        vm.Stack.Strength        = Math.Clamp(s.StackStrength, 1, 64);
+        vm.Stack.Radius          = Math.Clamp(s.StackRadius, 1, 12);
+        vm.Stack.Align           = s.StackAlign;
         vm.CameraExperimental    = s.CameraExperimental;
         vm.RestoreKeepLast       = s.RestoreKeepLast;
         vm.WorkingQuality        = s.WorkingQuality;
@@ -190,6 +204,11 @@ internal static class SettingsStorage
         ShowCollageTab      = vm.ShowCollageTab,
         ShowCameraTab       = vm.ShowCameraTab,
         ShowStackTab        = vm.ShowStackTab,
+        StackAutoSelect     = vm.Stack.AutoSelect,
+        StackKeepPercent    = vm.Stack.KeepPercent,
+        StackStrength       = vm.Stack.Strength,
+        StackRadius         = vm.Stack.Radius,
+        StackAlign          = vm.Stack.Align,
         CameraExperimental  = vm.CameraExperimental,
         RestoreKeepLast     = vm.RestoreKeepLast,
         WorkingQuality      = vm.WorkingQuality,

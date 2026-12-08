@@ -26,6 +26,9 @@ public static class StackFrameRange
         return (from, to);
     }
 
+    public static bool IsResultName(string path) =>
+        Path.GetFileNameWithoutExtension(path).EndsWith("_stack", StringComparison.OrdinalIgnoreCase);
+
     public static IReadOnlyList<int> Pick(int count, int? from, int? to)
     {
         int first = from ?? 1, last = to ?? count;

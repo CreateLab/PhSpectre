@@ -312,6 +312,11 @@ public partial class MainWindowViewModel : ViewModelBase
             if (e.PropertyName != null && SettingsStorage.IsPersistedProperty(e.PropertyName))
                 SettingsStorage.Save(SettingsStorage.Capture(Settings));
         };
+        Settings.Stack.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != null && SettingsStorage.IsPersistedStackProperty(e.PropertyName))
+                SettingsStorage.Save(SettingsStorage.Capture(Settings));
+        };
 
         AppUpdateService.Instance.PropertyChanged += (_, e) =>
         {

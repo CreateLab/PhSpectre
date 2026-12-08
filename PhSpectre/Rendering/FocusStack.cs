@@ -5,7 +5,7 @@ using SixLabors.ImageSharp.Processing;
 
 namespace PhSpectre.Rendering;
 
-public sealed record FocusStackOptions(int MaxDimension = 32768, int Strength = 24, int Radius = 3, bool Align = true);
+public sealed record FocusStackOptions(int MaxDimension = 8000, int Strength = 24, int Radius = 3, bool Align = true);
 
 public readonly record struct FrameAlignment(float Scale, float ShiftX, float ShiftY)
 {
@@ -68,7 +68,7 @@ public static class FocusStacker
             Rgb24[] frame = index == 0 ? reference : ReadPixels(load(index), out _, out _, width, height);
             var mapping = FrameAlignment.Identity;
             if (index > 0 && referenceLevels is not null)
-                mapping = Alignment.Estimate(referenceLevels, Alignment.BuildLevels(frame, width, height));
+                mapping = Alignment.Estimate(referenceLevels, Alignment.BuildLevels(frame, width, height), cancellationToken);
 
             var source = frame;
             if (!mapping.IsIdentity)
@@ -99,15 +99,19 @@ public static class FocusStacker
         return Image.LoadPixelData<Rgb24>(output, width, height);
     }
 
-    internal static FrameAlignment EstimateAlignment(Rgb24[] reference, Rgb24[] frame, int width, int height) =>
-        Alignment.Estimate(Alignment.BuildLevels(reference, width, height), Alignment.BuildLevels(frame, width, height));
+    internal static FrameAlignment EstimateAlignment(Rgb24[] reference, Rgb24[] frame, int width, int height, CancellationToken cancellationToken = default) =>
+        Alignment.Estimate(Alignment.BuildLevels(reference, width, height), Alignment.BuildLevels(frame, width, height), cancellationToken);
 
     private static Rgb24[] ReadPixels(Image<Rgb24> image, out int width, out int height, int? expectedWidth, int? expectedHeight)
     {
         using (image)
         {
             if (expectedWidth is { } w && expectedHeight is { } h && (image.Width != w || image.Height != h))
+            {
+                if (Math.Abs((double)image.Width / image.Height / ((double)w / h) - 1) > 0.02)
+                    throw new InvalidOperationException("All frames of a focus stack must have the same proportions.");
                 image.Mutate(ctx => ctx.Resize(w, h));
+            }
             width = image.Width;
             height = image.Height;
             var pixels = new Rgb24[width * height];
@@ -324,12 +328,13 @@ public static class FocusStacker
             return new Level(w, h, blurred);
         }
 
-        internal static FrameAlignment Estimate(Level[] reference, Level[] frame)
+        internal static FrameAlignment Estimate(Level[] reference, Level[] frame, CancellationToken cancellationToken = default)
         {
             var current = FrameAlignment.Identity;
             double bestCost = double.MaxValue;
             for (int k = -ScanSteps; k <= ScanSteps; k++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var candidate = new FrameAlignment(MathF.Exp(k * ScanStep), 0f, 0f);
                 double cost = Cost(reference[0], frame[0], candidate);
                 if (cost < bestCost)
@@ -343,19 +348,20 @@ public static class FocusStacker
             {
                 int side = Math.Max(reference[i].Width, reference[i].Height);
                 float minScale = 0.5f / side, minShift = 0.1f / side;
-                current = Refine(reference[i], frame[i], current, scaleStep, shiftStep, minScale, minShift);
+                current = Refine(reference[i], frame[i], current, scaleStep, shiftStep, minScale, minShift, cancellationToken);
                 scaleStep = Math.Max(scaleStep / 4f, minScale * 4f);
                 shiftStep = Math.Max(shiftStep / 4f, minShift * 4f);
             }
             return current;
         }
 
-        private static FrameAlignment Refine(Level reference, Level frame, FrameAlignment start, float scaleStep, float shiftStep, float minScale, float minShift)
+        private static FrameAlignment Refine(Level reference, Level frame, FrameAlignment start, float scaleStep, float shiftStep, float minScale, float minShift, CancellationToken cancellationToken)
         {
             var current = start;
             double best = Cost(reference, frame, current);
             for (int iteration = 0; iteration < 400 && (scaleStep >= minScale || shiftStep >= minShift); iteration++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 FrameAlignment? next = null;
                 foreach (var candidate in Neighbours(current, scaleStep, shiftStep))
                 {

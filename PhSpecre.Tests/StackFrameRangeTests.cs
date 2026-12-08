@@ -34,4 +34,20 @@ public class StackFrameRangeTests
     [InlineData(4, 4)]
     public void RejectsBadRanges(int from, int to) =>
         Assert.Throws<InvalidOperationException>(() => StackFrameRange.Pick(10, from, to));
+
+    [Theory]
+    [InlineData("C:/a/DSCF0001_stack.jpg", true)]
+    [InlineData("C:/a/DSCF0001_STACK.JPG", true)]
+    [InlineData("C:/a/DSCF0001.jpg", false)]
+    [InlineData("C:/a/stack_01.jpg", false)]
+    public void IsResultName_RecognisesPreviousResults(string path, bool expected) =>
+        Assert.Equal(expected, StackFrameRange.IsResultName(path));
+
+    [Fact]
+    public void Auto_SingleSharpFrame_ReturnsOneFrameRange()
+    {
+        int?[] sharp = [5, 90, 5, 5];
+        var (from, to) = StackFrameRange.Auto(sharp, 1, 4, 0.9, 0);
+        Assert.Equal(from, to);
+    }
 }

@@ -143,4 +143,24 @@ public class FocusStackTests
 
         Assert.True(Detail(aligned, 40, Width - 40) > Detail(unaligned, 40, Width - 40));
     }
+
+    [Fact]
+    public void Stack_FrameWithDifferentProportions_Throws()
+    {
+        using var sharp = Texture();
+        using var wide = new Image<Rgb24>(Width * 2, Height);
+        Assert.Throws<InvalidOperationException>(() =>
+            FocusStacker.Stack(2, i => i == 0 ? sharp.Clone() : wide.Clone(), new FocusStackOptions(Align: false), null, CancellationToken.None));
+    }
+
+    [Fact]
+    public void Estimate_Cancelled_Throws()
+    {
+        using var sharp = Texture();
+        var pixels = new Rgb24[Width * Height];
+        sharp.CopyPixelDataTo(pixels);
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        Assert.Throws<OperationCanceledException>(() => FocusStacker.EstimateAlignment(pixels, pixels, Width, Height, cts.Token));
+    }
 }

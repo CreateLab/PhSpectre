@@ -25,7 +25,16 @@ public static class FocusStackService
                 exif.SetValue(ExifTag.Orientation, (ushort)1);
                 stacked.Metadata.ExifProfile = exif;
             }
-            stacked.SaveAsJpeg(outputPath, new JpegEncoder { Quality = 95 });
+            var temp = outputPath + ".tmp";
+            try
+            {
+                stacked.SaveAsJpeg(temp, new JpegEncoder { Quality = 95 });
+                File.Move(temp, outputPath, true);
+            }
+            finally
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
         }, cancellationToken);
     }
 

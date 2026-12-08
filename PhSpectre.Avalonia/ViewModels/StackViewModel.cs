@@ -172,13 +172,13 @@ public partial class StackViewModel : ObservableObject
             bool measure = AutoSelect && paths.Count >= 4;
             if (measure) paths = await PickSharpFramesAsync(paths, token);
             var resultPath = ResultPathFor(paths);
-            var maxDimension = _settings.IsMobile ? _settings.WorkingMaxDimension : 32768;
+            var maxDimension = _settings.IsMobile ? _settings.WorkingMaxDimension : 8000;
             var options = new FocusStackOptions(maxDimension, (int)Strength, (int)Radius, Align);
             double from = measure ? MeasureShare : 0;
             var clock = Stopwatch.StartNew();
             var progress = new Progress<double>(p =>
             {
-                if (token.IsCancellationRequested) return;
+                if (token.IsCancellationRequested || !IsBusy) return;
                 Progress = from + (1 - from) * p;
                 StatusText = Loc.F("Stacking frames: {0} of {1}", Math.Min(paths.Count, (int)Math.Round(p * paths.Count)), paths.Count);
                 DetailText = p > 0.03 ? Loc.F("About {0} left", Duration(clock.Elapsed.TotalSeconds / p * (1 - p))) : "";
