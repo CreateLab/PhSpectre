@@ -40,7 +40,11 @@ public sealed class HeifPixelDecoder : ImageDecoder
         using var rgbImage = Image.LoadPixelData<Rgb24>(packed, width, height);
 
         var exif = ReadExifRestoringPosition(stream);
-        if (exif != null) rgbImage.Metadata.ExifProfile = exif;
+        if (exif != null)
+        {
+            exif.SetValue(SixLabors.ImageSharp.Metadata.Profiles.Exif.ExifTag.Orientation, (ushort)1);
+            rgbImage.Metadata.ExifProfile = exif;
+        }
 
         return rgbImage.CloneAs<TPixel>();
     }

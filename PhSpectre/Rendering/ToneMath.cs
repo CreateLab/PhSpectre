@@ -31,6 +31,7 @@ internal static partial class ToneMath
 
     public static float Smooth(float e0, float e1, float x)
     {
+        if (e1 <= e0) return x < e0 ? 0f : 1f;
         float t = Math.Clamp((x - e0) / (e1 - e0), 0f, 1f);
         return t * t * (3f - 2f * t);
     }

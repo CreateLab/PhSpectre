@@ -93,7 +93,7 @@ public sealed class RawDecoder : ImageDecoder
         stream.Position = 0;
         if (stream.Read(head) != 12) return null;
         if (head.Slice(4, 8).SequenceEqual("ftypcrx "u8)) return WithJpegOrientation(Cr3Exif.Read(stream), jpeg);
-        if (!RawSignature.HasTiffContainer(head)) return null;
+        if (!RawSignature.HasTiffContainer(head)) return jpeg == null ? null : JpegExif(jpeg);
 
         ExifProfile? container;
         try
@@ -114,6 +114,9 @@ public sealed class RawDecoder : ImageDecoder
         foreach (var tag in StructuralTags) container.RemoveValue(tag);
         return WithJpegOrientation(container, jpeg);
     }
+
+    private static ExifProfile? JpegExif(byte[] jpeg) =>
+        JpegDecoder.Instance.Identify(new DecoderOptions(), new MemoryStream(jpeg)).Metadata.ExifProfile;
 
     private static ExifProfile? WithJpegOrientation(ExifProfile? profile, byte[]? jpeg)
     {

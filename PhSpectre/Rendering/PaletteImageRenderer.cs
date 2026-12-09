@@ -350,7 +350,7 @@ public static class PaletteImageRenderer
             : null;
 
         int labelH  = labelLines > 0 && hexBelow ? (int)swatchFs * labelLines + textPad : 0;
-        int swatchH = (original.Height - 2 * margin - (n - 1) * gap - n * labelH) / n;
+        int swatchH = Math.Max(1, (original.Height - 2 * margin - (n - 1) * gap - n * labelH) / n);
 
         int canvasW = showSwatches ? original.Width + panelW : original.Width;
 

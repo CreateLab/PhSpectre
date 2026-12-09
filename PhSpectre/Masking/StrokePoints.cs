@@ -35,6 +35,7 @@ public sealed class StrokePoints : IEquatable<StrokePoints>
     public static StrokePoints Simplified(IReadOnlyList<(float X, float Y)> points, double aspect, float spacing)
     {
         if (points.Count < 3) return From(points);
+        if (!(spacing > 1e-6f)) spacing = 1e-6f;
         float across = (float)(aspect >= 1 ? 1 : aspect), down = (float)(aspect >= 1 ? 1 / aspect : 1);
         for (; ; spacing *= 1.5f)
         {

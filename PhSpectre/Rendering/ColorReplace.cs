@@ -63,7 +63,7 @@ public sealed record ColorReplace
             float d = MathF.Abs(h - _center);
             if (d > 180f) d = 360f - d;
             float weight = (1f - ToneMath.Smooth(_inner, _width, d)) * ToneMath.Smooth(0.03f, 0.2f, chroma);
-            if (weight <= 0f) return p;
+            if (!(weight > 0f)) return p;
 
             float s = chroma / max, v = max;
             h = Wrap(h + _hue * weight);

@@ -336,4 +336,21 @@ public class MaskTests
         Assert.Equal(0f, simple[0].X, 3);
         Assert.Equal(points[^1].Item1, simple[simple.Count - 1].X, 3);
     }
+
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(-1f)]
+    [InlineData(float.NaN)]
+    public void Simplified_TerminatesOnNonPositiveSpacing(float spacing)
+    {
+        var points = Enumerable.Range(0, 5000).Select(i => (i / 5000f, 0.5f)).ToArray();
+        Assert.True(StrokePoints.Simplified(points, 1.0, spacing).Count <= StrokePoints.MaxPoints);
+    }
+
+    [Fact]
+    public void Smooth_WithEqualEdgesIsAStep()
+    {
+        Assert.Equal(0f, ToneMath.Smooth(30f, 30f, 10f));
+        Assert.Equal(1f, ToneMath.Smooth(30f, 30f, 30f));
+    }
 }

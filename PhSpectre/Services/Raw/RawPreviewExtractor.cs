@@ -115,7 +115,8 @@ public static class RawPreviewExtractor
                     if (hit < 0) break;
                     at += hit;
                     byte next = chunk[at + 1];
-                    if (next == 0x00 || next == 0xFF || next is >= 0xD0 and <= 0xD7) { at += 2; continue; }
+                    if (next == 0xFF) { at += 1; continue; }
+                    if (next == 0x00 || next is >= 0xD0 and <= 0xD7) { at += 2; continue; }
                     found = true;
                     break;
                 }

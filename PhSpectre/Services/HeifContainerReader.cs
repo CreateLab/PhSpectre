@@ -78,7 +78,7 @@ public static class HeifContainerReader
 
             uint tiffHeaderOffset = BinaryPrimitives.ReadUInt32BigEndian(raw);
             long tiffStart = 4L + tiffHeaderOffset;
-            if (tiffStart < 6 || tiffStart >= raw.Length) return null;
+            if (tiffStart < 4 || tiffStart >= raw.Length) return null;
 
             byte[] tiffBytes = raw[(int)tiffStart..];
             return new ExifProfile(tiffBytes);

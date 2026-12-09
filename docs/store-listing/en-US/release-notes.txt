@@ -1,5 +1,5 @@
-• Focus stacking: merge several frames into one sharp photo, with automatic frame selection
-• Lens correction: distortion and vertical or horizontal keystone
-• Settings are now split into pages
-• Collage, Camera and Stack tabs are hidden by default: turn them on in Settings
+• Color replace no longer leaves black pixels at zero softness
+• HEIC photos are no longer rotated twice; HEIC metadata is read more reliably
+• Fujifilm RAF files keep their camera data and open upright after RAW development
+• A cleaned look is no longer cleaned twice when a preset is also on
 • Everything runs on your device
