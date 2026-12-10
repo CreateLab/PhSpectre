@@ -13,6 +13,9 @@ public sealed partial record PhotoAdjust
     public const float MaxZoom = 4f;
 
     public int Quarter { get; init; }
+    // Mirrors the finished frame: rotation, straighten and pan are all measured before it.
+    public bool FlipHorizontal { get; init; }
+    public bool FlipVertical { get; init; }
     public float Straighten { get; init; }
     public double? Aspect { get; init; }
     public float Zoom { get; init; } = 1f;
@@ -85,7 +88,7 @@ public sealed partial record PhotoAdjust
 
     private static float Slider(float v, float min = -100f) => Math.Clamp(float.IsFinite(v) ? v : 0f, min, 100f);
 
-    [JsonIgnore] public bool HasGeometry => Normalized() is { Quarter: not 0 } or { Straighten: not 0f } or { Aspect: not null } or { Zoom: > 1f } or { PanX: not 0f } or { PanY: not 0f };
+    [JsonIgnore] public bool HasGeometry => Normalized() is { FlipHorizontal: true } or { FlipVertical: true } or { Quarter: not 0 } or { Straighten: not 0f } or { Aspect: not null } or { Zoom: > 1f } or { PanX: not 0f } or { PanY: not 0f };
     [JsonIgnore] public bool HasLens => Normalized() is { Distortion: not 0f } or { KeystoneV: not 0f } or { KeystoneH: not 0f };
     [JsonIgnore] public bool HasExposure => Normalized().Exposure != 0f;
     [JsonIgnore] public bool HasTone => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f }
@@ -116,7 +119,7 @@ public sealed partial record PhotoAdjust
 
     public PhotoAdjust GeometryOnly() => new()
     {
-        Quarter = Quarter, Straighten = Straighten, Aspect = Aspect, Zoom = Zoom, PanX = PanX, PanY = PanY,
+        Quarter = Quarter, FlipHorizontal = FlipHorizontal, FlipVertical = FlipVertical, Straighten = Straighten, Aspect = Aspect, Zoom = Zoom, PanX = PanX, PanY = PanY,
         Distortion = Distortion, KeystoneV = KeystoneV, KeystoneH = KeystoneH
     };
 
@@ -177,6 +180,8 @@ public sealed partial record PhotoAdjust
                 else if (a.Straighten != 0f) img.Mutate(x => x.Rotate(a.Straighten));
                 var crop = plan.CropOf(img.Width, img.Height);
                 if (crop.Width != img.Width || crop.Height != img.Height) img.Mutate(x => x.Crop(crop));
+                if (a.FlipHorizontal) img.Mutate(x => x.Flip(FlipMode.Horizontal));
+                if (a.FlipVertical) img.Mutate(x => x.Flip(FlipMode.Vertical));
             }
             ApplyTone(img, a, frame: frame);
             return img;

@@ -20,7 +20,12 @@ public class GeometryMapTests
                      (null, 1f, 0f, 0f), (1.0, 1f, 0.2f, 0f), (16.0 / 9, 1.4f, -0.15f, 0.1f), (null, 2.5f, 0.6f, -0.7f),
                      (4.0 / 5, 1f, 0f, 0f)
                  })
-            yield return new PhotoAdjust { Quarter = quarter, Straighten = angle, Aspect = aspect, Zoom = zoom, PanX = panX, PanY = panY };
+        foreach (var (flipX, flipY) in new[] { (false, false), (true, false), (false, true), (true, true) })
+            yield return new PhotoAdjust
+            {
+                Quarter = quarter, Straighten = angle, Aspect = aspect, Zoom = zoom, PanX = panX, PanY = panY,
+                FlipHorizontal = flipX, FlipVertical = flipY
+            };
     }
 
     private static Image<Rgb24> Noise(int w, int h)
@@ -112,6 +117,14 @@ public class GeometryMapTests
     }
 
     private static Image<Rgb24> Reference(Image<Rgb24> photo, PhotoAdjust a)
+    {
+        var img = Unflipped(photo, a);
+        if (a.FlipHorizontal) img.Mutate(x => x.Flip(FlipMode.Horizontal));
+        if (a.FlipVertical) img.Mutate(x => x.Flip(FlipMode.Vertical));
+        return img;
+    }
+
+    private static Image<Rgb24> Unflipped(Image<Rgb24> photo, PhotoAdjust a)
     {
         var img = photo.Clone();
         if (a.Quarter != 0)

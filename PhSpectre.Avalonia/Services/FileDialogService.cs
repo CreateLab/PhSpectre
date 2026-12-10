@@ -53,7 +53,6 @@ public static class FileDialogService
             _                  => [new FilePickerFileType("PNG")  { Patterns = ["*.png"] }]
         };
 
-    // No HEIC on Android: BitmapFactory failed to decode these files on real devices.
     private static FilePickerFileType PhotoPickerFileType() => new(Loc.T("Photos"))
     {
         Patterns = PhotoPatterns(),
@@ -65,9 +64,9 @@ public static class FileDialogService
     private static string[] PhotoPatterns()
     {
         string[] common = ["*.jpg", "*.jpeg", "*.tif", "*.tiff"];
-        string[] heif = OperatingSystem.IsAndroid() ? [] : ["*.heif", "*.heic", "*.hif"];
-        var raw = RawImageFormat.Extensions.SelectMany(e => new[] { $"*.{e}", $"*.{e.ToUpperInvariant()}" });
-        return [.. common, .. heif, .. raw];
+        var cased = new[] { "heif", "heic", "hif" }.Concat(RawImageFormat.Extensions)
+            .SelectMany(e => new[] { $"*.{e}", $"*.{e.ToUpperInvariant()}" });
+        return [.. common, .. cased];
     }
 
     public static async Task<IReadOnlyList<string>> PickImagePathsAsync(TopLevel topLevel, string title)

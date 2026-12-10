@@ -21,16 +21,21 @@ public sealed class CurveEditor : Control
         AvaloniaProperty.Register<CurveEditor, IReadOnlyList<CurvePoint>?>(nameof(Points), defaultBindingMode: BindingMode.TwoWay);
     public static readonly StyledProperty<int> ChannelProperty = AvaloniaProperty.Register<CurveEditor, int>(nameof(Channel));
 
+    public static readonly StyledProperty<IBrush> BackdropProperty =
+        AvaloniaProperty.Register<CurveEditor, IBrush>(nameof(Backdrop), new SolidColorBrush(Color.FromRgb(24, 24, 26)));
+
+    public IBrush Backdrop { get => GetValue(BackdropProperty); set => SetValue(BackdropProperty, value); }
     public IReadOnlyList<CurvePoint>? Points { get => GetValue(PointsProperty); set => SetValue(PointsProperty, value); }
     public int Channel { get => GetValue(ChannelProperty); set => SetValue(ChannelProperty, value); }
 
     private int _held = -1;
 
-    static CurveEditor() => AffectsRender<CurveEditor>(PointsProperty, ChannelProperty);
+    static CurveEditor() => AffectsRender<CurveEditor>(PointsProperty, ChannelProperty, BackdropProperty);
 
     protected override Size MeasureOverride(Size available)
     {
         double side = double.IsFinite(available.Width) ? Math.Min(available.Width, 320) : 280;
+        side = Math.Min(side, available.Height);
         return new Size(side, side);
     }
 
@@ -44,7 +49,7 @@ public sealed class CurveEditor : Control
     public override void Render(DrawingContext context)
     {
         var field = new Rect(Pad, Pad, Side, Side);
-        context.FillRectangle(new SolidColorBrush(Color.FromRgb(24, 24, 26)), new Rect(0, 0, Side + 2 * Pad, Side + 2 * Pad), 8);
+        context.FillRectangle(Backdrop, new Rect(0, 0, Side + 2 * Pad, Side + 2 * Pad), 8);
         var grid = new Pen(new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)));
         for (int i = 0; i <= 4; i++)
         {

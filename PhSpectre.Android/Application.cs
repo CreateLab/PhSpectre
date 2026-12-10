@@ -31,6 +31,7 @@ namespace PhSpectre.Android
             AppUpdateService.Enabled = false; // Play updates the app; no GitHub lookup
 #endif
             RawSupport.Register();
+            HeifImageFormat.Register(HeifBitmapDecoder.Instance);
             LibRawSupport.TryRegister(new LibRawOptions(Mobile: true, AvailableMemory: AvailableMemory));
             FileDialogService.GallerySaver = GallerySaver.SaveAsync;
             PhSpectre.Avalonia.Services.CameraService.TransportFactory = AndroidUsbCameraTransport.OpenFirstFujifilmAsync;

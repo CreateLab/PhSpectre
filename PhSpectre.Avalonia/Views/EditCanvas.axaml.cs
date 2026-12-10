@@ -79,6 +79,7 @@ public partial class EditCanvas : UserControl
             {
                 new RotateTransform(_vm.Adjust.Quarter * 90 + _vm.Adjust.Straighten),
                 new TranslateTransform(-_vm.Adjust.PanX * _dispW, -_vm.Adjust.PanY * _dispH),
+                new ScaleTransform(_vm.Adjust.Value.FlipHorizontal ? -1 : 1, _vm.Adjust.Value.FlipVertical ? -1 : 1),
             }
         };
     }

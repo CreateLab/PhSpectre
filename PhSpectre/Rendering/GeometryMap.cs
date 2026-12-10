@@ -130,13 +130,21 @@ public readonly record struct GeometryMap
         double yx = -sin, yy = cos, y0 = input.Y + input.Height / 2.0 - qx * sin + qy * cos;
 
         double w = plan.Width, h = plan.Height;
-        return a.Quarter switch
+        GeometryMap map = a.Quarter switch
         {
             1 => new(crop.Width, crop.Height, sourceW, sourceH, yx / h, yy / h, y0 / h, -xx / w, -xy / w, 1 - x0 / w),
             2 => new(crop.Width, crop.Height, sourceW, sourceH, -xx / w, -xy / w, 1 - x0 / w, -yx / h, -yy / h, 1 - y0 / h),
             3 => new(crop.Width, crop.Height, sourceW, sourceH, -yx / h, -yy / h, 1 - y0 / h, xx / w, xy / w, x0 / w),
             _ => new(crop.Width, crop.Height, sourceW, sourceH, xx / w, xy / w, x0 / w, yx / h, yy / h, y0 / h)
         };
+        return map.Mirrored(a.FlipHorizontal, a.FlipVertical);
+    }
+
+    private GeometryMap Mirrored(bool horizontal, bool vertical)
+    {
+        var (u0, v0) = ToSource(horizontal ? Width : 0, vertical ? Height : 0);
+        double x = horizontal ? -1 : 1, y = vertical ? -1 : 1;
+        return new(Width, Height, SourceWidth, SourceHeight, _ux * x, _uy * y, u0, _vx * x, _vy * y, v0);
     }
 
     public (double U, double V) ToSource(double x, double y) => (_ux * x + _uy * y + _u0, _vx * x + _vy * y + _v0);

@@ -813,5 +813,23 @@
         "file": "luts/lut-warm-mono.cube",
         "skipped": [],
         "description": "soft warm brown-toned black and white"
+    },
+    {
+        "id": "bundled-lut-colour-negative",
+        "name": "Colour Negative",
+        "kind": "lut",
+        "category": "Negative",
+        "file": "luts/lut-colour-negative.cube",
+        "skipped": [],
+        "description": "turns a scanned or photographed colour film negative into a positive"
+    },
+    {
+        "id": "bundled-lut-mono-negative",
+        "name": "Mono Negative",
+        "kind": "lut",
+        "category": "Negative",
+        "file": "luts/lut-mono-negative.cube",
+        "skipped": [],
+        "description": "turns a scanned or photographed black and white negative into a positive"
     }
 ]

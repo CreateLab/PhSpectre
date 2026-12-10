@@ -41,7 +41,7 @@ public sealed record AutomationMask(int Index, string Name, bool Enabled, bool I
 public sealed record AutomationAdjustments(
     IReadOnlyDictionary<string, double> Values, string Crop, IReadOnlyList<string> CropChoices,
     IReadOnlyDictionary<string, double> Hsl, IReadOnlyDictionary<string, double>? Replace, IReadOnlyDictionary<string, IReadOnlyList<double[]>> Curves,
-    IReadOnlyDictionary<string, double>? Grade = null);
+    IReadOnlyDictionary<string, double>? Grade = null, bool FlipHorizontal = false, bool FlipVertical = false);
 
 public sealed partial class AppAutomation(MainWindowViewModel main)
 {
@@ -333,7 +333,8 @@ public sealed partial class AppAutomation(MainWindowViewModel main)
 
     public Task<AutomationAdjustments> SetAdjustments(IReadOnlyDictionary<string, double>? values, string? crop, int? rotateQuarters, bool reset,
         IReadOnlyDictionary<string, double>? hsl = null, IReadOnlyDictionary<string, double>? replace = null,
-        IReadOnlyDictionary<string, List<List<double>>>? curves = null, IReadOnlyDictionary<string, double>? grade = null)
+        IReadOnlyDictionary<string, List<List<double>>>? curves = null, IReadOnlyDictionary<string, double>? grade = null,
+        bool? flipHorizontal = null, bool? flipVertical = null)
     {
         return OnUi(() =>
         {
@@ -353,8 +354,10 @@ public sealed partial class AppAutomation(MainWindowViewModel main)
             if (replace is { Count: > 0 }) next = next with { Replace = ApplyReplace(next.Replace ?? new ColorReplace(), replace) };
             if (grade is { Count: > 0 }) next = next with { Grade = ApplyGrade(next.Grade ?? new ColorGrade(), grade) };
             if (rotateQuarters is { } q) next = next with { Quarter = ((q % 4) + 4) % 4, PanX = 0, PanY = 0 };
+            if (flipHorizontal is { } fh) next = next with { FlipHorizontal = fh };
+            if (flipVertical is { } fv) next = next with { FlipVertical = fv };
             next = WithValues(next, values, crop);
-            adjust.Apply(next.Normalized(), geometry: crop != null || rotateQuarters != null || values?.Keys.Any(k => k is "straighten" or "zoom" or "pan_x" or "pan_y" or "distortion" or "keystone_v" or "keystone_h") == true);
+            adjust.Apply(next.Normalized(), geometry: crop != null || rotateQuarters != null || flipHorizontal != null || flipVertical != null || values?.Keys.Any(k => k is "straighten" or "zoom" or "pan_x" or "pan_y" or "distortion" or "keystone_v" or "keystone_h") == true);
             return Snapshot();
         });
     }
@@ -424,7 +427,7 @@ public sealed partial class AppAutomation(MainWindowViewModel main)
             : null;
         var neutral = new PhotoAdjust();
         return new(Knobs.Where(k => k.Get(a) != k.Get(neutral)).ToDictionary(k => k.Name, k => Math.Round((double)k.Get(a), 2)), crop,
-            PhotoAdjust.CropChoices.Select(c => c.Label).ToList(), hsl, replace, curves, grade);
+            PhotoAdjust.CropChoices.Select(c => c.Label).ToList(), hsl, replace, curves, grade, a.FlipHorizontal, a.FlipVertical);
     }
 
     private sealed record LocalKnob(string Name, double Min, double Max, Func<LocalAdjust, float> Get, Action<MasksViewModel, double> Set);

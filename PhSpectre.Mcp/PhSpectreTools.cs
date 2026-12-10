@@ -105,12 +105,14 @@ public sealed class PhSpectreTools(AppAutomation app)
         [Description("Adjustment name to value")] Dictionary<string, double>? values = null,
         [Description("Crop ratio: Original, 1:1, 4:5, 5:4, 3:2, 2:3, 16:9, 9:16")] string? crop = null,
         [Description("Rotation in quarter turns clockwise, 0..3. Applied first and resets the pan; pan_x/pan_y in the same call are applied after it")] int? rotateQuarters = null,
-        [Description("Zero every adjustment (including mixer, curves and replacement) before applying the rest; crop, rotation and healed spots stay")] bool reset = false,
+        [Description("Zero every adjustment (including mixer, curves and replacement) before applying the rest; crop, rotation, flips and healed spots stay")] bool reset = false,
         [Description("Colour mixer, -100..100: <hue|saturation|luminance>_<red|orange|yellow|green|aqua|blue|purple|magenta>, e.g. {\"hue_orange\": -20, \"saturation_blue\": 30}")] Dictionary<string, double>? hsl = null,
         [Description("Colour replacement, the hue ring: center (0..360 degrees, the colour to pick), width (5..90), softness (0..100), then hue (-180..180), saturation and luminance (-100..100) applied to it")] Dictionary<string, double>? replace = null,
         [Description("Tone curves: master, red, green or blue to a list of [x, y] points in 0..255 (2..16 points, x ascending), e.g. {\"master\": [[0,0],[64,50],[192,210],[255,255]]}. An empty list straightens that curve")] Dictionary<string, List<List<double>>>? curves = null,
-        [Description("Colour grading, tints for shadows, midtones and highlights: shadow_hue/mid_hue/high_hue (0..360 degrees) with shadow_amount/mid_amount/high_amount (0..100), and balance (-100..100, moves the shadow/highlight split). E.g. {\"shadow_hue\": 210, \"shadow_amount\": 30, \"high_hue\": 40, \"high_amount\": 20}")] Dictionary<string, double>? grade = null)
-        => Guard(() => app.SetAdjustments(values, crop, rotateQuarters, reset, hsl, replace, curves, grade));
+        [Description("Colour grading, tints for shadows, midtones and highlights: shadow_hue/mid_hue/high_hue (0..360 degrees) with shadow_amount/mid_amount/high_amount (0..100), and balance (-100..100, moves the shadow/highlight split). E.g. {\"shadow_hue\": 210, \"shadow_amount\": 30, \"high_hue\": 40, \"high_amount\": 20}")] Dictionary<string, double>? grade = null,
+        [Description("Mirror the framed picture left to right. Applied after rotation, crop and straighten")] bool? flipHorizontal = null,
+        [Description("Mirror the framed picture top to bottom")] bool? flipVertical = null)
+        => Guard(() => app.SetAdjustments(values, crop, rotateQuarters, reset, hsl, replace, curves, grade, flipHorizontal, flipVertical));
 
     [McpServerTool(Name = "auto_straighten"), Description("Level the selected photo: finds the horizon or the dominant vertical lines and sets 'straighten' (within ±15°). Fails when no clear line is found.")]
     public Task<AutomationAdjustments> AutoStraighten() => Guard(app.AutoStraighten);

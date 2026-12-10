@@ -48,6 +48,7 @@ public partial class ProcessViewModel : ViewModelBase
         _settings = settings;
         ExportFormatIndex = settings.OutputFormat == PhSpectre.Rendering.OutputFormat.Png ? 1 : 0;
         Adjust.Changed += OnAdjustChanged;
+        Adjust.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AdjustViewModel.ColorIsCurves)) RaiseCurveOverlay(); };
     }
 
     public AdjustViewModel Adjust { get; } = new();
@@ -82,7 +83,7 @@ public partial class ProcessViewModel : ViewModelBase
             _compareHidden = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(ShowCompare)); OnPropertyChanged(nameof(ShowComparePill));
-            OnPropertyChanged(nameof(StageMargin));
+            OnPropertyChanged(nameof(StageMargin)); RaiseCurveOverlay();
             if (LookIsMasks) ScheduleRender();
         }
     }
@@ -97,6 +98,7 @@ public partial class ProcessViewModel : ViewModelBase
             OnPropertyChanged(); OnPropertyChanged(nameof(StageMargin));
             OnPropertyChanged(nameof(CompareMargin)); OnPropertyChanged(nameof(ShowPhotoName)); OnPropertyChanged(nameof(ShowComparePill));
             OnPropertyChanged(nameof(HistogramWidth)); OnPropertyChanged(nameof(HistogramHeight));
+            RaiseCurveOverlay();
         }
     }
     public global::Avalonia.Thickness StageMargin => _phoneStage
@@ -104,6 +106,9 @@ public partial class ProcessViewModel : ViewModelBase
         : new(12, 12, 12, RailOpen || _compareHidden ? 12 : 56);
     public global::Avalonia.Thickness CompareMargin => new(0, 0, 0, _phoneStage ? 3 : 10);
     public bool ShowPhotoName => HasPhoto && !_phoneStage;
+    // CompareHidden is true exactly while the phone sheet is open.
+    public bool ShowCurveOverlay => _phoneStage && _compareHidden && HasPhoto && _settings.EditIsLook && LookIsColor && Adjust.ColorIsCurves;
+    private void RaiseCurveOverlay() => OnPropertyChanged(nameof(ShowCurveOverlay));
     [ObservableProperty] private bool _railOpen = true;
     partial void OnRailOpenChanged(bool value) { OnPropertyChanged(nameof(ShowComparePill)); OnPropertyChanged(nameof(StageMargin)); }
     [RelayCommand] private void ToggleRail() => RailOpen = !RailOpen;
@@ -120,6 +125,7 @@ public partial class ProcessViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasPhoto)); OnPropertyChanged(nameof(ShowPhotoName));
         OnPropertyChanged(nameof(ShowCompare)); OnPropertyChanged(nameof(ShowEmpty)); OnPropertyChanged(nameof(Shown));
         OnPropertyChanged(nameof(CanExport)); OnPropertyChanged(nameof(CanExportAll));
+        RaiseCurveOverlay();
         ResetHistogram();
         ResetSpectrum();
     }
@@ -300,6 +306,7 @@ public partial class ProcessViewModel : ViewModelBase
     public void RaiseEditSection()
     {
         OnPropertyChanged(nameof(EditSection));
+        RaiseCurveOverlay();
         ScheduleRender();
     }
 
@@ -314,6 +321,7 @@ public partial class ProcessViewModel : ViewModelBase
         if (LookIsMasks) Masks.Refresh(); else MaskTint = null;
         OnPropertyChanged(nameof(ShowCropView)); RaiseHistogram();
         OnPropertyChanged(nameof(ShowPhotoView));
+        RaiseCurveOverlay();
         if (LookIsCrop) FitView();
         ScheduleRender();
         LookChanged?.Invoke();
@@ -348,6 +356,8 @@ public partial class ProcessViewModel : ViewModelBase
     public void PanBy(double fractionX, double fractionY)
     {
         if (_source == null) return;
+        if (Adjust.Value.FlipHorizontal) fractionX = -fractionX;
+        if (Adjust.Value.FlipVertical) fractionY = -fractionY;
         var moved = CurrentAdjustSettings() with { PanX = (float)(Adjust.PanX - fractionX), PanY = (float)(Adjust.PanY - fractionY) };
         var (x, y) = moved.ClampedPan(_source.Width, _source.Height);
         if (x == Adjust.Value.PanX && y == Adjust.Value.PanY) return;

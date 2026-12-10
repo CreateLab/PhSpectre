@@ -179,6 +179,25 @@
                                 </Button>
                             </StackPanel>
                         </Grid>
+                        <Grid ColumnDefinitions="72,*">
+                            <TextBlock Text="{l:T 'Flip'}" Classes="hint" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                <Button Classes="secondary" Height="36" Padding="12,0" Command="{Binding Adjust.FlipHorizontalCommand}"
+                                        ToolTip.Tip="{l:T 'Flip horizontally'}" AutomationProperties.Name="{l:T 'Flip horizontally'}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <materialIcons:MaterialIcon Kind="FlipHorizontal" Width="16" Height="16" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{l:T 'Horizontal'}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="secondary" Height="36" Padding="12,0" Command="{Binding Adjust.FlipVerticalCommand}"
+                                        ToolTip.Tip="{l:T 'Flip vertically'}" AutomationProperties.Name="{l:T 'Flip vertically'}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <materialIcons:MaterialIcon Kind="FlipVertical" Width="16" Height="16" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{l:T 'Vertical'}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
                     </StackPanel>
 
                     <StackPanel Spacing="12" IsVisible="{Binding LookIsLight}">
@@ -303,7 +322,8 @@
                         <StackPanel Spacing="12" IsVisible="{Binding Adjust.ColorIsCurves}">
                             <local:SegmentedControl Labels="{l:T 'All|R|G|B'}" SelectedIndex="{Binding Adjust.CurveChannel}"/>
                             <local:CurveEditor Points="{Binding Adjust.CurvePoints}" Channel="{Binding Adjust.CurveChannel}"
-                                               HorizontalAlignment="Center" AutomationProperties.Name="{l:T 'Tone curve'}"/>
+                                               HorizontalAlignment="Center" AutomationProperties.Name="{l:T 'Tone curve'}"
+                                               IsVisible="{Binding !PhoneStage}"/>
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                                 <TextBlock Classes="hint" TextWrapping="Wrap" Text="{l:T 'Tap to add a point, double tap to remove it.'}"/>
                                 <Button Grid.Column="1" Classes="link" Content="{l:T 'Reset curve'}" Command="{Binding Adjust.ResetCurveCommand}"/>

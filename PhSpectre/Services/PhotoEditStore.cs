@@ -20,7 +20,7 @@ public sealed record PhotoEdit(string? PresetId, double PresetStrength, bool Pre
         {
             Adjust = Adjust with
             {
-                Quarter = own.Quarter, Straighten = own.Straighten, Zoom = own.Zoom, Aspect = own.Aspect,
+                Quarter = own.Quarter, FlipHorizontal = own.FlipHorizontal, FlipVertical = own.FlipVertical, Straighten = own.Straighten, Zoom = own.Zoom, Aspect = own.Aspect,
                 PanX = own.PanX, PanY = own.PanY, Spots = own.Spots,
                 Distortion = own.Distortion, KeystoneV = own.KeystoneV, KeystoneH = own.KeystoneH,
             }

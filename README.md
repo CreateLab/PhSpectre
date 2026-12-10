@@ -17,7 +17,7 @@ Everything runs on your device. No account, no ads, no uploads.
 - **Collage** — several photos on one card with a single palette pooled across all of them.
 - **QR code** — keep the card clean and let a scan carry the camera, lens and recipe.
 - **Fujifilm recipes** — read the in-camera recipe from a photo, browse community recipes, write them into your camera's custom slots (X-T5, X-M5).
-- **Open** — JPEG, HEIF (desktop), TIFF and camera RAW (Canon, Nikon, Sony, Fujifilm, Panasonic, Olympus, Pentax, Adobe DNG and more). By default RAW opens through its embedded full-size JPEG preview, so colour is the camera's own; turn on Develop RAW in Settings to develop the sensor data with LibRaw instead (falls back to the preview if that fails).
+- **Open** — JPEG, HEIF, TIFF and camera RAW (Canon, Nikon, Sony, Fujifilm, Panasonic, Olympus, Pentax, Adobe DNG and more). By default RAW opens through its embedded full-size JPEG preview, so colour is the camera's own; turn on Develop RAW in Settings to develop the sensor data with LibRaw instead (falls back to the preview if that fails).
 - **Export** — JPEG or PNG, full size or social presets. Your originals are never touched.
 
 ## Frames

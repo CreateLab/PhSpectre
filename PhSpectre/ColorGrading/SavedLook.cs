@@ -22,7 +22,7 @@ public sealed class SavedLook
     public static PhotoAdjust LookPart(PhotoAdjust adjust) =>
         adjust with
         {
-            Quarter = 0, Straighten = 0, Zoom = 1, Aspect = null, PanX = 0, PanY = 0,
+            Quarter = 0, FlipHorizontal = false, FlipVertical = false, Straighten = 0, Zoom = 1, Aspect = null, PanX = 0, PanY = 0,
             Distortion = 0, KeystoneV = 0, KeystoneH = 0,
             BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0
         };

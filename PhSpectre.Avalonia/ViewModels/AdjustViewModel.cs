@@ -71,11 +71,15 @@ public sealed partial class AdjustViewModel : ObservableObject
 
     [RelayCommand] private void EnableAiDenoise() => Apply(Value with { AiDenoise = 100 });
 
-    [RelayCommand] private void RotateLeft() => Quarter = (Quarter + 3) % 4;
-    [RelayCommand] private void RotateRight() => Quarter = (Quarter + 1) % 4;
+    [RelayCommand] private void RotateLeft() => Quarter = (Quarter + (Mirrored ? 1 : 3)) % 4;
+    [RelayCommand] private void RotateRight() => Quarter = (Quarter + (Mirrored ? 3 : 1)) % 4;
+    private bool Mirrored => Value.FlipHorizontal != Value.FlipVertical;
+
+    [RelayCommand] private void FlipHorizontal() => Apply(Value with { FlipHorizontal = !Value.FlipHorizontal }, geometry: true);
+    [RelayCommand] private void FlipVertical() => Apply(Value with { FlipVertical = !Value.FlipVertical }, geometry: true);
 
     [RelayCommand]
-    private void ResetGeometry() => Apply(Value with { Quarter = 0, Straighten = 0, Zoom = 1, Aspect = null, PanX = 0, PanY = 0, Distortion = 0, KeystoneV = 0, KeystoneH = 0 }, geometry: true);
+    private void ResetGeometry() => Apply(Value with { Quarter = 0, FlipHorizontal = false, FlipVertical = false, Straighten = 0, Zoom = 1, Aspect = null, PanX = 0, PanY = 0, Distortion = 0, KeystoneV = 0, KeystoneH = 0 }, geometry: true);
 
     [RelayCommand]
     private void ResetLight() => Apply(Value with { Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0 });

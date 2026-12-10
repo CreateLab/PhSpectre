@@ -88,7 +88,7 @@ public partial class ProcessViewModel
         CommitNow();
         var stack = BuildStack();
         var frame = CurrentFrame();
-        var adjust = CurrentAdjustSettings() with { Quarter = 0, Straighten = 0, Zoom = 1, PanX = 0, PanY = 0, Distortion = 0, KeystoneV = 0, KeystoneH = 0 };
+        var adjust = CurrentAdjustSettings() with { Quarter = 0, FlipHorizontal = false, FlipVertical = false, Straighten = 0, Zoom = 1, PanX = 0, PanY = 0, Distortion = 0, KeystoneV = 0, KeystoneH = 0 };
         var masks = ActiveMasks;
         var filmStyle = FilmEnabled ? CurrentFilmStyle() : null;
         var lookName = CurrentLookName();

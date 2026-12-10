@@ -96,6 +96,11 @@
                                  AutomationProperties.Name="{l:T 'Histogram'}"/>
         </Border>
 
+        <local:CurveEditor IsVisible="{Binding ShowCurveOverlay}" Backdrop="#8C18181A"
+                           Points="{Binding Adjust.CurvePoints}" Channel="{Binding Adjust.CurveChannel}"
+                           HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="12"
+                           AutomationProperties.Name="{l:T 'Tone curve'}"/>
+
         <Border IsVisible="{Binding Settings.HasFrameNotice}" HorizontalAlignment="Center" VerticalAlignment="Top"
                 Margin="16" Padding="14,10" CornerRadius="8" Background="{DynamicResource SurfaceBrush}"
                 BorderBrush="{DynamicResource FieldBorderBrush}" BorderThickness="1">

@@ -7,6 +7,7 @@ below (the older ones) are left untouched. All colours are display-referred sRGB
 """
 import colorsys
 import json
+import math
 import re
 from pathlib import Path
 
@@ -115,7 +116,23 @@ def skin_weight(c):
     val = smooth(0.12, 0.32, v)
     return hue * sat * val
 
+def linear(v):
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+def invert_negative(c, film):
+    """film: (clear base, densest point), both as the scan shows them. Works on density, so the orange mask drops out."""
+    base, dense = film
+    if len(base) == 1:
+        c, base, dense = (luma(c),) * 3, base * 3, dense * 3
+    out = []
+    for v, b, d in zip(c, base, dense):
+        t = clamp(math.log(linear(b) / max(linear(v), 1e-4)) / math.log(linear(b) / linear(d)))
+        out.append(t + (smooth(0, 1, t) - t) * 0.25)
+    return tuple(out)
+
 def grade(c, look):
+    if "negative" in look:
+        return invert_negative(c, look["negative"])
     out = tone(c, look)
     if "mono" in look:
         out = mix(out, (luma(out),) * 3, look["mono"])
@@ -292,17 +309,25 @@ LOOKS = [
         shadows=("2c3a18", 0.24), mids=("6c7030", 0.12), highs=("e8e0c0", 0.18))),
     ("Warm Mono", "Trends", dict(contrast=0.16, black=0.05, white=0.97, mono=1.0,
         shadows=("5a3a28", 0.22), mids=("a07858", 0.14), highs=("f8e6c8", 0.2))),
+    ("Colour Negative", "Negative", dict(size=33, negative=((0.85, 0.55, 0.35), (0.45, 0.22, 0.12)))),
+    ("Mono Negative", "Negative", dict(size=33, negative=((0.85,), (0.2,)))),
 ]
+
+DESCRIPTIONS = {
+    "Colour Negative": "turns a scanned or photographed colour film negative into a positive",
+    "Mono Negative": "turns a scanned or photographed black and white negative into a positive",
+}
 
 def slug(name):
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 def cube_text(name, look):
-    lines = [f"# {name} - generated for PhSpectre (original work)", f'TITLE "{name}"', f"LUT_3D_SIZE {SIZE}"]
-    n = SIZE - 1
-    for b in range(SIZE):
-        for g in range(SIZE):
-            for r in range(SIZE):
+    size = look.get("size", SIZE)
+    lines = [f"# {name} - generated for PhSpectre (original work)", f'TITLE "{name}"', f"LUT_3D_SIZE {size}"]
+    n = size - 1
+    for b in range(size):
+        for g in range(size):
+            for r in range(size):
                 lines.append("%.4f %.4f %.4f" % grade((r / n, g / n, b / n), look))
     return "\n".join(lines) + "\n"
 
@@ -319,6 +344,8 @@ def main():
         item = dict(id=f"bundled-lut-{slug(name)}", name=name, kind="lut", category=category, file=file, skipped=[])
         if item["id"] in described:
             item["description"] = described[item["id"]]
+        elif name in DESCRIPTIONS:
+            item["description"] = DESCRIPTIONS[name]
         index.append(item)
     index_path.write_text(json.dumps(index, ensure_ascii=False, indent=4) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(LOOKS)} looks written, {len(index)} in the index")
