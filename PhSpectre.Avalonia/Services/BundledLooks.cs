@@ -19,6 +19,7 @@ internal static class BundledLooks
         public string Kind { get; set; } = "";
         public string Category { get; set; } = "";
         public string File { get; set; } = "";
+        public string? Description { get; set; }
         public List<string> Skipped { get; set; } = [];
     }
 
@@ -38,7 +39,7 @@ internal static class BundledLooks
                 var uri = new Uri(Base + i.File);
                 return new BundledGrade(new GradeEntry
                 {
-                    Id = i.Id, Name = i.Name, Category = i.Category, Skipped = i.Skipped,
+                    Id = i.Id, Name = i.Name, Category = i.Category, Skipped = i.Skipped, Description = i.Description,
                     Kind = i.Kind == "lut" ? GradeKind.Lut : GradeKind.Preset, Bundled = true,
                 }, () =>
                 {

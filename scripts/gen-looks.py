@@ -311,11 +311,15 @@ def main():
     index = json.loads(index_path.read_text(encoding="utf-8-sig"))
     mine = {f"bundled-lut-{slug(name)}" for name, _, _ in LOOKS}
     assert len(mine) == len(LOOKS), "two looks share a name"
+    described = {item["id"]: item["description"] for item in index if "description" in item}
     index = [item for item in index if item["id"] not in mine]
     for name, category, look in LOOKS:
         file = f"luts/lut-{slug(name)}.cube"
         (ASSETS / file).write_bytes(cube_text(name, look).encode("utf-8"))
-        index.append(dict(id=f"bundled-lut-{slug(name)}", name=name, kind="lut", category=category, file=file, skipped=[]))
+        item = dict(id=f"bundled-lut-{slug(name)}", name=name, kind="lut", category=category, file=file, skipped=[])
+        if item["id"] in described:
+            item["description"] = described[item["id"]]
+        index.append(item)
     index_path.write_text(json.dumps(index, ensure_ascii=False, indent=4) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(LOOKS)} looks written, {len(index)} in the index")
 

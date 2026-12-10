@@ -6,7 +6,7 @@ using SixLabors.ImageSharp.Processing;
 
 namespace PhSpectre.Rendering;
 
-public sealed record PhotoAdjust
+public sealed partial record PhotoAdjust
 {
     public const float MaxStraighten = 15f;
     public const float MaxExposure = 3f;
@@ -112,6 +112,12 @@ public sealed record PhotoAdjust
     public PhotoAdjust WithoutCleaning() => this with
     {
         AiDenoise = 0, NoiseLuma = 0, NoiseColor = 0, SkinSmoothing = 0, BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0, Spots = null
+    };
+
+    public PhotoAdjust GeometryOnly() => new()
+    {
+        Quarter = Quarter, Straighten = Straighten, Aspect = Aspect, Zoom = Zoom, PanX = PanX, PanY = PanY,
+        Distortion = Distortion, KeystoneV = KeystoneV, KeystoneH = KeystoneH
     };
 
     public PhotoAdjust WithoutTone() => this with

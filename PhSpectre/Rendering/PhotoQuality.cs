@@ -44,6 +44,15 @@ public static class PhotoQuality
             noise is { } nv ? Percent(nv) : null, tilt is { } tv ? Percent(tv) : null, iso is > 0 ? iso : null, face != null);
     }
 
+    public static (RectangleF? Face, RectangleF? Subject) Locate(Image<Rgb24> image)
+    {
+        var classes = SkinRetouch.Segmenter?.Segment(image)?.Classes;
+        var face = classes == null ? null : Find(classes[PersonClass.FaceSkin], classes.Width, classes.Height, FaceShare, 0f);
+        var map = SubjectSegmentation.Current?.Segment(image);
+        var subject = map == null ? null : Find(map.Values, map.Width, map.Height, MinSubjectShare, 0f);
+        return (face?.Box, subject?.Box);
+    }
+
     private static int Percent(double value) => (int)Math.Round(Math.Clamp(value, 0, 1) * 100);
 
     private sealed record Region(RectangleF Box, float[] Values, int Width, int Height);

@@ -5,7 +5,8 @@
         "kind": "lut",
         "category": "Film",
         "file": "luts/lut-faded-matte.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "soft matte film, lifted blacks, muted colour"
     },
     {
         "id": "bundled-lut-vivid-slide",
@@ -13,7 +14,8 @@
         "kind": "lut",
         "category": "Film",
         "file": "luts/lut-vivid-slide.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "punchy slide film, rich saturated colour and strong contrast"
     },
     {
         "id": "bundled-lut-bleach-bypass",
@@ -21,7 +23,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-bleach-bypass.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "silvery, high contrast, drained colour"
     },
     {
         "id": "bundled-lut-night-blue",
@@ -29,7 +32,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-night-blue.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "cold blue night mood"
     },
     {
         "id": "bundled-lut-warm-dusk",
@@ -37,7 +41,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-warm-dusk.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "warm evening light, soft orange cast"
     },
     {
         "id": "bundled-lut-classic-bandw",
@@ -45,7 +50,8 @@
         "kind": "lut",
         "category": "B&W",
         "file": "luts/lut-classic-bandw.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "neutral black and white"
     },
     {
         "id": "bundled-lut-high-contrast-bandw",
@@ -53,7 +59,8 @@
         "kind": "lut",
         "category": "B&W",
         "file": "luts/lut-high-contrast-bandw.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "hard black and white, deep blacks and bright whites"
     },
     {
         "id": "bundled-lut-soft-silver",
@@ -61,7 +68,8 @@
         "kind": "lut",
         "category": "B&W",
         "file": "luts/lut-soft-silver.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "gentle low-contrast black and white"
     },
     {
         "id": "bundled-lut-red-filter-bandw",
@@ -69,7 +77,8 @@
         "kind": "lut",
         "category": "B&W",
         "file": "luts/lut-red-filter-bandw.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "black and white with dark dramatic skies and bright skin"
     },
     {
         "id": "bundled-lut-sepia-tone",
@@ -77,7 +86,8 @@
         "kind": "lut",
         "category": "B&W",
         "file": "luts/lut-sepia-tone.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "brown toned vintage monochrome"
     },
     {
         "id": "bundled-lut-golden-hour",
@@ -85,7 +95,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-golden-hour.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "golden warm glow, like low sun"
     },
     {
         "id": "bundled-lut-chrome-to-neg",
@@ -93,7 +104,8 @@
         "kind": "lut",
         "category": "Film",
         "file": "luts/lut-chrome-to-neg.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "slide shot processed as negative: shifted colours, strong contrast"
     },
     {
         "id": "bundled-preset-albumen-print",
@@ -101,7 +113,8 @@
         "kind": "preset",
         "category": "Historic",
         "file": "presets/preset-albumen-print.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "19th century print, warm brown-yellow monochrome, faded"
     },
     {
         "id": "bundled-preset-autochrome",
@@ -109,7 +122,8 @@
         "kind": "preset",
         "category": "Historic",
         "file": "presets/preset-autochrome.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "early colour plate, soft dreamy pastel colour with grain"
     },
     {
         "id": "bundled-preset-bromoil",
@@ -121,7 +135,8 @@
             "Texture",
             "Clarity2012",
             "Dehaze"
-        ]
+        ],
+        "description": "painterly brownish monochrome print, soft detail"
     },
     {
         "id": "bundled-preset-bw-infrared",
@@ -129,7 +144,8 @@
         "kind": "preset",
         "category": "Film",
         "file": "presets/preset-bw-infrared.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "infrared black and white, white foliage and dark sky"
     },
     {
         "id": "bundled-preset-calotype",
@@ -137,7 +153,8 @@
         "kind": "preset",
         "category": "Historic",
         "file": "presets/preset-calotype.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "very early paper negative, soft grainy brown monochrome"
     },
     {
         "id": "bundled-preset-cross-process-c41-e6",
@@ -145,7 +162,8 @@
         "kind": "preset",
         "category": "Film",
         "file": "presets/preset-cross-process-c41-e6.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "cross processed film, shifted washed colours"
     },
     {
         "id": "bundled-preset-cross-process-e6-c41",
@@ -153,7 +171,8 @@
         "kind": "preset",
         "category": "Film",
         "file": "presets/preset-cross-process-e6-c41.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "cross processed slide film, high contrast, vivid green-yellow shifts"
     },
     {
         "id": "bundled-preset-cyanotype-classic",
@@ -161,7 +180,8 @@
         "kind": "preset",
         "category": "Alt process",
         "file": "presets/preset-cyanotype-classic.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "blue monochrome print"
     },
     {
         "id": "bundled-preset-cyanotype-tea-toned",
@@ -169,7 +189,8 @@
         "kind": "preset",
         "category": "Alt process",
         "file": "presets/preset-cyanotype-tea-toned.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "blue print toned warm brown with tea"
     },
     {
         "id": "bundled-preset-daguerreotype",
@@ -180,7 +201,8 @@
         "skipped": [
             "Texture",
             "Clarity2012"
-        ]
+        ],
+        "description": "silvery antique plate, metallic monochrome with vignette"
     },
     {
         "id": "bundled-preset-diana-f",
@@ -192,7 +214,8 @@
             "Texture",
             "Clarity2012",
             "Dehaze"
-        ]
+        ],
+        "description": "plastic toy camera, soft, vignetted, shifted colour"
     },
     {
         "id": "bundled-preset-film-soup",
@@ -200,7 +223,8 @@
         "kind": "preset",
         "category": "Film",
         "file": "presets/preset-film-soup.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "experimental soaked film, strange colour casts and grain"
     },
     {
         "id": "bundled-preset-gum-bichromate",
@@ -212,7 +236,8 @@
             "Texture",
             "Clarity2012",
             "Dehaze"
-        ]
+        ],
+        "description": "painterly pigment print, soft muted colour"
     },
     {
         "id": "bundled-preset-holga",
@@ -224,7 +249,8 @@
             "Texture",
             "Clarity2012",
             "Dehaze"
-        ]
+        ],
+        "description": "toy camera, heavy vignette, soft corners"
     },
     {
         "id": "bundled-preset-lith-print",
@@ -232,7 +258,8 @@
         "kind": "preset",
         "category": "Alt process",
         "file": "presets/preset-lith-print.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "gritty darkroom print, warm highlights and harsh blacks"
     },
     {
         "id": "bundled-preset-lomo-lc-a",
@@ -240,7 +267,8 @@
         "kind": "preset",
         "category": "Toy camera",
         "file": "presets/preset-lomo-lc-a.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "saturated, contrasty, strong vignette"
     },
     {
         "id": "bundled-preset-pinhole",
@@ -252,7 +280,8 @@
             "Texture",
             "Clarity2012",
             "Dehaze"
-        ]
+        ],
+        "description": "soft pinhole camera, dark corners, low detail"
     },
     {
         "id": "bundled-preset-platinum-print",
@@ -260,7 +289,8 @@
         "kind": "preset",
         "category": "Alt process",
         "file": "presets/preset-platinum-print.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "elegant soft monochrome with long smooth tones"
     },
     {
         "id": "bundled-preset-redscale",
@@ -268,7 +298,8 @@
         "kind": "preset",
         "category": "Film",
         "file": "presets/preset-redscale.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "film exposed through the back, red-orange cast"
     },
     {
         "id": "bundled-preset-solarization",
@@ -276,7 +307,8 @@
         "kind": "preset",
         "category": "Alt process",
         "file": "presets/preset-solarization.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "partly inverted tones, surreal"
     },
     {
         "id": "bundled-preset-van-dyke-brown",
@@ -284,7 +316,8 @@
         "kind": "preset",
         "category": "Alt process",
         "file": "presets/preset-van-dyke-brown.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "deep brown monochrome print"
     },
     {
         "id": "bundled-preset-wet-plate-ambrotype",
@@ -292,7 +325,8 @@
         "kind": "preset",
         "category": "Historic",
         "file": "presets/preset-wet-plate-ambrotype.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "antique glass plate, low-key monochrome"
     },
     {
         "id": "bundled-preset-wet-plate-tintype",
@@ -300,7 +334,8 @@
         "kind": "preset",
         "category": "Historic",
         "file": "presets/preset-wet-plate-tintype.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "antique metal plate, dark contrasty monochrome"
     },
     {
         "id": "bundled-preset-clean-skin",
@@ -308,7 +343,8 @@
         "kind": "preset",
         "category": "Portrait",
         "file": "presets/preset-clean-skin.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "natural portrait: smoothed even skin, slightly lifted shadows"
     },
     {
         "id": "bundled-preset-peach",
@@ -316,7 +352,8 @@
         "kind": "preset",
         "category": "Portrait",
         "file": "presets/preset-peach.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "warm peachy skin, soft pastel greens, light grain"
     },
     {
         "id": "bundled-preset-porcelain",
@@ -324,7 +361,8 @@
         "kind": "preset",
         "category": "Portrait",
         "file": "presets/preset-porcelain.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "pale smooth porcelain skin, cool and desaturated, strong smoothing"
     },
     {
         "id": "bundled-preset-honey-tan",
@@ -332,7 +370,8 @@
         "kind": "preset",
         "category": "Portrait",
         "file": "presets/preset-honey-tan.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "warm golden tanned skin, more contrast, slight vignette"
     },
     {
         "id": "bundled-preset-soft-film-portrait",
@@ -340,7 +379,8 @@
         "kind": "preset",
         "category": "Portrait",
         "file": "presets/preset-soft-film-portrait.xmp",
-        "skipped": []
+        "skipped": [],
+        "description": "gentle film-like portrait, soft contrast and warm skin"
     },
     {
         "id": "bundled-lut-vice-sunset",
@@ -348,7 +388,8 @@
         "kind": "lut",
         "category": "Neon",
         "file": "luts/lut-vice-sunset.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "pink and teal retro neon sunset"
     },
     {
         "id": "bundled-lut-neon-violet",
@@ -356,7 +397,8 @@
         "kind": "lut",
         "category": "Neon",
         "file": "luts/lut-neon-violet.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "violet shadows with acid green highlights"
     },
     {
         "id": "bundled-lut-midnight-neon",
@@ -364,7 +406,8 @@
         "kind": "lut",
         "category": "Neon",
         "file": "luts/lut-midnight-neon.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "deep blue shadows, hot pink highlights, contrasty night"
     },
     {
         "id": "bundled-lut-acid-yellow",
@@ -372,7 +415,8 @@
         "kind": "lut",
         "category": "Neon",
         "file": "luts/lut-acid-yellow.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "toxic yellow highlights against teal shadows"
     },
     {
         "id": "bundled-lut-synthwave-84",
@@ -380,7 +424,8 @@
         "kind": "lut",
         "category": "Neon",
         "file": "luts/lut-synthwave-84.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "purple-to-orange gradient wash, 80s synthwave"
     },
     {
         "id": "bundled-lut-vaporwave",
@@ -388,7 +433,8 @@
         "kind": "lut",
         "category": "Neon",
         "file": "luts/lut-vaporwave.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "faded pastel blue, pink and mint"
     },
     {
         "id": "bundled-lut-tokyo-rain",
@@ -396,7 +442,8 @@
         "kind": "lut",
         "category": "Neon",
         "file": "luts/lut-tokyo-rain.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "moody teal city night with vivid reds"
     },
     {
         "id": "bundled-lut-red-district",
@@ -404,7 +451,8 @@
         "kind": "lut",
         "category": "Neon",
         "file": "luts/lut-red-district.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "saturated red and violet night"
     },
     {
         "id": "bundled-lut-wasteland",
@@ -412,7 +460,8 @@
         "kind": "lut",
         "category": "Games",
         "file": "luts/lut-wasteland.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "dusty desaturated sand and ochre, post-apocalyptic"
     },
     {
         "id": "bundled-lut-toxic-zone",
@@ -420,7 +469,8 @@
         "kind": "lut",
         "category": "Games",
         "file": "luts/lut-toxic-zone.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "sickly green-yellow cast"
     },
     {
         "id": "bundled-lut-frontier-dusk",
@@ -428,7 +478,8 @@
         "kind": "lut",
         "category": "Games",
         "file": "luts/lut-frontier-dusk.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "warm western evening, orange light and brown shadows"
     },
     {
         "id": "bundled-lut-frost-realm",
@@ -436,7 +487,8 @@
         "kind": "lut",
         "category": "Games",
         "file": "luts/lut-frost-realm.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "cold pale blue, desaturated, icy"
     },
     {
         "id": "bundled-lut-ember-ash",
@@ -444,7 +496,8 @@
         "kind": "lut",
         "category": "Games",
         "file": "luts/lut-ember-ash.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "ashen dark monochrome with glowing orange accents"
     },
     {
         "id": "bundled-lut-pixel-pop",
@@ -452,7 +505,8 @@
         "kind": "lut",
         "category": "Games",
         "file": "luts/lut-pixel-pop.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "bright, very saturated, playful"
     },
     {
         "id": "bundled-lut-painted-city",
@@ -460,7 +514,8 @@
         "kind": "lut",
         "category": "Games",
         "file": "luts/lut-painted-city.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "bold comic colour, strong blue, pink and cyan"
     },
     {
         "id": "bundled-lut-green-code",
@@ -468,7 +523,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-green-code.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "dark green monochrome, digital matrix feel"
     },
     {
         "id": "bundled-lut-desert-spice",
@@ -476,7 +532,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-desert-spice.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "warm sandy orange, muted blue sky"
     },
     {
         "id": "bundled-lut-orange-haze",
@@ -484,7 +541,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-orange-haze.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "thick orange wash over everything"
     },
     {
         "id": "bundled-lut-pastel-hotel",
@@ -492,7 +550,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-pastel-hotel.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "light airy pastel pinks and soft blue"
     },
     {
         "id": "bundled-lut-scorched-road",
@@ -500,7 +559,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-scorched-road.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "aggressive orange and teal, very contrasty"
     },
     {
         "id": "bundled-lut-sick-stairs",
@@ -508,7 +568,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-sick-stairs.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "uneasy green shadows and deep reds"
     },
     {
         "id": "bundled-lut-paris-green",
@@ -516,7 +577,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-paris-green.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "warm golden highlights with green shadows, saturated"
     },
     {
         "id": "bundled-lut-noir-rain",
@@ -524,7 +586,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-noir-rain.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "near black and white, hard contrast, reds survive"
     },
     {
         "id": "bundled-lut-crimson-room",
@@ -532,7 +595,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-crimson-room.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "deep red dramatic wash"
     },
     {
         "id": "bundled-lut-tungsten-night",
@@ -540,7 +604,8 @@
         "kind": "lut",
         "category": "Film",
         "file": "luts/lut-tungsten-night.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "tungsten film at night: cyan-blue shadows, warm highlights"
     },
     {
         "id": "bundled-lut-digicam-2016",
@@ -548,7 +613,8 @@
         "kind": "lut",
         "category": "Film",
         "file": "luts/lut-digicam-2016.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "bright punchy old compact digital camera"
     },
     {
         "id": "bundled-lut-summer-disposable",
@@ -556,7 +622,8 @@
         "kind": "lut",
         "category": "Film",
         "file": "luts/lut-summer-disposable.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "disposable camera: warm faded colour, greenish shadows"
     },
     {
         "id": "bundled-lut-blockbuster",
@@ -564,7 +631,8 @@
         "kind": "lut",
         "category": "Two Tone",
         "file": "luts/lut-blockbuster.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "classic teal and orange, moderate"
     },
     {
         "id": "bundled-lut-heat-wave",
@@ -572,7 +640,8 @@
         "kind": "lut",
         "category": "Two Tone",
         "file": "luts/lut-heat-wave.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "strong orange and teal, high contrast"
     },
     {
         "id": "bundled-lut-violet-hour",
@@ -580,7 +649,8 @@
         "kind": "lut",
         "category": "Two Tone",
         "file": "luts/lut-violet-hour.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "violet shadows and orange highlights"
     },
     {
         "id": "bundled-lut-coast-sunset",
@@ -588,7 +658,8 @@
         "kind": "lut",
         "category": "Two Tone",
         "file": "luts/lut-coast-sunset.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "teal shadows, pink mids, peach highlights"
     },
     {
         "id": "bundled-lut-midnight-gold",
@@ -596,7 +667,8 @@
         "kind": "lut",
         "category": "Two Tone",
         "file": "luts/lut-midnight-gold.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "deep blue shadows and gold highlights"
     },
     {
         "id": "bundled-lut-red-wire",
@@ -604,7 +676,8 @@
         "kind": "lut",
         "category": "Two Tone",
         "file": "luts/lut-red-wire.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "red highlights against teal shadows, contrasty"
     },
     {
         "id": "bundled-lut-coast-day",
@@ -612,7 +685,8 @@
         "kind": "lut",
         "category": "Games",
         "file": "luts/lut-coast-day.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "light airy seaside, soft lilac shadows and peach highlights"
     },
     {
         "id": "bundled-lut-chrome-district",
@@ -620,7 +694,8 @@
         "kind": "lut",
         "category": "Games",
         "file": "luts/lut-chrome-district.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "dark cyberpunk, cyan and yellow"
     },
     {
         "id": "bundled-lut-clean-runner",
@@ -628,7 +703,8 @@
         "kind": "lut",
         "category": "Games",
         "file": "luts/lut-clean-runner.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "bright clean near-white look with vivid reds"
     },
     {
         "id": "bundled-lut-autumn-blade",
@@ -636,7 +712,8 @@
         "kind": "lut",
         "category": "Games",
         "file": "luts/lut-autumn-blade.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "foliage turned to rich autumn orange and gold"
     },
     {
         "id": "bundled-lut-overgrown",
@@ -644,7 +721,8 @@
         "kind": "lut",
         "category": "Games",
         "file": "luts/lut-overgrown.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "muted mossy green-grey, quiet and faded"
     },
     {
         "id": "bundled-lut-late-noodles",
@@ -652,7 +730,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-late-noodles.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "green shadows and warm reds, nostalgic night interior"
     },
     {
         "id": "bundled-lut-blue-tide",
@@ -660,7 +739,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-blue-tide.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "deep saturated blue, night melancholy"
     },
     {
         "id": "bundled-lut-soft-coral",
@@ -668,7 +748,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-soft-coral.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "soft warm coral and cream, low contrast"
     },
     {
         "id": "bundled-lut-cobalt-evening",
@@ -676,7 +757,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-cobalt-evening.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "rich cobalt blue with warm yellow lights"
     },
     {
         "id": "bundled-lut-cold-case",
@@ -684,7 +766,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-cold-case.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "desaturated gritty green-grey crime drama"
     },
     {
         "id": "bundled-lut-three-strip",
@@ -692,7 +775,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-three-strip.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "old Hollywood colour, dense saturated reds and greens"
     },
     {
         "id": "bundled-lut-two-strip",
@@ -700,7 +784,8 @@
         "kind": "lut",
         "category": "Cinema",
         "file": "luts/lut-two-strip.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "early two-colour cinema, only red-orange and teal"
     },
     {
         "id": "bundled-lut-burgundy-fall",
@@ -708,7 +793,8 @@
         "kind": "lut",
         "category": "Trends",
         "file": "luts/lut-burgundy-fall.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "wine reds and browns, muted autumn"
     },
     {
         "id": "bundled-lut-moss",
@@ -716,7 +802,8 @@
         "kind": "lut",
         "category": "Trends",
         "file": "luts/lut-moss.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "earthy olive green, soft matte"
     },
     {
         "id": "bundled-lut-warm-mono",
@@ -724,6 +811,7 @@
         "kind": "lut",
         "category": "Trends",
         "file": "luts/lut-warm-mono.cube",
-        "skipped": []
+        "skipped": [],
+        "description": "soft warm brown-toned black and white"
     }
 ]

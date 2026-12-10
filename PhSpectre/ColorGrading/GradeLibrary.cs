@@ -19,6 +19,7 @@ public sealed class GradeEntry
     public DateTime? LastUsedUtc { get; set; }
     public List<string> Skipped { get; set; } = [];
     [System.Text.Json.Serialization.JsonIgnore] public bool Bundled { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore] public string? Description { get; set; }
 }
 
 public sealed record BundledGrade(GradeEntry Entry, Func<byte[]> ReadBytes);

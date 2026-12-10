@@ -77,10 +77,14 @@ public partial class ProcessViewModel
     }
     public string ExportAllText => Loc.N(PhotoCount, "Export all {0} photo…", "Export all {0} photos…");
 
-    public async Task ExportAllAsync(string folder, Func<string, string, Task<bool>>? gallery = null)
+    public async Task ExportAllAsync(string folder, Func<string, string, Task<bool>>? gallery = null,
+        IReadOnlyList<Models.FileEntry>? only = null,
+        (PhSpectre.Rendering.ExportPreset Preset, bool Half, int? Quality)? size = null,
+        Action<Models.FileEntry, string?, string?>? report = null)
     {
-        var files = _settings.PhotosProvider?.Invoke().ToList();
-        if (files == null || files.Count == 0 || IsExporting) return;
+        var all = _settings.PhotosProvider?.Invoke().ToList() ?? [];
+        var files = only?.ToList() ?? all;
+        if (files.Count == 0 || IsExporting) return;
         CommitNow();
         var stack = BuildStack();
         var frame = CurrentFrame();
@@ -88,8 +92,9 @@ public partial class ProcessViewModel
         var masks = ActiveMasks;
         var filmStyle = FilmEnabled ? CurrentFilmStyle() : null;
         var lookName = CurrentLookName();
-        int quality = (int)Math.Round(ExportQuality);
-        var preset = _settings.ExportPreset; bool half = _settings.HalfSize && !_settings.IsMobile;
+        int quality = size?.Quality ?? (int)Math.Round(ExportQuality);
+        var preset = size?.Preset ?? _settings.ExportPreset;
+        bool half = size?.Half ?? (_settings.HalfSize && !_settings.IsMobile);
         bool png = ExportFormatIndex == 1;
         var watermark = _settings.Watermark;
         bool toSrgb = _settings.ExportSrgb;
@@ -121,12 +126,13 @@ public partial class ProcessViewModel
                 var progress = new Progress<double>(v => { if (IsExporting && at == done + failed) ExportProgress = (at + v) / files.Count; });
                 bool ai = AiStrength(plan.Adjust, plan.Stack) > 0f && AiDenoiser.Current != null;
                 if (ai) awake ??= ScreenAwake.Hold();
+                int number = Math.Max(0, all.IndexOf(f));
                 try
                 {
                     await Task.Run(() =>
                     {
                         var film = filmStyle == null ? null
-                            : new FilmLayer(filmStyle, PaletteImageRenderer.ReadMetadata(f.FullPath), files.IndexOf(f) + 1, lookName, FrameLabelFor(f.FullPath, files.IndexOf(f)));
+                            : new FilmLayer(filmStyle, PaletteImageRenderer.ReadMetadata(f.FullPath), number + 1, lookName, FrameLabelFor(f.FullPath, number));
                         using var final = RenderAll(Services.FastDecode.LoadUpright(f.FullPath), plan.Stack, plan.Frame, film, plan.Adjust,
                             plan.Masks, progress, cancel.Token);
                         ApplyOutputSize(final, preset, half);
@@ -141,6 +147,7 @@ public partial class ProcessViewModel
                         finally { try { File.Delete(dest); } catch { } }
                     }
                     done++;
+                    report?.Invoke(f, dest, null);
                     skippedAi |= ai && !ShowAiDenoise;
                     skippedMasks |= LacksModel(plan.Masks);
                 }
@@ -150,6 +157,7 @@ public partial class ProcessViewModel
                 {
                     AppLogger.LogError($"Export failed: {f.FileName}", ex);
                     failed++;
+                    report?.Invoke(f, null, ex.Message);
                 }
                 ExportProgress = (double)(done + failed) / files.Count;
             }
@@ -234,16 +242,10 @@ public partial class ProcessViewModel
 
     internal string? LoadedPath => _loadedPath;
 
-    public async Task ExportAsync(string outPath, Func<string, string, Task<bool>>? gallery = null,
-        (PhSpectre.Rendering.ExportPreset Preset, bool Half, int? Quality)? size = null)
+    internal sealed record ExportPlan(Action<IProgress<double>?, CancellationToken> Write, bool Ai, MaskSet? Masks);
+
+    internal ExportPlan PlanExport(string src, string outPath, (PhSpectre.Rendering.ExportPreset Preset, bool Half, int? Quality)? size)
     {
-        var src = _loadedPath;
-        if (src == null) return;
-        if (string.Equals(Path.GetFullPath(outPath), Path.GetFullPath(src), StringComparison.OrdinalIgnoreCase))
-        {
-            ExportStatus = Loc.T("Pick a different file name: the original is never overwritten.");
-            return;
-        }
         var stack = BuildStack();
         var frame = CurrentFrame();
         var film = CurrentFilm(src, useSettingsMetadata: true);
@@ -254,9 +256,52 @@ public partial class ProcessViewModel
         bool half = size?.Half ?? (_settings.HalfSize && !_settings.IsMobile);
         var watermark = _settings.Watermark;
         bool toSrgb = _settings.ExportSrgb;
+        return new ExportPlan((progress, ct) =>
+        {
+            var img = Services.FastDecode.LoadUpright(src);
+            using var final = RenderAll(img, stack, frame, film, adjust, masks, progress, ct);
+            ApplyOutputSize(final, preset, half);
+            WatermarkRenderer.Apply(final, watermark);
+            PhSpectre.Services.ExportMetadata.Carry(src, final, toSrgb);
+            if (Path.GetExtension(outPath).Equals(".png", StringComparison.OrdinalIgnoreCase))
+                final.SaveAsPng(outPath);
+            else
+                final.SaveAsJpeg(outPath, new JpegEncoder { Quality = quality });
+        }, AiStrength(adjust, stack) > 0f && AiDenoiser.Current != null, masks);
+    }
+
+    internal async Task<IReadOnlyList<Func<Image<Rgb24>>>> PrepareEditedAsync(IReadOnlyList<Models.FileEntry> files, int longSide)
+    {
+        CommitNow();
+        var keys = await Task.Run(() => files.Select(f => PhotoEditStore.KeyFor(f.FullPath, f.FileName)).ToList());
+        return files.Select((file, i) =>
+        {
+            (GradeStack Stack, PhotoFrame? Frame, PhotoAdjust Adjust, MaskSet? Masks)? plan =
+                Edits.Get(keys[i]) is { } own ? PlanFor(own) : null;
+            return (Func<Image<Rgb24>>)(() =>
+            {
+                var photo = Services.FastDecode.LoadUpright(file.FullPath);
+                if (Math.Max(photo.Width, photo.Height) > longSide)
+                    photo.Mutate(x => x.Resize(new ResizeOptions { Size = new Size(longSide, longSide), Mode = ResizeMode.Max }));
+                return plan is { } p ? RenderAll(photo, p.Stack, null, null, p.Adjust with { AiDenoise = 0 }, p.Masks) : photo;
+            });
+        }).ToList();
+    }
+
+    public async Task ExportAsync(string outPath, Func<string, string, Task<bool>>? gallery = null,
+        (PhSpectre.Rendering.ExportPreset Preset, bool Half, int? Quality)? size = null)
+    {
+        var src = _loadedPath;
+        if (src == null) return;
+        if (string.Equals(Path.GetFullPath(outPath), Path.GetFullPath(src), StringComparison.OrdinalIgnoreCase))
+        {
+            ExportStatus = Loc.T("Pick a different file name: the original is never overwritten.");
+            return;
+        }
+        var plan = PlanExport(src, outPath, size);
         IsExporting = true;
         ExportStatus = Loc.T("Saving…");
-        bool ai = AiStrength(adjust, stack) > 0f && AiDenoiser.Current != null;
+        bool ai = plan.Ai;
         using var cancel = new CancellationTokenSource();
         var progress = new Progress<double>(v => { if (IsExporting) ExportProgress = v; });
         if (ai)
@@ -268,18 +313,7 @@ public partial class ProcessViewModel
         using var awake = ai ? ScreenAwake.Hold() : null;
         try
         {
-            await Task.Run(() =>
-            {
-                var img = Services.FastDecode.LoadUpright(src);
-                using var final = RenderAll(img, stack, frame, film, adjust, masks, progress, cancel.Token);
-                ApplyOutputSize(final, preset, half);
-                WatermarkRenderer.Apply(final, watermark);
-                PhSpectre.Services.ExportMetadata.Carry(src, final, toSrgb);
-                if (Path.GetExtension(outPath).Equals(".png", StringComparison.OrdinalIgnoreCase))
-                    final.SaveAsPng(outPath);
-                else
-                    final.SaveAsJpeg(outPath, new JpegEncoder { Quality = quality });
-            });
+            await Task.Run(() => plan.Write(progress, cancel.Token));
             if (gallery != null)
             {
                 var name = Path.GetFileName(outPath);
@@ -291,7 +325,7 @@ public partial class ProcessViewModel
             }
             else ExportStatus = Loc.F("Saved {0}", Path.GetFileName(outPath));
             if (ai && !ShowAiDenoise) ExportStatus += " · " + Loc.T("AI denoise isn't available on this device.");
-            if (LacksModel(masks)) ExportStatus += " · " + Loc.T("Some AI masks could not be applied.");
+            if (LacksModel(plan.Masks)) ExportStatus += " · " + Loc.T("Some AI masks could not be applied.");
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {

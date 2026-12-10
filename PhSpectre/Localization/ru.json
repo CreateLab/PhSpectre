@@ -724,6 +724,9 @@
   "Masks": "Маски",
   "mask::Person": "Человек",
   "mask::Skin": "Кожа",
+  "mask::Face": "Лицо",
+  "mask::Hair": "Волосы",
+  "mask::Clothes": "Одежда",
   "mask::Main subject": "Главный объект",
   "mask::Subject in area": "Объект в зоне",
   "mask::Radial": "Круглая",
@@ -881,5 +884,9 @@
   "Stacking frames: {0} of {1}": "Склеиваю кадры: {0} из {1}",
   "About {0} left": "Осталось около {0}",
   "Measuring sharpness: {0} of {1}": "Измеряю резкость: {0} из {1}",
-  "Stacking progress": "Ход склейки"
+  "Stacking progress": "Ход склейки",
+  "An AI agent is working in the app": "ИИ-агент работает в приложении",
+  "Please don’t touch anything until it finishes.": "Пожалуйста, ничего не трогайте, пока он не закончит.",
+  "Use the app anyway": "Всё равно открыть приложение",
+  "Photos still being saved: {0}": "Фото ещё сохраняются: {0}"
 }

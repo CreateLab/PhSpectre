@@ -1,8 +1,11 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PhSpectre.Avalonia.Models;
 using PhSpectre.ColorGrading;
 using PhSpectre.Localization;
 using PhSpectre.Rendering;
@@ -99,9 +102,36 @@ public partial class ProcessViewModel
         if (_clipboard is not { } copied) return;
         var files = _settings.PhotosProvider?.Invoke().ToList();
         if (files == null || files.Count == 0) return;
-        var keys = await Task.Run(() => files.Select(f => PhotoEditStore.KeyFor(f.FullPath, f.FileName)).ToList());
-        PasteSettings();
-        Edits.SetMany(keys.Where(k => k != _photoKey).Select(k => (k, copied.WithGeometryOf(Edits.Get(k)?.Adjust))));
+        await WriteEditAsync(copied, null, files);
         CopyStatus = Loc.N(files.Count, "Pasted to {0} photo.", "Pasted to {0} photos.");
+    }
+
+    internal Task ApplyCurrentEditAsync(IReadOnlyList<FileEntry> files, Func<FileEntry, PhotoAdjust, PhotoAdjust> tweak)
+    {
+        CommitNow();
+        return WriteEditAsync(Capture(), _photoKey, files, tweak);
+    }
+
+    private async Task WriteEditAsync(PhotoEdit source, string? sourceKey, IReadOnlyList<FileEntry> files,
+        Func<FileEntry, PhotoAdjust, PhotoAdjust>? tweak = null)
+    {
+        var targets = await Task.Run(() => files.Select(f => (File: f, Key: PhotoEditStore.KeyFor(f.FullPath, f.FileName))).ToList());
+        CommitNow();
+        PhotoEdit Merged(FileEntry file, string key, PhotoEdit? own)
+        {
+            var edit = key == sourceKey ? own ?? source : source.WithGeometryOf(own?.Adjust);
+            return tweak == null ? edit : edit with { Adjust = tweak(file, edit.Adjust) };
+        }
+
+        var stored = targets.Where(t => t.Key != _photoKey).Select(t => (t.Key, Merged(t.File, t.Key, Edits.Get(t.Key)))).ToList();
+        Edits.SetMany(stored);
+        foreach (var shown in targets.Where(t => t.Key == _photoKey).Take(1))
+        {
+            var next = Merged(shown.File, shown.Key, _committed);
+            if (next == _committed) continue;
+            _undo.Add(_committed);
+            _redo.Clear();
+            Restore(next);
+        }
     }
 }

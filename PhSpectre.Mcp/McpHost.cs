@@ -26,7 +26,11 @@ public static class McpHost
             builder.Logging.ClearProviders();
             builder.WebHost.UseUrls($"http://127.0.0.1:{port}");
             builder.Services.AddSingleton(automation);
-            builder.Services.AddMcpServer(o => o.ServerInfo = new() { Name = "PhSpectre", Version = "1.0.0" })
+            builder.Services.AddMcpServer(o =>
+                {
+                    o.ServerInfo = new() { Name = "PhSpectre", Version = "1.0.0" };
+                    o.ServerInstructions = Guides.Instructions;
+                })
                 .WithHttpTransport(o => o.Stateless = true)
                 .WithTools<PhSpectreTools>();
 

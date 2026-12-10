@@ -6,7 +6,7 @@ namespace PhSpecre.Tests;
 
 public class BundledLooksTests
 {
-    private sealed record Item(string Id, string Name, string Kind, string Category, string File);
+    private sealed record Item(string Id, string Name, string Kind, string Category, string File, string? Description);
 
     private static string LooksDir()
     {
@@ -27,6 +27,7 @@ public class BundledLooksTests
         Assert.Equal(items.Count, items.Select(i => (i.Kind, i.Name)).Distinct().Count());
         foreach (var i in items)
         {
+            Assert.False(string.IsNullOrWhiteSpace(i.Description), i.Name);
             var text = File.ReadAllText(Path.Combine(root, i.File));
             if (i.Kind == "lut") Assert.True(CubeLut.Parse(text) != null, i.Name);
             else Assert.True(LrPreset.Parse(text) != null, i.Name);

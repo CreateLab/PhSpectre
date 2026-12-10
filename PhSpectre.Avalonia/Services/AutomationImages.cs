@@ -42,6 +42,19 @@ internal static class AutomationImages
         }
     }
 
+    public static void DrawThirds(Image<Rgb24> image)
+    {
+        int thick = Math.Max(1, Math.Max(image.Width, image.Height) / 800);
+        int[] xs = [image.Width / 3, image.Width * 2 / 3], ys = [image.Height / 3, image.Height * 2 / 3];
+        for (int y = 0; y < image.Height; y++)
+        {
+            var row = image.DangerousGetPixelRowMemory(y).Span;
+            bool whole = Array.Exists(ys, line => y >= line && y < line + thick);
+            for (int x = 0; x < row.Length; x++)
+                if (whole || Array.Exists(xs, line => x >= line && x < line + thick)) row[x] = new Rgb24(255, 220, 0);
+        }
+    }
+
     public static (byte[] Bytes, string MimeType) Encode(Image<Rgb24> image, int maxSide, bool jpeg)
     {
         int side = Math.Clamp(maxSide, MinSide, MaxSide), longest = Math.Max(image.Width, image.Height);

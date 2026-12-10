@@ -10,7 +10,7 @@ using PhSpectre.Rendering;
 
 namespace PhSpectre.Avalonia.ViewModels;
 
-public enum MaskKind { Person, Skin, Subject, Area, Radial, Linear, Brush }
+public enum MaskKind { Person, Skin, Face, Hair, Clothes, Subject, Area, Radial, Linear, Brush }
 
 public enum MaskCommit { Now, Soon, Live }
 
@@ -64,20 +64,23 @@ public partial class MasksViewModel(ProcessViewModel owner) : ObservableObject
 
     public static string NameOf(MaskKind kind) => kind switch
     {
-        MaskKind.Person => Loc.T("mask::Person"), MaskKind.Skin => Loc.T("mask::Skin"), MaskKind.Subject => Loc.T("mask::Main subject"),
+        MaskKind.Person => Loc.T("mask::Person"), MaskKind.Skin => Loc.T("mask::Skin"),
+        MaskKind.Face => Loc.T("mask::Face"), MaskKind.Hair => Loc.T("mask::Hair"), MaskKind.Clothes => Loc.T("mask::Clothes"), MaskKind.Subject => Loc.T("mask::Main subject"),
         MaskKind.Area => Loc.T("mask::Subject in area"), MaskKind.Radial => Loc.T("mask::Radial"), MaskKind.Linear => Loc.T("mask::Linear"),
         _ => Loc.T("mask::Brush")
     };
 
     public static bool IsAvailable(MaskKind kind) => kind switch
     {
-        MaskKind.Person or MaskKind.Skin => SkinRetouch.IsAvailable,
+        MaskKind.Person or MaskKind.Skin or MaskKind.Face or MaskKind.Hair or MaskKind.Clothes => SkinRetouch.IsAvailable,
         MaskKind.Subject or MaskKind.Area => SubjectSegmentation.Current != null,
         _ => true
     };
 
     private static MaskKind KindOf(MaskComponent component) => component switch
     {
+        PersonComponent { Parts: PersonParts.Hair } => MaskKind.Hair, PersonComponent { Parts: PersonParts.Clothes } => MaskKind.Clothes,
+        SkinComponent { Parts: SkinParts.Face } => MaskKind.Face,
         PersonComponent => MaskKind.Person, SkinComponent => MaskKind.Skin, SubjectComponent => MaskKind.Subject,
         AreaComponent => MaskKind.Area, RadialComponent => MaskKind.Radial, LinearComponent => MaskKind.Linear, _ => MaskKind.Brush
     };
@@ -177,6 +180,9 @@ public partial class MasksViewModel(ProcessViewModel owner) : ObservableObject
         {
             case MaskKind.Person: return new PersonComponent();
             case MaskKind.Skin: return new SkinComponent();
+            case MaskKind.Face: return new SkinComponent { Parts = SkinParts.Face };
+            case MaskKind.Hair: return new PersonComponent { Parts = PersonParts.Hair };
+            case MaskKind.Clothes: return new PersonComponent { Parts = PersonParts.Clothes };
             case MaskKind.Subject: return new SubjectComponent();
             case MaskKind.Area:
                 var (u0, v0) = map.ToSource(map.Width * 0.25, map.Height * 0.25);
@@ -201,7 +207,7 @@ public partial class MasksViewModel(ProcessViewModel owner) : ObservableObject
         var mask = new PhotoMask
         {
             Name = name, Components = [Create(kind)],
-            Softness = kind is MaskKind.Subject or MaskKind.Person or MaskKind.Skin ? DefaultSoftness : 0f
+            Softness = kind is MaskKind.Subject or MaskKind.Person or MaskKind.Skin or MaskKind.Face or MaskKind.Hair or MaskKind.Clothes ? DefaultSoftness : 0f
         };
         _selected = mask.Id;
         _component = 0;

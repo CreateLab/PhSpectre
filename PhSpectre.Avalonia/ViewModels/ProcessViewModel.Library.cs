@@ -124,6 +124,27 @@ public partial class ProcessViewModel
 
     private PhotoAdjust? ThumbAdjust() => CurrentAdjustSettings().WithoutCleaning() is { IsNoOp: false } a ? a : null;
 
+    public (int Width, int Height) PreviewSize => _source == null ? (0, 0) : (_source.Width, _source.Height);
+
+    public Image<Rgb24> LookBasis(int longSide)
+    {
+        var source = _source ?? throw new InvalidOperationException("No photo is loaded.");
+        using var edited = ThumbAdjust()?.Render(source);
+        var from = edited ?? source;
+        double k = Math.Min(1.0, (double)longSide / Math.Max(from.Width, from.Height));
+        return from.Clone(x => x.Resize(Math.Max(1, (int)(from.Width * k)), Math.Max(1, (int)(from.Height * k))));
+    }
+
+    public Func<Image<Rgb24>> PrepareBefore()
+    {
+        var copy = (_source ?? throw new InvalidOperationException("No photo is loaded.")).Clone();
+        var geometry = CurrentAdjustSettings().GeometryOnly();
+        return () =>
+        {
+            using (copy) return geometry.Render(copy);
+        };
+    }
+
     private void ResetThumbs()
     {
         _thumbGeneration++;

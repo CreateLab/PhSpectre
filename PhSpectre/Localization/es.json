@@ -724,6 +724,9 @@
   "Masks": "Máscaras",
   "mask::Person": "Persona",
   "mask::Skin": "Piel",
+  "mask::Face": "Cara",
+  "mask::Hair": "Pelo",
+  "mask::Clothes": "Ropa",
   "mask::Main subject": "Sujeto principal",
   "mask::Subject in area": "Sujeto en una zona",
   "mask::Radial": "Radial",
@@ -881,5 +884,9 @@
   "Stacking frames: {0} of {1}": "Apilando fotogramas: {0} de {1}",
   "About {0} left": "Quedan unos {0}",
   "Measuring sharpness: {0} of {1}": "Midiendo nitidez: {0} de {1}",
-  "Stacking progress": "Progreso del apilado"
+  "Stacking progress": "Progreso del apilado",
+  "An AI agent is working in the app": "Un agente de IA está trabajando en la app",
+  "Please don’t touch anything until it finishes.": "No toques nada hasta que termine.",
+  "Use the app anyway": "Usar la app de todos modos",
+  "Photos still being saved: {0}": "Fotos aún guardándose: {0}"
 }

@@ -450,6 +450,22 @@
         </Panel>
 
         <views:CameraOverlay Grid.RowSpan="2" DataContext="{Binding Settings}"/>
+
+        <Panel Grid.Row="1" ZIndex="60" Background="#66000000" IsVisible="{Binding Settings.McpWorking}">
+            <Border Classes="toast" Padding="28,22" Width="420" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel Spacing="12">
+                    <ProgressBar IsIndeterminate="True" Height="4"/>
+                    <TextBlock Text="{l:T 'An AI agent is working in the app'}" FontWeight="SemiBold" TextAlignment="Center"
+                               TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <TextBlock Text="{l:T 'Please don’t touch anything until it finishes.'}" Classes="hint" TextAlignment="Center"
+                               TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Settings.McpSavingText}" Classes="hint" TextAlignment="Center"
+                               IsVisible="{Binding Settings.HasMcpSaving}"/>
+                    <Button Classes="link" Content="{l:T 'Use the app anyway'}" HorizontalAlignment="Center"
+                            Command="{Binding Settings.DismissMcpOverlayCommand}"/>
+                </StackPanel>
+            </Border>
+        </Panel>
     </Grid>
 
 </Window>
