@@ -4,7 +4,9 @@ Open a photo, give it a look, frame it, export it. Grade with 98 built-in looks,
 
 Everything runs on your device. No account, no ads, no uploads.
 
-**[Download the latest release](https://github.com/CreateLab/PhSpectre/releases/latest)** — Windows, Linux, macOS, Android.
+<a href="https://play.google.com/store/apps/details?id=com.createlab.phspectre"><img src="screens/google-play.png" height="56" alt="Get it on Google Play"></a>
+
+**[Download the latest release](https://github.com/CreateLab/PhSpectre/releases/latest)** — Windows, Linux, macOS, Android (APK).
 
 ![Pick a look and see it on your photo](screens/edit-look.jpg)
 
@@ -75,3 +77,5 @@ A finished recipe card with a QR code — the card stays minimal, the full recip
 ---
 
 PhSpectre is an independent app, not affiliated with Fujifilm. Writing recipes to a camera with third-party software may void the manufacturer's warranty. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Google Play and the Google Play logo are trademarks of Google LLC.
