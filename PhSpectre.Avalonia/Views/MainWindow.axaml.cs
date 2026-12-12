@@ -171,6 +171,13 @@ public partial class MainWindow : Window
         base.OnKeyDown(e);
         if (DataContext is not MainWindowViewModel vm) return;
 
+        if (e.Key == Key.Escape && vm.Settings.Process.IsPicking)
+        {
+            vm.Settings.Process.StopPicking();
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Escape && vm.HasError)
         {
             vm.DismissErrorCommand.Execute(null);

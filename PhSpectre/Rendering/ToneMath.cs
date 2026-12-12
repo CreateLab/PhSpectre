@@ -43,18 +43,30 @@ internal static partial class ToneMath
         return ShoulderKnee + over / (1f + over * bend);
     }
 
-    public static float[] GainTable(Vector3 gain)
+    public static float Unshoulder(float linear, float gain)
+    {
+        if (gain <= 1f || linear <= ShoulderKnee) return linear;
+        float bent = linear - ShoulderKnee;
+        float bend = 1f / (1f - ShoulderKnee) - 1f / (gain - ShoulderKnee);
+        return ShoulderKnee + bent / (1f - bent * bend);
+    }
+
+    public static float[] GainTable(Vector3 gain, LevelPoints? points = null)
     {
         var t = new float[768];
         for (int i = 0; i < 256; i++)
         {
-            t[i] = Gained(i, gain.X);
-            t[256 + i] = Gained(i, gain.Y);
-            t[512 + i] = Gained(i, gain.Z);
+            t[i] = Gained(i, 0, gain.X);
+            t[256 + i] = Gained(i, 1, gain.Y);
+            t[512 + i] = Gained(i, 2, gain.Z);
         }
         return t;
 
-        static float Gained(int v, float g) => Math.Clamp(LinearToSrgb(Math.Clamp(Shoulder(Decode[v] * g, g), 0f, 1f)), 0f, 1f);
+        float Gained(int v, int channel, float g)
+        {
+            float linear = points == null ? Decode[v] : SrgbToLinear(points.Map(v / 255f, channel));
+            return Math.Clamp(LinearToSrgb(Math.Clamp(Shoulder(linear * g, g), 0f, 1f)), 0f, 1f);
+        }
     }
 
     public static float Luma(Vector3 c) => 0.2126f * c.X + 0.7152f * c.Y + 0.0722f * c.Z;

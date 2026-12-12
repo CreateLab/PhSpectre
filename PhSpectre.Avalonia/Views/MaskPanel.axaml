@@ -156,7 +156,7 @@
                 </Grid>
                 <local:SliderRow Label="{l:T 'Amount'}" Minimum="0" Maximum="100" Default="100" Format="0" Value="{Binding Amount}"/>
                 <local:SliderRow Label="{l:T 'Edge softness'}" Hint="{l:T 'Blurs the edge of the mask so the change does not leave an outline'}" Minimum="0" Maximum="100" Format="0" Value="{Binding Softness}"/>
-                <local:SliderRow Label="{l:T 'Exposure'}" Minimum="-3" Maximum="3" Format="+0.0 EV;-0.0 EV;0.0 EV" Value="{Binding Exposure}"/>
+                <local:SliderRow Label="{l:T 'Exposure'}" Minimum="-5" Maximum="5" Format="+0.0 EV;-0.0 EV;0.0 EV" Value="{Binding Exposure}"/>
                 <local:SliderRow Label="{l:T 'Contrast'}" Minimum="-100" Maximum="100" Value="{Binding Contrast}"/>
                 <local:SliderRow Label="{l:T 'Highlights'}" Minimum="-100" Maximum="100" Value="{Binding Highlights}"/>
                 <local:SliderRow Label="{l:T 'Shadows'}" Minimum="-100" Maximum="100" Value="{Binding Shadows}"/>

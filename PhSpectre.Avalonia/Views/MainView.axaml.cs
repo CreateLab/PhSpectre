@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using PhSpectre.Avalonia.Services;
 using PhSpectre.Avalonia.ViewModels;
@@ -57,12 +58,51 @@ public partial class MainView : UserControl
         if (DataContext is MainViewModel vm) vm.IsWide = e.NewSize.Width >= WideBreakpoint;
     }
 
-    private const double CompactSheetHeight = 250;
+    private const double CompactSheetHeight = 250, SmallestSheet = 220, LargestSheetShare = 0.75;
 
-    private void SizeSheet(double height) => SheetBorder.Height =
-        DataContext is MainViewModel { Settings: { IsEditMode: true, Process.Masks.Compact: true } }
-            ? CompactSheetHeight
-            : Math.Clamp(height * 0.42, 300, 520);
+    private (double Pointer, double Height)? _grip;
+
+    private void SizeSheet(double height) => SheetBorder.Height = DataContext switch
+    {
+        MainViewModel { Settings: { IsEditMode: true, Process.Masks.Compact: true } } => CompactSheetHeight,
+        MainViewModel { Settings.SheetShare: > 0 and var share } => SheetHeight(height, height * share),
+        _ => Math.Clamp(height * 0.42, 300, 520),
+    };
+
+    private static double SheetHeight(double view, double wanted) =>
+        Math.Clamp(wanted, SmallestSheet, Math.Max(SmallestSheet, view * LargestSheetShare));
+
+    private void OnGripPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is MainViewModel { Settings: { IsEditMode: true, Process.Masks.Compact: true } }) return;
+        _grip = (e.GetPosition(this).Y, SheetBorder.Height);
+        e.Pointer.Capture((IInputElement?)sender);
+        e.PreventGestureRecognition();
+        e.Handled = true;
+    }
+
+    private void OnGripMoved(object? sender, PointerEventArgs e)
+    {
+        if (_grip is not { } grip) return;
+        SheetBorder.Height = SheetHeight(Bounds.Height, grip.Height + grip.Pointer - e.GetPosition(this).Y);
+        e.Handled = true;
+    }
+
+    private void OnGripReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        KeepSheetHeight();
+        e.Pointer.Capture(null);
+    }
+
+    private void OnGripLost(object? sender, PointerCaptureLostEventArgs e) => KeepSheetHeight();
+
+    private void KeepSheetHeight()
+    {
+        if (_grip is not { } grip) return;
+        _grip = null;
+        if (DataContext is MainViewModel vm && Bounds.Height > 0 && SheetBorder.Height != grip.Height)
+            vm.Settings.SheetShare = SheetBorder.Height / Bounds.Height;
+    }
 
     private void WireViewModel()
     {

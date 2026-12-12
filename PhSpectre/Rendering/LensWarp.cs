@@ -13,15 +13,22 @@ public sealed class LensWarp : IEquatable<LensWarp>
     private const int EdgeSamples = 48;
 
     private readonly int _width, _height;
-    private readonly double _radius, _k, _horizontal, _vertical, _scale;
+    private readonly double _radius, _horizontal, _vertical, _scale;
+    private readonly Radial _radial;
 
-    public static LensWarp None { get; } = new(0, 0, 0, 0, 0, 0);
+    public static LensWarp None { get; } = new(0, 0, default, 0, 0, 0);
 
-    public bool IsIdentity => _k == 0 && _horizontal == 0 && _vertical == 0;
+    public bool IsIdentity => _radial.IsZero && _horizontal == 0 && _vertical == 0;
 
-    private LensWarp(int width, int height, double k, double horizontal, double vertical, double scale)
+    private readonly record struct Radial(double C1, double C2, double C3, double C4)
     {
-        (_width, _height, _k, _horizontal, _vertical, _scale) = (width, height, k, horizontal, vertical, scale);
+        public bool IsZero => C1 == 0 && C2 == 0 && C3 == 0 && C4 == 0;
+        public double Gain(double r) => 1 + r * (C1 + r * (C2 + r * (C3 + r * C4)));
+    }
+
+    private LensWarp(int width, int height, Radial radial, double horizontal, double vertical, double scale)
+    {
+        (_width, _height, _radial, _horizontal, _vertical, _scale) = (width, height, radial, horizontal, vertical, scale);
         _radius = Math.Sqrt((double)width * width + (double)height * height) / 2;
     }
 
@@ -29,17 +36,18 @@ public sealed class LensWarp : IEquatable<LensWarp>
     {
         var a = adjust.Normalized();
         if (!a.HasLens || width < 1 || height < 1) return None;
-        var warp = new LensWarp(width, height, -a.Distortion / 100.0 * RadialRange, a.KeystoneH / 100.0 * KeystoneRange,
-            a.KeystoneV / 100.0 * KeystoneRange, 1);
-        return new LensWarp(width, height, warp._k, warp._horizontal, warp._vertical, warp.FitScale());
+        var p = a.Profile;
+        var radial = new Radial(p?.R1 ?? 0, -a.Distortion / 100.0 * RadialRange + (p?.R2 ?? 0), p?.R3 ?? 0, p?.R4 ?? 0);
+        var warp = new LensWarp(width, height, radial, a.KeystoneH / 100.0 * KeystoneRange, a.KeystoneV / 100.0 * KeystoneRange, 1);
+        return new LensWarp(width, height, radial, warp._horizontal, warp._vertical, warp.FitScale());
     }
 
-    public bool Equals(LensWarp? other) => other is not null && (_width, _height, _k, _horizontal, _vertical, _scale)
-        == (other._width, other._height, other._k, other._horizontal, other._vertical, other._scale);
+    public bool Equals(LensWarp? other) => other is not null && (_width, _height, _radial, _horizontal, _vertical, _scale)
+        == (other._width, other._height, other._radial, other._horizontal, other._vertical, other._scale);
 
     public override bool Equals(object? obj) => Equals(obj as LensWarp);
 
-    public override int GetHashCode() => HashCode.Combine(_width, _height, _k, _horizontal, _vertical, _scale);
+    public override int GetHashCode() => HashCode.Combine(_width, _height, _radial, _horizontal, _vertical, _scale);
 
     // The smallest corrected-space box that holds a source-space box; the edges bend, so they are walked, not just the corners.
     public RectangleF ToCorrected(RectangleF source)
@@ -110,7 +118,7 @@ public sealed class LensWarp : IEquatable<LensWarp>
     {
         double d = 1 + _horizontal * x + _vertical * y;
         double px = x / d, py = y / d;
-        double f = 1 + _k * (px * px + py * py);
+        double f = _radial.Gain(Math.Sqrt(px * px + py * py));
         return (px * f, py * f);
     }
 

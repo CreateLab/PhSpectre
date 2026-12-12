@@ -23,8 +23,8 @@ public sealed class SavedLook
         adjust with
         {
             Quarter = 0, FlipHorizontal = false, FlipVertical = false, Straighten = 0, Zoom = 1, Aspect = null, PanX = 0, PanY = 0,
-            Distortion = 0, KeystoneV = 0, KeystoneH = 0,
-            BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0
+            Distortion = 0, KeystoneV = 0, KeystoneH = 0, Profile = null,
+            BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0, Points = null
         };
 
     public static byte[] Pack(string name, PhotoAdjust adjust, byte[]? preset, float presetStrength, byte[]? lut, float lutStrength)

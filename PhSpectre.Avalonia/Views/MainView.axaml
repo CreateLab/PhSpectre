@@ -268,7 +268,9 @@
                             BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0"
                             CornerRadius="20,20,0,0" Height="430">
                         <Grid RowDefinitions="Auto,*,Auto">
-                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="16,8,8,0">
+                            <Grid x:Name="SheetGrip" Grid.Row="0" ColumnDefinitions="*,Auto" Margin="16,8,8,0" Background="Transparent"
+                                  PointerPressed="OnGripPressed" PointerMoved="OnGripMoved"
+                                  PointerReleased="OnGripReleased" PointerCaptureLost="OnGripLost">
                                 <Border Grid.ColumnSpan="2" Width="40" Height="4" CornerRadius="2" HorizontalAlignment="Center"
                                         VerticalAlignment="Top" Margin="0,2,0,0" Background="{DynamicResource CardBorderBrush}"/>
                                 <Button Grid.Column="1" Classes="icon-toolbar" Width="36" Height="36"

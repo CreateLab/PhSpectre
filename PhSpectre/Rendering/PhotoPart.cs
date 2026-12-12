@@ -65,6 +65,7 @@ public static class PhotoPart
             ct.ThrowIfCancellationRequested();
             var noise = job.Noise ?? (cleans ? NoiseReduction.Measure(photo) : null);
             var skin = job.Skin?.Piece(from, photo.Width, photo.Height);
+            adjust.Profile?.Brighten(piece, from.X, from.Y, photo.Width, photo.Height);
             adjust.Spots?.Apply(piece, from.X, from.Y, photo.Width, photo.Height);
             adjust.CleanInPlace(piece, noise, skin);
             if (look is { Cleans: true }) look.Clean(piece, noise, skin);

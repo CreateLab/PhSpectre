@@ -15,6 +15,7 @@
     <ItemGroup>
         <EmbeddedResource Include="Assets\Fonts\JetBrainsMono[wght].ttf" />
         <EmbeddedResource Include="Rendering\ai-denoise-probe.bin" LogicalName="ai-denoise-probe.bin" />
+        <EmbeddedResource Include="Assets\lens-profiles.json.gz" LogicalName="lens-profiles.json.gz" />
         <EmbeddedResource Include="Localization\*.json" LogicalName="PhSpectre.Localization.%(Filename).json" WithCulture="false" />
     </ItemGroup>
 

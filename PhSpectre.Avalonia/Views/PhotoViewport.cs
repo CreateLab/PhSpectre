@@ -27,7 +27,7 @@ public sealed partial class PhotoViewport : Control
         PointerExited += (_, _) => Hover(null);
         DoubleTapped += (_, e) =>
         {
-            if (Tool is BrushComponent || _vm?.SpotToolShown == true) return;
+            if (Tool is BrushComponent || _vm?.SpotToolShown == true || _vm?.PickShown == true) return;
             var p = e.GetPosition(this);
             _vm?.ToggleZoom(p.X, p.Y);
             e.Handled = true;
@@ -58,7 +58,7 @@ public sealed partial class PhotoViewport : Control
     {
         if (e.PropertyName is nameof(ProcessViewModel.Shown) or nameof(ProcessViewModel.StageMargin)
             or nameof(ProcessViewModel.ShowPhotoView) or nameof(ProcessViewModel.LookIsMasks) or nameof(ProcessViewModel.ShowOriginal)
-            or nameof(ProcessViewModel.LookIsPortrait) or nameof(ProcessViewModel.SpotSize))
+            or nameof(ProcessViewModel.LookIsPortrait) or nameof(ProcessViewModel.SpotSize) or nameof(ProcessViewModel.PickShown))
             InvalidateVisual();
     }
 
@@ -76,6 +76,7 @@ public sealed partial class PhotoViewport : Control
         if (vm.SplitActive && vm.Original is { } before) RenderSplit(context, vm, before, whole);
         RenderMask(context, vm, whole);
         RenderSpots(context, vm);
+        RenderLoupe(context, vm, bitmap, space, shown);
     }
 
     private double SplitX(ProcessViewModel vm) => Bounds.Width * vm.SplitPos;
@@ -140,6 +141,7 @@ public sealed partial class PhotoViewport : Control
         if (_vm?.SpotToolShown == true && _spotDown == null) { _spotDown = point.Position; _spotPointer = e.Pointer.Id; }
         // A second finger must not replace the handle the first one is holding.
         bool tool = !_gesture.IsActive && TakesTool(e, point.Position);
+        if (!_gesture.IsActive) _hoverMouse = e.Pointer.Type == PointerType.Mouse;
         Hover(point.Position);
         Apply(_gesture.Down(e.Pointer.Id, point.Position.X, point.Position.Y, tool));
         e.Pointer.Capture(this);
@@ -157,7 +159,9 @@ public sealed partial class PhotoViewport : Control
             e.Handled = true;
             return;
         }
-        Cursor = NearSplit(p) ? new Cursor(StandardCursorType.SizeWestEast) : null;
+        Cursor = NearSplit(p) ? new Cursor(StandardCursorType.SizeWestEast)
+            : _vm?.PickShown == true ? new Cursor(StandardCursorType.Cross) : null;
+        if (!_gesture.IsActive) _hoverMouse = e.Pointer.Type == PointerType.Mouse;
         Hover(p);
         if (!_gesture.IsActive) return;
         Apply(_gesture.Move(e.Pointer.Id, p.X, p.Y));
@@ -183,6 +187,13 @@ public sealed partial class PhotoViewport : Control
     {
         base.OnPointerCaptureLost(e);
         _splitDrag = false;
+        // A touch the system takes away arrives here and must not set a point.
+        if (_pickPressed)
+        {
+            _pickPressed = false;
+            Hover(null);
+            InvalidateVisual();
+        }
         Apply(_gesture.Up(e.Pointer.Id));
     }
 

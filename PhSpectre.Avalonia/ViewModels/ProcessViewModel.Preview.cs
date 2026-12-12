@@ -65,9 +65,9 @@ public partial class ProcessViewModel
             var tone = settings.ToneOnly() with
             {
                 Sharpness = 0, Clarity = 0, Texture = 0, Dehaze = 0, Defringe = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0,
-                Distortion = settings.Distortion, KeystoneV = settings.KeystoneV, KeystoneH = settings.KeystoneH
+                Distortion = settings.Distortion, KeystoneV = settings.KeystoneV, KeystoneH = settings.KeystoneH, Profile = settings.Profile
             };
-            if (stack.IsEmpty && !tone.HasTone && !tone.HasLens) { _renderEpoch++; _pendingRender = null; CropBase = Original; IsRendering = false; return; }
+            if (stack.IsEmpty && !tone.HasTone && !tone.HasLens && !tone.HasLensProfile) { _renderEpoch++; _pendingRender = null; CropBase = Original; IsRendering = false; return; }
             IsRendering = true;
             int ep = _renderEpoch;
             EnqueueRender(() => RenderAsync(src, stack, null, null, tone, ep, forCrop: true));

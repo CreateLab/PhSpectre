@@ -8,9 +8,9 @@ internal static partial class ToneMath
 {
     public readonly record struct ToneSettings(Vector3 Gain, bool Linear, bool Light, bool Colour,
         float Contrast, float Highlights, float Shadows, float Whites, float Blacks, float Saturation, float Vibrance,
-        bool Portable = false)
+        bool Portable = false, LevelPoints? Points = null)
     {
-        public float[] Gained { get; } = Linear ? GainTable(Gain) : [];
+        public float[] Gained { get; } = Linear ? GainTable(Gain, Points) : [];
     }
 
     public static void ToneRow(Span<Rgb24> row, in ToneSettings s)

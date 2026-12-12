@@ -18,6 +18,12 @@ public sealed partial class AdjustViewModel : ObservableObject
     public double MaxExposure => PhotoAdjust.MaxExposure;
     public double MaxZoom => PhotoAdjust.MaxZoom;
 
+    public bool HasBlackPoint => Value.Points?.Black != null;
+    public bool HasWhitePoint => Value.Points?.White != null;
+
+    [RelayCommand] private void ClearBlackPoint() => Apply(Value with { Points = LevelPoints.Normalize(Value.Points! with { Black = null }) });
+    [RelayCommand] private void ClearWhitePoint() => Apply(Value with { Points = LevelPoints.Normalize(Value.Points! with { White = null }) });
+
     public int Quarter { get => Value.Quarter; set => Set(Value with { Quarter = value, PanX = 0, PanY = 0 }, commit: true, geometry: true); }
     public double Straighten { get => Value.Straighten; set => Set(Value with { Straighten = (float)value }, geometry: true); }
     public double Zoom { get => Value.Zoom; set => Set(Value with { Zoom = (float)value }, geometry: true); }
@@ -26,6 +32,20 @@ public sealed partial class AdjustViewModel : ObservableObject
     public double Distortion { get => Value.Distortion; set => Set(Value with { Distortion = (float)value }, geometry: true); }
     public double KeystoneV { get => Value.KeystoneV; set => Set(Value with { KeystoneV = (float)value }, geometry: true); }
     public double KeystoneH { get => Value.KeystoneH; set => Set(Value with { KeystoneH = (float)value }, geometry: true); }
+
+    private LensProfile? _available;
+    public LensProfile? Available
+    {
+        get => _available;
+        set
+        {
+            _available = value;
+            OnPropertyChanged(nameof(HasLensProfile)); OnPropertyChanged(nameof(LensProfileName)); OnPropertyChanged(nameof(UseLensProfile));
+        }
+    }
+    public bool HasLensProfile => _available != null || Value.Profile != null;
+    public string LensProfileName => (Value.Profile ?? _available)?.Name ?? "";
+    public bool UseLensProfile { get => Value.Profile != null; set => Set(Value with { Profile = value ? _available ?? Value.Profile : null }, commit: true, geometry: true); }
     public int CropIndex
     {
         get => Math.Max(0, Array.FindIndex(PhotoAdjust.CropChoices, c => c.Ratio == Value.Aspect));
@@ -79,10 +99,10 @@ public sealed partial class AdjustViewModel : ObservableObject
     [RelayCommand] private void FlipVertical() => Apply(Value with { FlipVertical = !Value.FlipVertical }, geometry: true);
 
     [RelayCommand]
-    private void ResetGeometry() => Apply(Value with { Quarter = 0, FlipHorizontal = false, FlipVertical = false, Straighten = 0, Zoom = 1, Aspect = null, PanX = 0, PanY = 0, Distortion = 0, KeystoneV = 0, KeystoneH = 0 }, geometry: true);
+    private void ResetGeometry() => Apply(Value with { Quarter = 0, FlipHorizontal = false, FlipVertical = false, Straighten = 0, Zoom = 1, Aspect = null, PanX = 0, PanY = 0, Distortion = 0, KeystoneV = 0, KeystoneH = 0, Profile = null }, geometry: true);
 
     [RelayCommand]
-    private void ResetLight() => Apply(Value with { Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0 });
+    private void ResetLight() => Apply(Value with { Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0, Points = null });
 
     [RelayCommand]
     private void ResetColor() => Apply(Value with { Saturation = 0, Vibrance = 0, Temperature = 0, Tint = 0, Replace = null, Grade = null });

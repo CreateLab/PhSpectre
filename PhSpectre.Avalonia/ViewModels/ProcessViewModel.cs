@@ -49,6 +49,7 @@ public partial class ProcessViewModel : ViewModelBase
         ExportFormatIndex = settings.OutputFormat == PhSpectre.Rendering.OutputFormat.Png ? 1 : 0;
         Adjust.Changed += OnAdjustChanged;
         Adjust.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AdjustViewModel.ColorIsCurves)) RaiseCurveOverlay(); };
+        Adjust.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(AdjustViewModel.ColorIsBasic) && !Adjust.ColorIsBasic) StopPicking(); };
     }
 
     public AdjustViewModel Adjust { get; } = new();
@@ -133,6 +134,7 @@ public partial class ProcessViewModel : ViewModelBase
     partial void OnShowOriginalChanged(bool value)
     {
         OnPropertyChanged(nameof(Shown)); OnPropertyChanged(nameof(CompareIndex)); RaiseHistogram(); RaiseSplit();
+        OnPropertyChanged(nameof(PickShown));
         TrackSettings();
         KeepPlaceOnCompare();
     }
@@ -171,6 +173,7 @@ public partial class ProcessViewModel : ViewModelBase
     {
         CommitNow();
         _photoKey = null;
+        Adjust.Available = null;
         RefreshSnapshots();
         ResetView();
         ForgetMaskSources();
@@ -216,9 +219,11 @@ public partial class ProcessViewModel : ViewModelBase
         {
             int fullW = 0, fullH = 0;
             string key = "";
+            LensProfile? lensProfile = null;
             var img = await Task.Run(() =>
             {
                 key = PhotoEditStore.KeyFor(path, fileName);
+                if (LensShot.Read(path) is { } shot) lensProfile = LensDatabase.Shared?.Find(shot);
                 var info = Image.Identify(path);
                 fullW = info?.Width ?? 0; fullH = info?.Height ?? 0;
                 int big = info == null ? 0 : Math.Max(info.Width, info.Height);
@@ -256,8 +261,10 @@ public partial class ProcessViewModel : ViewModelBase
             PhotoName = fileName;
             ErrorText = "";
             StraightenStatus = "";
+            PickStatus = "";
             Original = Services.Bitmaps.From(img);
             Graded = null;
+            Adjust.Available = lensProfile;
             OpenEdit(Edits.Get(key));
             UpdateExportSize();
             ResetThumbs();
@@ -318,6 +325,7 @@ public partial class ProcessViewModel : ViewModelBase
         OnPropertyChanged(nameof(LookIsEffects)); OnPropertyChanged(nameof(LookIsPortrait));
         OnPropertyChanged(nameof(LookIsMasks)); OnPropertyChanged(nameof(LookIsReview));
         Masks.Compact = false;
+        StopPicking();
         if (LookIsMasks) Masks.Refresh(); else MaskTint = null;
         OnPropertyChanged(nameof(ShowCropView)); RaiseHistogram();
         OnPropertyChanged(nameof(ShowPhotoView));

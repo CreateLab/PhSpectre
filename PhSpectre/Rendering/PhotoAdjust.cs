@@ -9,7 +9,8 @@ namespace PhSpectre.Rendering;
 public sealed partial record PhotoAdjust
 {
     public const float MaxStraighten = 15f;
-    public const float MaxExposure = 3f;
+    public const float MaxExposure = 5f;
+    public const float MaxWhiteBalance = 200f;
     public const float MaxZoom = 4f;
 
     public int Quarter { get; init; }
@@ -25,12 +26,14 @@ public sealed partial record PhotoAdjust
     public float Distortion { get; init; }
     public float KeystoneV { get; init; }
     public float KeystoneH { get; init; }
+    public LensProfile? Profile { get; init; }
 
     public float Contrast { get; init; }
     public float Highlights { get; init; }
     public float Shadows { get; init; }
     public float Whites { get; init; }
     public float Blacks { get; init; }
+    public LevelPoints? Points { get; init; }
     public float Saturation { get; init; }
     public float Vibrance { get; init; }
     public float Temperature { get; init; }
@@ -75,7 +78,9 @@ public sealed partial record PhotoAdjust
         KeystoneV = Math.Clamp(float.IsFinite(KeystoneV) ? KeystoneV : 0f, -LensWarp.MaxKeystone, LensWarp.MaxKeystone),
         KeystoneH = Math.Clamp(float.IsFinite(KeystoneH) ? KeystoneH : 0f, -LensWarp.MaxKeystone, LensWarp.MaxKeystone),
         Contrast = Slider(Contrast), Highlights = Slider(Highlights), Shadows = Slider(Shadows), Whites = Slider(Whites), Blacks = Slider(Blacks),
-        Saturation = Slider(Saturation), Vibrance = Slider(Vibrance), Temperature = Slider(Temperature), Tint = Slider(Tint),
+        Saturation = Slider(Saturation), Vibrance = Slider(Vibrance),
+        Temperature = Slider(Temperature, -MaxWhiteBalance, MaxWhiteBalance), Tint = Slider(Tint, -MaxWhiteBalance, MaxWhiteBalance),
+        Points = LevelPoints.Normalize(Points),
         Vignette = Slider(Vignette), Sharpness = Slider(Sharpness, 0f), Clarity = Slider(Clarity), Texture = Slider(Texture), Dehaze = Slider(Dehaze), Defringe = Slider(Defringe, 0f), Grain = Slider(Grain, 0f),
         Glow = Slider(Glow, 0f), Halation = Slider(Halation, 0f),
         AiDenoise = Slider(AiDenoise, 0f), NoiseLuma = Slider(NoiseLuma, 0f), NoiseColor = Slider(NoiseColor, 0f), SkinSmoothing = Slider(SkinSmoothing, 0f),
@@ -84,18 +89,20 @@ public sealed partial record PhotoAdjust
         Replace = ColorReplace.Normalize(Replace),
         Grade = ColorGrade.Normalize(Grade),
         Spots = HealSet.Normalize(Spots),
+        Profile = Profile?.Normalized(),
     };
 
-    private static float Slider(float v, float min = -100f) => Math.Clamp(float.IsFinite(v) ? v : 0f, min, 100f);
+    private static float Slider(float v, float min = -100f, float max = 100f) => Math.Clamp(float.IsFinite(v) ? v : 0f, min, max);
 
     [JsonIgnore] public bool HasGeometry => Normalized() is { FlipHorizontal: true } or { FlipVertical: true } or { Quarter: not 0 } or { Straighten: not 0f } or { Aspect: not null } or { Zoom: > 1f } or { PanX: not 0f } or { PanY: not 0f };
-    [JsonIgnore] public bool HasLens => Normalized() is { Distortion: not 0f } or { KeystoneV: not 0f } or { KeystoneH: not 0f };
+    [JsonIgnore] public bool HasLens => Normalized() is { Distortion: not 0f } or { KeystoneV: not 0f } or { KeystoneH: not 0f } or { Profile.Distorts: true };
+    [JsonIgnore] public bool HasLensProfile => Normalized().Profile is not null;
     [JsonIgnore] public bool HasExposure => Normalized().Exposure != 0f;
     [JsonIgnore] public bool HasTone => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f }
         or { Whites: not 0f } or { Blacks: not 0f } or { Saturation: not 0f } or { Vibrance: not 0f } or { Temperature: not 0f }
         or { Tint: not 0f } or { Sharpness: not 0f } or { Clarity: not 0f } or { Texture: not 0f } or { Dehaze: not 0f } or { Defringe: not 0f } or { Vignette: not 0f } or { Grain: not 0f }
-        or { Glow: not 0f } or { Halation: not 0f } or { Mix.IsNeutral: false } or { Replace.IsNeutral: false } or { Grade.IsNeutral: false };
-    [JsonIgnore] public bool HasLight => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f } or { Whites: not 0f } or { Blacks: not 0f };
+        or { Glow: not 0f } or { Halation: not 0f } or { Mix.IsNeutral: false } or { Replace.IsNeutral: false } or { Grade.IsNeutral: false } or { Points: not null };
+    [JsonIgnore] public bool HasLight => Normalized() is { Exposure: not 0f } or { Contrast: not 0f } or { Highlights: not 0f } or { Shadows: not 0f } or { Whites: not 0f } or { Blacks: not 0f } or { Points: not null };
     [JsonIgnore] public bool HasColor => Normalized() is { Saturation: not 0f } or { Vibrance: not 0f } or { Temperature: not 0f } or { Tint: not 0f } or { Mix.IsNeutral: false } or { Replace.IsNeutral: false } or { Grade.IsNeutral: false };
     [JsonIgnore] public bool HasEffects => Normalized() is { Sharpness: not 0f } or { Clarity: not 0f } or { Texture: not 0f } or { Dehaze: not 0f } or { Defringe: not 0f } or { Vignette: not 0f } or { Grain: not 0f } or { Glow: not 0f } or { Halation: not 0f } or { NoiseLuma: not 0f } or { NoiseColor: not 0f } or { SkinSmoothing: not 0f } || HasBackground || HasAiDenoise;
     [JsonIgnore] public bool HasAiDenoise => Normalized() is { AiDenoise: > 0f };
@@ -105,7 +112,7 @@ public sealed partial record PhotoAdjust
     [JsonIgnore] public bool NeedsMask => HasSkinSmoothing || HasBackground;
     [JsonIgnore] public bool HasCleaning => HasNoiseReduction || HasSkinSmoothing || HasBackground;
     [JsonIgnore] public bool HasSpots => Normalized().Spots != null;
-    [JsonIgnore] public bool IsNoOp => !HasGeometry && !HasLens &&!HasTone && !HasCleaning && !HasAiDenoise && !HasSpots;
+    [JsonIgnore] public bool IsNoOp => !HasGeometry && !HasLens && !HasLensProfile && !HasTone && !HasCleaning && !HasAiDenoise && !HasSpots;
 
     public PhotoAdjust CleaningOnly() => new()
     {
@@ -120,18 +127,19 @@ public sealed partial record PhotoAdjust
     public PhotoAdjust GeometryOnly() => new()
     {
         Quarter = Quarter, FlipHorizontal = FlipHorizontal, FlipVertical = FlipVertical, Straighten = Straighten, Aspect = Aspect, Zoom = Zoom, PanX = PanX, PanY = PanY,
-        Distortion = Distortion, KeystoneV = KeystoneV, KeystoneH = KeystoneH
+        Distortion = Distortion, KeystoneV = KeystoneV, KeystoneH = KeystoneH, Profile = Profile
     };
 
     public PhotoAdjust WithoutTone() => this with
     {
         Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0, Saturation = 0, Vibrance = 0,
-        Temperature = 0, Tint = 0, Sharpness = 0, Clarity = 0, Texture = 0, Dehaze = 0, Defringe = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, Mix = null, Replace = null, Grade = null
+        Temperature = 0, Tint = 0, Sharpness = 0, Clarity = 0, Texture = 0, Dehaze = 0, Defringe = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, Mix = null, Replace = null, Grade = null,
+        Points = null
     };
     public PhotoAdjust ToneOnly() => new()
     {
         Exposure = Exposure, Contrast = Contrast, Highlights = Highlights, Shadows = Shadows, Whites = Whites, Blacks = Blacks,
-        Saturation = Saturation, Vibrance = Vibrance, Temperature = Temperature, Tint = Tint, Sharpness = Sharpness, Clarity = Clarity, Texture = Texture, Dehaze = Dehaze, Defringe = Defringe, Vignette = Vignette, Grain = Grain, Glow = Glow, Halation = Halation, Mix = Mix, Replace = Replace, Grade = Grade
+        Saturation = Saturation, Vibrance = Vibrance, Temperature = Temperature, Tint = Tint, Sharpness = Sharpness, Clarity = Clarity, Texture = Texture, Dehaze = Dehaze, Defringe = Defringe, Vignette = Vignette, Grain = Grain, Glow = Glow, Halation = Halation, Mix = Mix, Replace = Replace, Grade = Grade, Points = Points
     };
 
     public (int Width, int Height) OutputSize(int photoW, int photoH)
@@ -162,6 +170,7 @@ public sealed partial record PhotoAdjust
         var img = owned;
         try
         {
+            a.Profile?.Brighten(img, 0, 0, img.Width, img.Height);
             a.Spots?.Apply(img, 0, 0, img.Width, img.Height);
             a.Clean(ref img, noise, skin);
             alsoClean?.Invoke(img);
@@ -258,10 +267,10 @@ public sealed partial record PhotoAdjust
         bool light = Contrast != 0f || Highlights != 0f || Shadows != 0f || Whites != 0f || Blacks != 0f;
         bool colour = Saturation != 0f || Vibrance != 0f;
         bool wbOn = Temperature != 0f || Tint != 0f;
-        if (!light && !colour && !wbOn) return Exposure != 0f ? ExposureRows(Exposure) : null;
+        if (!light && !colour && !wbOn && Points == null) return Exposure != 0f ? ExposureRows(Exposure) : null;
         var gain = ToneMath.WhiteBalanceGain(Temperature, Tint) * MathF.Pow(2f, Exposure);
-        var settings = new ToneMath.ToneSettings(gain, gain != System.Numerics.Vector3.One, light, colour, Contrast / 100f,
-            Highlights / 100f, Shadows / 100f, Whites / 100f, Blacks / 100f, Saturation / 100f, Vibrance / 100f);
+        var settings = new ToneMath.ToneSettings(gain, gain != System.Numerics.Vector3.One || Points != null, light, colour, Contrast / 100f,
+            Highlights / 100f, Shadows / 100f, Whites / 100f, Blacks / 100f, Saturation / 100f, Vibrance / 100f, Points: Points);
         return row => ToneMath.ToneRow(row, settings);
     }
 

@@ -51,7 +51,7 @@ public partial class ProcessViewModel
     {
         var src = _source;
         if (src == null) return;
-        var geometry = CurrentAdjustSettings().WithoutTone().WithoutCleaning();
+        var geometry = CurrentAdjustSettings().WithoutTone().WithoutCleaning() with { Points = Adjust.Value.Points };
         var copy = src.Clone();
         var auto = await Task.Run(() =>
         {

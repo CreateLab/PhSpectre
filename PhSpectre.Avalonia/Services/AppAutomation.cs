@@ -62,8 +62,8 @@ public sealed partial class AppAutomation(MainWindowViewModel main)
         new("blacks", -100, 100, a => a.Blacks, (a, v) => a with { Blacks = v }),
         new("saturation", -100, 100, a => a.Saturation, (a, v) => a with { Saturation = v }),
         new("vibrance", -100, 100, a => a.Vibrance, (a, v) => a with { Vibrance = v }),
-        new("temperature", -100, 100, a => a.Temperature, (a, v) => a with { Temperature = v }),
-        new("tint", -100, 100, a => a.Tint, (a, v) => a with { Tint = v }),
+        new("temperature", -PhotoAdjust.MaxWhiteBalance, PhotoAdjust.MaxWhiteBalance, a => a.Temperature, (a, v) => a with { Temperature = v }),
+        new("tint", -PhotoAdjust.MaxWhiteBalance, PhotoAdjust.MaxWhiteBalance, a => a.Tint, (a, v) => a with { Tint = v }),
         new("sharpness", 0, 100, a => a.Sharpness, (a, v) => a with { Sharpness = v }),
         new("clarity", -100, 100, a => a.Clarity, (a, v) => a with { Clarity = v }),
         new("texture", -100, 100, a => a.Texture, (a, v) => a with { Texture = v }),
@@ -345,7 +345,7 @@ public sealed partial class AppAutomation(MainWindowViewModel main)
                 {
                     Exposure = 0, Contrast = 0, Highlights = 0, Shadows = 0, Whites = 0, Blacks = 0, Saturation = 0, Vibrance = 0,
                     Temperature = 0, Tint = 0, Sharpness = 0, Clarity = 0, Texture = 0, Dehaze = 0, Defringe = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0, NoiseLuma = 0, NoiseColor = 0,
-                    Straighten = 0, Zoom = 1, PanX = 0, PanY = 0, Distortion = 0, KeystoneV = 0, KeystoneH = 0,
+                    Straighten = 0, Zoom = 1, PanX = 0, PanY = 0, Distortion = 0, KeystoneV = 0, KeystoneH = 0, Profile = null,
                     AiDenoise = 0, SkinSmoothing = 0, BackgroundBlur = 0, BackgroundLight = 0, BackgroundSaturation = 0, Mix = null, Replace = null, Grade = null,
                 }
                 : adjust.Value;

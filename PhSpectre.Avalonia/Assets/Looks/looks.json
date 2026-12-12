@@ -831,5 +831,77 @@
         "file": "luts/lut-mono-negative.cube",
         "skipped": [],
         "description": "turns a scanned or photographed black and white negative into a positive"
+    },
+    {
+        "id": "bundled-lut-f-classic-chrome",
+        "name": "F Classic Chrome",
+        "kind": "lut",
+        "category": "Film",
+        "file": "luts/lut-f-classic-chrome.cube",
+        "skipped": [],
+        "description": "muted documentary slide colour, firm contrast, restrained skies"
+    },
+    {
+        "id": "bundled-lut-f-classic-negative",
+        "name": "F Classic Negative",
+        "kind": "lut",
+        "category": "Film",
+        "file": "luts/lut-f-classic-negative.cube",
+        "skipped": [],
+        "description": "consumer negative film: deep contrast, teal greens and warm reds"
+    },
+    {
+        "id": "bundled-lut-f-proneg-high",
+        "name": "F ProNeg High",
+        "kind": "lut",
+        "category": "Film",
+        "file": "luts/lut-f-proneg-high.cube",
+        "skipped": [],
+        "description": "studio negative: natural skin with a bit more contrast"
+    },
+    {
+        "id": "bundled-lut-r-positive-film",
+        "name": "R Positive Film",
+        "kind": "lut",
+        "category": "Film",
+        "file": "luts/lut-r-positive-film.cube",
+        "skipped": [],
+        "description": "crisp slide colour, saturated with deep shadows"
+    },
+    {
+        "id": "bundled-lut-r-negative-film",
+        "name": "R Negative Film",
+        "kind": "lut",
+        "category": "Film",
+        "file": "luts/lut-r-negative-film.cube",
+        "skipped": [],
+        "description": "soft negative film, gentle contrast and warm colour"
+    },
+    {
+        "id": "bundled-lut-r-cinema-green",
+        "name": "R Cinema Green",
+        "kind": "lut",
+        "category": "Cinema",
+        "file": "luts/lut-r-cinema-green.cube",
+        "skipped": [],
+        "description": "faded cinema look with green shadows"
+    },
+    {
+        "id": "bundled-lut-r-cinema-yellow",
+        "name": "R Cinema Yellow",
+        "kind": "lut",
+        "category": "Cinema",
+        "file": "luts/lut-r-cinema-yellow.cube",
+        "skipped": [],
+        "description": "faded cinema look with a warm yellow cast"
+    },
+    {
+        "id": "bundled-lut-r-hard-monotone",
+        "name": "R Hard Monotone",
+        "kind": "lut",
+        "category": "B&W",
+        "file": "luts/lut-r-hard-monotone.cube",
+        "skipped": [],
+        "description": "hard black and white: warm colours go pale, blues go black"
     }
 ]

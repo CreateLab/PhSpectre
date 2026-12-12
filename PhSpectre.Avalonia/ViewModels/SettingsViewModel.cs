@@ -38,6 +38,7 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private int            _colorCount     = 0;
     [ObservableProperty] private bool           _showHex        = true;
     [ObservableProperty] private bool           _hexBelow       = false;
+    [ObservableProperty] private double         _sheetShare;
     [ObservableProperty] private MetaVerbosity  _metaVerbosity  = MetaVerbosity.Default;
     [ObservableProperty] private MetaStyle      _metaStyle      = MetaStyle.FilmStrip;
     [ObservableProperty] private SamplingMode   _samplingMode   = SamplingMode.Vivid;

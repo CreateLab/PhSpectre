@@ -104,6 +104,13 @@ public class ZoomTests
     }
 
     [Fact]
+    public void Part_MatchesTheWholeRender_WithALensProfile()
+    {
+        var adjust = new PhotoAdjust { Profile = new LensProfile("t", 0.02, -0.06, 0.03, 0, -0.5, 0.2, 0), Exposure = 0.1f, Zoom = 1.1f };
+        AssertPartsMatch(adjust, null, Masks(), 0.05, 2);
+    }
+
+    [Fact]
     public void Part_MatchesTheWholeRender_WithLensAndStraighten()
     {
         var adjust = new PhotoAdjust { Distortion = -35, KeystoneV = 25, Straighten = 3f, Aspect = 1.0, Quarter = 1, FlipHorizontal = true };

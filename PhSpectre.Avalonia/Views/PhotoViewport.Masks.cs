@@ -26,6 +26,9 @@ public sealed partial class PhotoViewport
     private bool TakesTool(PointerPressedEventArgs e, Point at)
     {
         _handle = MaskHandle.None;
+        _pickPressed = false;
+        if (_vm?.PickShown == true)
+            return _pickPressed = e.Pointer.Type != PointerType.Mouse || e.GetCurrentPoint(this).Properties.IsLeftButtonPressed;
         if (_vm == null || Tool is not { } component) return false;
         if (e.Pointer.Type == PointerType.Mouse && !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return false;
         if (component is BrushComponent)
@@ -43,6 +46,11 @@ public sealed partial class PhotoViewport
     private void ApplyTool(Gesture gesture)
     {
         if (_vm == null) return;
+        if (_pickPressed)
+        {
+            ApplyPick(gesture);
+            return;
+        }
         if (gesture.Step == GestureStep.ToolCancel)
         {
             _vm.Masks.CancelTool();
@@ -132,7 +140,7 @@ public sealed partial class PhotoViewport
     private void Hover(Point? at)
     {
         _hover = at;
-        if (Tool is BrushComponent || _vm?.SpotToolShown == true) InvalidateVisual();
+        if (Tool is BrushComponent || _vm?.SpotToolShown == true || _vm?.PickShown == true) InvalidateVisual();
     }
 
     private void RenderSpots(DrawingContext context, ProcessViewModel vm)

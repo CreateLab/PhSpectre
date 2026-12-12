@@ -1,28 +1,42 @@
-PhSpectre grades a photo with a look, wraps it in a frame and exports it. Everything happens on your device — no account, no ads, no network.
+PhSpectre is a light, fast photo editor. Open a photo or a RAW, grade it, edit parts of it, frame it and export. Everything runs on your device: no account, no ads, no network.
 
-LOOK
-• 88 built-in looks in categories: Two Tone, Neon, Games, Cinema, Film, Trends, Portrait, B&W, Historic, Alt process, Toy camera
+EDIT
+• Light, colour, HSL, tone curves, colour replacement, crop, flip
+• Glow, halation, grain, skin retouch
+• AI denoise for high-ISO shots. It runs on the GPU or NPU; a device without one falls back to the processor and is slow
+
+MASKS
+• Edit just the sky, a person, skin, hair, clothes or the main subject, or draw a gradient or a brush mask
+• Add, subtract and invert parts of a mask
+
+RAW AND HEIC
+• Canon, Nikon, Sony, Fujifilm, Panasonic, Olympus, Pentax, DNG and more
+• HEIC, JPEG, PNG and TIFF
+
+LOOKS
+• 98 built-in looks in categories: Two Tone, Neon, Games, Cinema, Film, Trends, Portrait, B&W, Historic, Alt process, Toy camera, Negative
 • Every tile is previewed on your own photo; one Amount slider blends the look in
 • Import your own presets (.xmp), .cube LUTs or a .zip of them; favourites are one tap away
 
-FRAME
-• Plain border, a Card with colour palette swatches and camera info, a Recipe card, or a Film edge with sprocket holes (135, half-frame, 120)
-• Frames are built on the graded photo, so your look carries through to the export
+FOCUS STACKING
+• Merge a series of shots with different focus into one sharp photo
+• Picks the useful frames and aligns them for you
+• Turn on the Stack tab in Settings
 
-COLLAGE
-• Combine several photos into one card with a single palette pooled across all of them
+FRAME, COLLAGE AND QR
+• Plain border, a Card with colour palette swatches and camera info, a Recipe card, or a Film edge with sprocket holes (135, half-frame, 120)
+• Collage: several photos on one card with a single shared palette
+• Optional QR code on a card carries the camera, lens and recipe
 
 CAMERA RECIPES (optional)
 • Reads the in-camera film simulation recipe from a Fujifilm JPEG and renders it as a card
 • Browse a library of community recipes (credited to their authors) and write them into your camera over a USB (OTG) cable
-• Needs a supported camera; not required for everything else
+• Needs a supported camera (X-T5, X-M5); not required for everything else
+• Turn on the Camera tab in Settings
 
 EXPORT
 • JPEG or PNG, original size, half size or social presets (square, post, story, landscape)
 • Saved straight to Pictures/PhSpectre
-
-PRIVATE BY DESIGN
-• Your photos never leave your device
-• No permissions required — photos are picked with the system picker
+• Your originals are never changed
 
 PhSpectre is an independent app and is not affiliated with, endorsed by or sponsored by Fujifilm. Fujifilm and film simulation names are trademarks of their respective owners and are used only to describe compatibility. Writing recipes to a camera with third-party software may void the manufacturer's warranty — use at your own risk.

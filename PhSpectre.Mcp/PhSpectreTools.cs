@@ -93,9 +93,9 @@ public sealed class PhSpectreTools(AppAutomation app)
     public Task<AutomationAdjustments> GetAdjustments() => Guard(app.GetAdjustments);
 
     [McpServerTool(Name = "set_adjustments"), Description(
-        "Change the edit of the selected photo; it updates in the app window. 'values' maps names to numbers: exposure (-3..3 EV), "
+        "Change the edit of the selected photo; it updates in the app window. 'values' maps names to numbers: exposure (-5..5 EV), "
         + "straighten (-15..15), zoom (1..4) zooms into the middle, pan_x/pan_y move the crop window over the photo as a fraction of the crop's own size: positive pan_x moves the window right (the content shifts left), positive pan_y moves it down; each axis is clamped to the room the photo leaves, so a 4:5 crop of a landscape photo at zoom 1 has no vertical room and needs zoom above 1 to pan up or down; "
-        + "contrast/highlights/shadows/whites/blacks/saturation/vibrance/temperature/tint (-100..100), clarity (-100..100, local contrast in the midtones; negative softens), texture (-100..100, fine detail; negative smooths skin and surfaces), dehaze (-100..100, positive cuts haze and adds depth, negative adds a soft veil), vignette (-100..100, negative darkens the edges, positive lightens them), "
+        + "contrast/highlights/shadows/whites/blacks/saturation/vibrance (-100..100), temperature/tint (-200..200), clarity (-100..100, local contrast in the midtones; negative softens), texture (-100..100, fine detail; negative smooths skin and surfaces), dehaze (-100..100, positive cuts haze and adds depth, negative adds a soft veil), vignette (-100..100, negative darkens the edges, positive lightens them), "
         + "sharpness/grain/glow/halation/skin_smoothing/background_blur (0..100), defringe (0..100, removes purple and green colour fringes along high-contrast edges), background_light/background_saturation (-100..100; the background is found by AI). "
         + "Noise: ai_denoise (0..70, values above 70 are limited to 70; it is a neural denoiser that repaints detail when pushed, so use 50..70 on noisy shots such as ISO 1600 and up, 20..40 on mild noise) and noise_luma/noise_color (0..100, classic denoise, a fallback when AI denoise is unavailable). "
         + "Run measure_noise first and denoise BEFORE sharpening or clarity, which amplify noise. get_preview is a small downscaled picture and never shows the AI denoise: judge noise with get_detail_preview. grain adds noise: leave it at 0 on noisy photos. "
@@ -118,7 +118,7 @@ public sealed class PhSpectreTools(AppAutomation app)
     public Task<AutomationAdjustments> AutoStraighten() => Guard(app.AutoStraighten);
 
     private const string MaskValues =
-        "Local adjustments inside the mask: exposure (-3..3), contrast/highlights/shadows/whites/blacks/temperature/tint/saturation/vibrance/clarity (-100..100), sharpness (0..100).";
+        "Local adjustments inside the mask: exposure (-5..5), contrast/highlights/shadows/whites/blacks/temperature/tint/saturation/vibrance/clarity (-100..100), sharpness (0..100).";
 
     private const string MaskShape =
         "Shape, in the current framing: x/y are 0..1 across the visible picture from its top-left corner, radii are fractions of the visible picture's short side. "

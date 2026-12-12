@@ -66,6 +66,7 @@ internal sealed class PersistedSettings
     public int WatermarkCornerIndex { get; set; }
     public double WatermarkSize { get; set; } = 3;
     public double WatermarkOpacity { get; set; } = 70;
+    public double SheetShare { get; set; }
 }
 
 internal static class SettingsStorage
@@ -95,6 +96,7 @@ internal static class SettingsStorage
         nameof(SettingsViewModel.WorkingQuality), nameof(SettingsViewModel.McpEnabled), nameof(SettingsViewModel.DevelopRaw),
         nameof(SettingsViewModel.ExportSrgb), nameof(SettingsViewModel.WatermarkText), nameof(SettingsViewModel.WatermarkCornerIndex),
         nameof(SettingsViewModel.WatermarkSize), nameof(SettingsViewModel.WatermarkOpacity),
+        nameof(SettingsViewModel.SheetShare),
     };
 
     public static bool IsPersistedStackProperty(string propertyName) =>
@@ -159,6 +161,7 @@ internal static class SettingsStorage
         vm.WatermarkCornerIndex  = s.WatermarkCornerIndex;
         vm.WatermarkSize         = s.WatermarkSize;
         vm.WatermarkOpacity      = s.WatermarkOpacity;
+        vm.SheetShare            = s.SheetShare;
         vm.ExportMode            = ExportModeRules.ClosestValidMode(vm.ExportMode, 1);
     }
 
@@ -219,6 +222,7 @@ internal static class SettingsStorage
         WatermarkCornerIndex = vm.WatermarkCornerIndex,
         WatermarkSize       = vm.WatermarkSize,
         WatermarkOpacity    = vm.WatermarkOpacity,
+        SheetShare          = vm.SheetShare,
     };
 
     private static string FilePath => Path.Combine(

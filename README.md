@@ -1,6 +1,6 @@
 # PhSpectre
 
-Open a photo, give it a look, frame it, export it. Grade with 88 built-in looks, adjust just the sky or just a person, wrap the result in a card with its colour palette, or put it on a film edge with the shot data printed on it. Fujifilm shooter? Read the film recipe from your JPEG and write it back into the camera over USB.
+Open a photo, give it a look, frame it, export it. Grade with 98 built-in looks, adjust just the sky or just a person, wrap the result in a card with its colour palette, or put it on a film edge with the shot data printed on it. Fujifilm shooter? Read the film recipe from your JPEG and write it back into the camera over USB.
 
 Everything runs on your device. No account, no ads, no uploads.
 
@@ -10,7 +10,7 @@ Everything runs on your device. No account, no ads, no uploads.
 
 ## Features
 
-- **88 looks** — Two Tone, Neon, Games, Cinema, Film, Trends, Portrait, B&W, Historic, Alt process, Toy camera. Every tile is rendered on *your* photo. Bring your own `.xmp` presets and `.cube` LUTs.
+- **98 looks** — Two Tone, Neon, Games, Cinema, Film, Trends, Portrait, B&W, Historic, Alt process, Toy camera, Negative. Every tile is rendered on *your* photo. Bring your own `.xmp` presets and `.cube` LUTs.
 - **Real editing** — crop, light, colour (HSL, a hue ring that shows the photo's colours and replaces a chosen range, tone curves), glow, halation, grain, skin retouch, AI denoise. Each photo keeps its edits.
 - **Masks** — adjust only a person, their skin, hair or clothes, the main subject, a gradient or whatever you brush. Add, subtract, invert.
 - **Frames** — a plain border, a **Card** with palette swatches and camera info, a **Recipe** card, or a **Film** edge with sprocket holes and real shot data.

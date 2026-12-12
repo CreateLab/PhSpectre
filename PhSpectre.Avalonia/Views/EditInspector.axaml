@@ -142,6 +142,15 @@
                                          Default="1"
                                          Format="0%"
                                          Value="{Binding Adjust.Zoom}"/>
+                        <StackPanel Spacing="4" IsVisible="{Binding Adjust.HasLensProfile}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{l:T 'Lens profile'}" VerticalAlignment="Center"/>
+                                <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding Adjust.UseLensProfile}"
+                                              AutomationProperties.Name="{l:T 'Lens profile'}"/>
+                            </Grid>
+                            <TextBlock Classes="hint" TextWrapping="Wrap" Text="{Binding Adjust.LensProfileName}"/>
+                            <TextBlock Classes="hint" TextWrapping="Wrap" Text="{l:T 'Corrects distortion and vignetting. Best for RAW photos: camera JPEGs are usually corrected already.'}"/>
+                        </StackPanel>
                         <local:SliderRow Label="{l:T 'Distortion'}"
                                          Hint="{l:T 'Lens distortion'}"
                                          LabelWidth="72"
@@ -222,8 +231,37 @@
                                 </StackPanel>
                             </ToggleButton>
                         </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ToggleButton Height="36" Padding="12,0" CornerRadius="10" FontSize="13" VerticalContentAlignment="Center"
+                                          IsChecked="{Binding PickingBlack}" ToolTip.Tip="{l:T 'Pick the spot that should be black'}"
+                                          AutomationProperties.Name="{l:T 'Black point'}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <materialIcons:MaterialIcon Kind="Eyedropper" Width="16" Height="16" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{l:T 'Black point'}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </ToggleButton>
+                            <ToggleButton Height="36" Padding="12,0" CornerRadius="10" FontSize="13" VerticalContentAlignment="Center"
+                                          IsChecked="{Binding PickingWhite}" ToolTip.Tip="{l:T 'Pick the spot that should be white'}"
+                                          AutomationProperties.Name="{l:T 'White point'}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <materialIcons:MaterialIcon Kind="Eyedropper" Width="16" Height="16" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{l:T 'White point'}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </ToggleButton>
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Adjust.HasBlackPoint}">
+                            <TextBlock Text="{l:T 'Black point is set'}" Classes="hint" VerticalAlignment="Center"/>
+                            <local:IconButton Grid.Column="1" Width="32" Height="32" Icon="Close" IconSize="14" Command="{Binding Adjust.ClearBlackPointCommand}"
+                                              AutomationProperties.Name="{l:T 'Remove black point'}"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Adjust.HasWhitePoint}">
+                            <TextBlock Text="{l:T 'White point is set'}" Classes="hint" VerticalAlignment="Center"/>
+                            <local:IconButton Grid.Column="1" Width="32" Height="32" Icon="Close" IconSize="14" Command="{Binding Adjust.ClearWhitePointCommand}"
+                                              AutomationProperties.Name="{l:T 'Remove white point'}"/>
+                        </Grid>
+                        <TextBlock Classes="hint" TextWrapping="Wrap" Text="{Binding PickStatus}" IsVisible="{Binding HasPickStatus}"/>
                         <local:SliderRow Label="{l:T 'Exposure'}"
-                                         Minimum="-3" Maximum="3"
+                                         Minimum="-5" Maximum="5"
                                          Format="+0.0 EV;-0.0 EV;0.0 EV"
                                          Value="{Binding Adjust.Exposure}"/>
                         <local:SliderRow Label="{l:T 'Contrast'}"
@@ -269,11 +307,29 @@
                             </ListBoxItem>
                         </ListBox>
                         <StackPanel Spacing="12" IsVisible="{Binding Adjust.ColorIsBasic}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Classes="secondary" Height="36" Padding="12,0" Command="{Binding SuggestColorCommand}"
+                                    ToolTip.Tip="{l:T 'Set white balance from the photo, by skin tones when there are people'}" AutomationProperties.Name="{l:T 'Auto color'}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <materialIcons:MaterialIcon Kind="AutoFix" Width="16" Height="16" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{l:T 'Auto'}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <ToggleButton Height="36" Padding="12,0" CornerRadius="10" FontSize="13" VerticalContentAlignment="Center"
+                                          IsChecked="{Binding PickingGray}" ToolTip.Tip="{l:T 'Pick a spot that should be neutral grey'}"
+                                          AutomationProperties.Name="{l:T 'Grey point'}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <materialIcons:MaterialIcon Kind="Eyedropper" Width="16" Height="16" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{l:T 'Grey point'}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </ToggleButton>
+                        </StackPanel>
+                        <TextBlock Classes="hint" TextWrapping="Wrap" Text="{Binding PickStatus}" IsVisible="{Binding HasPickStatus}"/>
                             <local:SliderRow Label="{l:T 'Temperature'}"
-                                         Minimum="-100" Maximum="100"
+                                         Minimum="-200" Maximum="200"
                                          TrackColors="#3D7BE0,#B4B4B4,#EBAE2E" Value="{Binding Adjust.Temperature}"/>
                         <local:SliderRow Label="{l:T 'Tint'}"
-                                         Minimum="-100" Maximum="100"
+                                         Minimum="-200" Maximum="200"
                                          TrackColors="#2FB455,#B4B4B4,#D246C4" Value="{Binding Adjust.Tint}"/>
                         <local:SliderRow Label="{l:T 'Vibrance'}"
                                          Minimum="-100" Maximum="100"

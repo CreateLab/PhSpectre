@@ -17,6 +17,7 @@ public partial class ProcessViewModel
         {
             if (_spotTool == value) return;
             _spotTool = value;
+            if (value) StopPicking();
             OnPropertyChanged(); OnPropertyChanged(nameof(SpotToolShown));
             ViewChanged?.Invoke();
         }
