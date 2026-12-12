@@ -17,12 +17,14 @@ public static class PhotoPipeline
             var settings = (adjust ?? new PhotoAdjust()).Normalized();
             NoiseReduction.NoiseProfile? noise = null;
             float ai = Math.Max(settings.AiDenoise, look?.AiDenoise ?? 0f);
+            float denoised = 0f;
             if (ai > 0f && AiDenoiser.Current is { } denoiser)
             {
                 if (denoiser.Check())
                 {
-                    if (settings.HasNoiseReduction || look is { Cleans: true }) noise = NoiseReduction.Measure(img);
+                    if (settings.HasNoiseReduction || look is { Cleans: true }) noise = NoiseReduction.Measure(img).AfterAiDenoise(ai / 100f);
                     denoiser.Apply(img, ai, progress, ct);
+                    denoised = ai / 100f;
                 }
                 else if (denoiser.Broken) throw new AiDenoiseException("The AI denoiser stopped working.");
             }
@@ -43,13 +45,13 @@ public static class PhotoPipeline
                 }
             }
             var developed = local != null ? settings.WithoutFinish() : settings;
-            if (!developed.IsNoOp || lookCleaning != null) img = developed.RenderOwned(img, skin, lookCleaning, noise);
+            if (!developed.IsNoOp || lookCleaning != null) img = developed.RenderOwned(img, skin, lookCleaning, noise, denoised: denoised);
             if (local != null)
             {
-                MaskRenderer.Apply(img, local, map, maps, ct: ct);
+                MaskRenderer.Apply(img, local, map, maps, ct: ct, denoised: denoised);
                 settings.FinishInPlace(img, 0);
             }
-            look?.Apply(img, clean: false);
+            look?.Apply(img, clean: false, denoised: denoised);
             return img;
         }
         catch

@@ -89,7 +89,7 @@ public sealed partial class AdjustViewModel : ObservableObject
     public bool HasPortrait => Value.NeedsMask;
     public bool HasAiDenoise => Value.Normalized().HasAiDenoise;
 
-    [RelayCommand] private void EnableAiDenoise() => Apply(Value with { AiDenoise = 100 });
+    [RelayCommand] private void EnableAiDenoise() => Apply(Value with { AiDenoise = 70 });
 
     [RelayCommand] private void RotateLeft() => Quarter = (Quarter + (Mirrored ? 1 : 3)) % 4;
     [RelayCommand] private void RotateRight() => Quarter = (Quarter + (Mirrored ? 3 : 1)) % 4;

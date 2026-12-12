@@ -16,6 +16,7 @@ public static partial class NoiseReduction
     private const int Step = 2;
 
     private const float ColorThreshold = 3.5f;
+    private const float ResidualAfterAi = 0.05f;
 
     private static readonly (float Strength, float Threshold)[] LumaCurve =
         [(0f, 0f), (0.1f, 1.1f), (0.25f, 1.55f), (0.5f, 2.05f), (0.75f, 2.55f), (1f, 3.4f)];
@@ -88,6 +89,16 @@ public static partial class NoiseReduction
         public float Luma => _luma.Average();
 
         public float Chroma => Color[0];
+
+        // The profile is measured on the noisy photo; after the AI denoiser only a share of that noise is left.
+        internal NoiseProfile AfterAiDenoise(float strength)
+        {
+            float left = 1f - (1f - ResidualAfterAi) * Math.Clamp(strength, 0f, 1f);
+            var scaled = new NoiseProfile();
+            for (int i = 0; i < Bins; i++) scaled._luma[i] = _luma[i] * left;
+            for (int i = 0; i < Levels; i++) scaled.Color[i] = Color[i] * left * left;
+            return scaled;
+        }
 
         internal float LumaSigma(float mean)
         {

@@ -205,7 +205,7 @@ public static class MaskRenderer
     private const int BandHeight = 256;
 
     public static void Apply(Image<Rgb24> toned, MaskSet set, GeometryMap map, IMaskMaps? maps = null, MaskCache? cache = null,
-        int photoLongSide = 0, CancellationToken ct = default, Point origin = default)
+        int photoLongSide = 0, CancellationToken ct = default, Point origin = default, float denoised = 0f)
     {
         ArgumentNullException.ThrowIfNull(toned);
         ArgumentNullException.ThrowIfNull(set);
@@ -220,7 +220,7 @@ public static class MaskRenderer
             var plane = cache.Plane(mask, map, maps, ct);
             if (plane == null || plane.IsEmpty) continue;
             var local = mask.Adjust.ToPhotoAdjust();
-            if (local.Sharpness > 0f || local.Clarity != 0f) Sharpened(toned, plane, local, mask.Amount, longSide, origin, ct);
+            if (local.Sharpness > 0f || local.Clarity != 0f) Sharpened(toned, plane, local, mask.Amount, longSide, origin, denoised, ct);
             else if (local.ToneRows() is { } tone) Toned(toned, plane, tone, mask.Amount, ct);
         }
     }
@@ -244,7 +244,7 @@ public static class MaskRenderer
         });
     }
 
-    private static void Sharpened(Image<Rgb24> img, MaskPlane plane, PhotoAdjust local, float amount, int longSide, Point origin, CancellationToken ct)
+    private static void Sharpened(Image<Rgb24> img, MaskPlane plane, PhotoAdjust local, float amount, int longSide, Point origin, float denoised, CancellationToken ct)
     {
         var bounds = plane.Bounds;
         int context = (local.Clarity != 0f ? ClarityContext(longSide) : 0) + (local.Sharpness > 0f ? SharpenContext(longSide) : 0);
@@ -266,7 +266,7 @@ public static class MaskRenderer
                 tone?.Invoke(target);
             });
             if (local.Clarity != 0f) PhotoAdjust.AddClarity(band, local.Clarity / 100f, longSide, new Point(origin.X + left, origin.Y + from));
-            if (local.Sharpness > 0f) PhotoAdjust.Sharpen(band, local.Sharpness / 100f, longSide);
+            if (local.Sharpness > 0f) PhotoAdjust.Sharpen(band, local.Sharpness / 100f, longSide, denoised);
 
             above.Clear();
             for (int y = Math.Max(bounds.Top, y1 - context); y < y1; y++)

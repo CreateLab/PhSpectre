@@ -816,6 +816,8 @@
   "Delete snapshot": "Eliminar instantánea",
   "Snapshot {0}": "Instantánea {0}",
   "Convert colours to sRGB": "Convertir colores a sRGB",
+  "Write edit settings into the file": "Guardar los ajustes en el archivo",
+  "Saved inside the file, so you can tell later how it was processed. No file names or location.": "Se guardan dentro del archivo para saber después cómo se procesó. Sin nombres de archivo ni ubicación.",
   "Wide-gamut photos (Display P3, Adobe RGB) are converted so colours look right everywhere.": "Las fotos de gama amplia (Display P3, Adobe RGB) se convierten para que los colores se vean bien en todas partes.",
   "Tint the shadows, midtones and highlights separately. Pick a hue, then how much.": "Tiñe sombras, tonos medios y luces por separado. Elige un matiz y luego la cantidad.",
   "Midtones": "Tonos medios",

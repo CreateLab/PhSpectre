@@ -56,14 +56,17 @@ public static class PhotoPart
         var from = SourceArea(map, lens, padded, context, photo.Width, photo.Height);
         if (adjust.Spots is { } spots) from = spots.Reach(from, photo.Width, photo.Height);
 
-        var piece = job.AiDenoise > 0f && AiDenoiser.Current is { } denoiser && denoiser.Check()
-            ? denoiser.Piece(photo, from, job.AiDenoise, job.AiTiles, ct)
+        var cleaner = job.AiDenoise > 0f && AiDenoiser.Current is { } current && current.Check() ? current : null;
+        float denoised = cleaner != null ? job.AiDenoise / 100f : 0f;
+        var piece = cleaner != null
+            ? cleaner.Piece(photo, from, job.AiDenoise, job.AiTiles, ct)
             : photo.Clone(c => c.Crop(from));
         Image<Rgb24>? result = null;
         try
         {
             ct.ThrowIfCancellationRequested();
             var noise = job.Noise ?? (cleans ? NoiseReduction.Measure(photo) : null);
+            if (denoised > 0f) noise = noise?.AfterAiDenoise(denoised);
             var skin = job.Skin?.Piece(from, photo.Width, photo.Height);
             adjust.Profile?.Brighten(piece, from.X, from.Y, photo.Width, photo.Height);
             adjust.Spots?.Apply(piece, from.X, from.Y, photo.Width, photo.Height);
@@ -75,13 +78,13 @@ public static class PhotoPart
             var lights = job.Lights ?? new LightLog();
             var part = FramePart.Of(padded, frame.Size, lights);
             bool masked = job.Masks is { HasActive: true };
-            (masked ? adjust.WithoutFinish() : adjust).ToneInPlace(result, true, longSide, part);
+            (masked ? adjust.WithoutFinish() : adjust).ToneInPlace(result, true, longSide, part, denoised);
             if (masked)
             {
-                MaskRenderer.Apply(result, job.Masks!, map.Part(padded), job.Maps, job.MaskCache, longSide, ct, padded.Location);
+                MaskRenderer.Apply(result, job.Masks!, map.Part(padded), job.Maps, job.MaskCache, longSide, ct, padded.Location, denoised);
                 adjust.FinishInPlace(result, longSide, part);
             }
-            look?.Apply(result, photoLongSide: longSide, noise: noise, skin: skin, clean: false, frame: part);
+            look?.Apply(result, photoLongSide: longSide, noise: noise, skin: skin, clean: false, frame: part, denoised: denoised);
             if (padded != output)
                 result.Mutate(c => c.Crop(new Rectangle(output.X - padded.X, output.Y - padded.Y, output.Width, output.Height)));
             return result;

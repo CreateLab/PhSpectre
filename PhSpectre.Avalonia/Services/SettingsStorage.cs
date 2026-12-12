@@ -62,6 +62,7 @@ internal sealed class PersistedSettings
     public bool McpEnabled { get; set; }
     public bool DevelopRaw { get; set; }
     public bool ExportSrgb { get; set; } = true;
+    public bool WriteExportSettings { get; set; } = true;
     public string WatermarkText { get; set; } = "";
     public int WatermarkCornerIndex { get; set; }
     public double WatermarkSize { get; set; } = 3;
@@ -94,7 +95,7 @@ internal static class SettingsStorage
         nameof(SettingsViewModel.CameraExperimental), nameof(SettingsViewModel.RestoreKeepLast),
         nameof(SettingsViewModel.ShowCollageTab), nameof(SettingsViewModel.ShowCameraTab), nameof(SettingsViewModel.ShowStackTab),
         nameof(SettingsViewModel.WorkingQuality), nameof(SettingsViewModel.McpEnabled), nameof(SettingsViewModel.DevelopRaw),
-        nameof(SettingsViewModel.ExportSrgb), nameof(SettingsViewModel.WatermarkText), nameof(SettingsViewModel.WatermarkCornerIndex),
+        nameof(SettingsViewModel.ExportSrgb), nameof(SettingsViewModel.WriteExportSettings), nameof(SettingsViewModel.WatermarkText), nameof(SettingsViewModel.WatermarkCornerIndex),
         nameof(SettingsViewModel.WatermarkSize), nameof(SettingsViewModel.WatermarkOpacity),
         nameof(SettingsViewModel.SheetShare),
     };
@@ -157,6 +158,7 @@ internal static class SettingsStorage
         vm.McpEnabled            = s.McpEnabled;
         vm.DevelopRaw            = s.DevelopRaw;
         vm.ExportSrgb            = s.ExportSrgb;
+        vm.WriteExportSettings   = s.WriteExportSettings;
         vm.WatermarkText         = s.WatermarkText ?? "";
         vm.WatermarkCornerIndex  = s.WatermarkCornerIndex;
         vm.WatermarkSize         = s.WatermarkSize;
@@ -218,6 +220,7 @@ internal static class SettingsStorage
         McpEnabled          = vm.McpEnabled,
         DevelopRaw          = vm.DevelopRaw,
         ExportSrgb          = vm.ExportSrgb,
+        WriteExportSettings = vm.WriteExportSettings,
         WatermarkText       = vm.WatermarkText,
         WatermarkCornerIndex = vm.WatermarkCornerIndex,
         WatermarkSize       = vm.WatermarkSize,

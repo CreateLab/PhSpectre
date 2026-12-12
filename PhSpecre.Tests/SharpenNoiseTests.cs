@@ -49,4 +49,33 @@ public class SharpenNoiseTests
         using var sharpened = new PhotoAdjust { Sharpness = 80 }.Render(edge);
         Assert.True(sharpened[32, 32].G > 160 && sharpened[31, 32].G < 80);
     }
+
+    [Fact]
+    public void Sharpness_ReachesFainterDetailOnADenoisedPhoto()
+    {
+        using var noisy = new Image<Rgb24>(64, 64);
+        for (int y = 0; y < 64; y++)
+            for (int x = 0; x < 64; x++)
+                noisy[x, y] = x % 4 < 2 ? new Rgb24(119, 119, 119) : new Rgb24(122, 122, 122);
+        using var cleaned = noisy.Clone();
+        PhotoAdjust.Sharpen(noisy, 1f, 64);
+        PhotoAdjust.Sharpen(cleaned, 1f, 64, denoised: 1f);
+        Assert.True(Spread(cleaned) > Spread(noisy));
+    }
+
+    [Fact]
+    public void NoiseSliders_ExpectLittleNoiseAfterTheAiDenoiser()
+    {
+        using var noisy = new Image<Rgb24>(128, 128);
+        var random = new Random(3);
+        for (int y = 0; y < 128; y++)
+            for (int x = 0; x < 128; x++)
+            {
+                byte v = (byte)(120 + random.Next(-20, 21));
+                noisy[x, y] = new Rgb24(v, v, v);
+            }
+        var profile = NoiseReduction.Measure(noisy);
+        Assert.Equal(profile.Luma, profile.AfterAiDenoise(0f).Luma);
+        Assert.True(profile.AfterAiDenoise(1f).Luma < profile.Luma * 0.1f);
+    }
 }

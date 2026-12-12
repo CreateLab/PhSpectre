@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using PhSpectre.ColorGrading;
 using PhSpectre.Rendering;
 using PhSpectre.Services;
@@ -100,6 +101,29 @@ public sealed class EditFeaturesTests : IDisposable
         Assert.DoesNotContain(kept.Values, v => v.Tag.ToString().StartsWith("GPS", StringComparison.Ordinal));
         Assert.True(kept.TryGetValue(ExifTag.PixelXDimension, out var width));
         Assert.Equal(100u, (uint)width!.Value);
+    }
+
+    [Theory]
+    [InlineData(".jpg")]
+    [InlineData(".png")]
+    public void The_edit_settings_travel_inside_the_exported_file(string extension)
+    {
+        var source = Path.Combine(_dir, "plain.jpg");
+        using (var img = Photo()) img.SaveAsJpeg(source);
+        var adjust = new PhotoAdjust { AiDenoise = 70, Sharpness = 39 };
+        var note = new ExportSettingsNote("1.2.3", "Windows", adjust, [new ExportedLook("Look", 80)], true, true, 2, "JPEG", 95, "Original");
+
+        var saved = Path.Combine(_dir, "noted" + extension);
+        using (var result = Photo())
+        {
+            ExportMetadata.Carry(source, result, note: note);
+            result.Save(saved);
+        }
+
+        var read = JsonNode.Parse(ExportSettingsNote.Read(Image.Identify(saved).Metadata.XmpProfile)!)!;
+        Assert.Equal(["AiDenoise", "Sharpness"], read["Adjust"]!.AsObject().Select(p => p.Key).Order());
+        Assert.Equal("Look", (string?)read["Looks"]![0]!["Name"]);
+        Assert.Equal(95, (int?)read["Quality"]);
     }
 
     [Fact]

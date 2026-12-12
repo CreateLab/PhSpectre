@@ -816,6 +816,8 @@
   "Delete snapshot": "Удалить снимок",
   "Snapshot {0}": "Снимок {0}",
   "Convert colours to sRGB": "Преобразовать цвета в sRGB",
+  "Write edit settings into the file": "Записывать настройки в файл",
+  "Saved inside the file, so you can tell later how it was processed. No file names or location.": "Сохраняются внутри файла, чтобы потом было видно, как он обработан. Без имён файлов и геометки.",
   "Wide-gamut photos (Display P3, Adobe RGB) are converted so colours look right everywhere.": "Фото с широким охватом (Display P3, Adobe RGB) преобразуются, чтобы цвета везде выглядели правильно.",
   "Tint the shadows, midtones and highlights separately. Pick a hue, then how much.": "Тонируйте тени, средние тона и света отдельно. Выберите оттенок, затем силу.",
   "Midtones": "Средние тона",

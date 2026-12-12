@@ -917,6 +917,12 @@
                         <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding ExportSrgb}"
                                       AutomationProperties.Name="{l:T 'Convert colours to sRGB'}"/>
                     </Grid>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" DataContext="{Binding Settings}" x:DataType="vm:SettingsViewModel"
+                          ToolTip.Tip="{l:T 'Saved inside the file, so you can tell later how it was processed. No file names or location.'}">
+                        <TextBlock Text="{l:T 'Write edit settings into the file'}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding WriteExportSettings}"
+                                      AutomationProperties.Name="{l:T 'Write edit settings into the file'}"/>
+                    </Grid>
                     <Expander Header="{l:T 'Watermark'}" IsExpanded="False" HorizontalAlignment="Stretch">
                         <StackPanel Spacing="10" Margin="0,8,0,0" DataContext="{Binding Settings}" x:DataType="vm:SettingsViewModel">
                             <TextBox Text="{Binding WatermarkText}" PlaceholderText="{l:T 'Text, e.g. © Your name'}"

@@ -164,7 +164,7 @@ public sealed partial record PhotoAdjust
     }
 
     internal Image<Rgb24> RenderOwned(Image<Rgb24> owned, SkinMask? skin = null, Action<Image<Rgb24>>? alsoClean = null,
-        NoiseReduction.NoiseProfile? noise = null, FramePart? frame = null)
+        NoiseReduction.NoiseProfile? noise = null, FramePart? frame = null, float denoised = 0f)
     {
         var a = Normalized();
         var img = owned;
@@ -195,7 +195,7 @@ public sealed partial record PhotoAdjust
                 if (a.FlipHorizontal) img.Mutate(x => x.Flip(FlipMode.Horizontal));
                 if (a.FlipVertical) img.Mutate(x => x.Flip(FlipMode.Vertical));
             }
-            ApplyTone(img, a, frame: frame);
+            ApplyTone(img, a, frame: frame, denoised: denoised);
             return img;
         }
         catch { img.Dispose(); throw; }
@@ -228,11 +228,11 @@ public sealed partial record PhotoAdjust
                 FilmGrain.CellSize(photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height)), frame);
     }
 
-    internal void ToneInPlace(Image<Rgb24> img, bool wholeFrameEffects, int photoLongSide, FramePart? frame = null)
+    internal void ToneInPlace(Image<Rgb24> img, bool wholeFrameEffects, int photoLongSide, FramePart? frame = null, float denoised = 0f)
     {
         var a = Normalized();
         if (!wholeFrameEffects) a = a with { Glow = 0, Halation = 0, Vignette = 0, Grain = 0 };
-        ApplyTone(img, a, photoLongSide, frame);
+        ApplyTone(img, a, photoLongSide, frame, denoised);
     }
 
     internal void CleanInPlace(Image<Rgb24> img, NoiseReduction.NoiseProfile? profile, SkinMask? skin)
@@ -274,7 +274,7 @@ public sealed partial record PhotoAdjust
         return row => ToneMath.ToneRow(row, settings);
     }
 
-    private static void ApplyTone(Image<Rgb24> img, PhotoAdjust a, int photoLongSide = 0, FramePart? frame = null)
+    private static void ApplyTone(Image<Rgb24> img, PhotoAdjust a, int photoLongSide = 0, FramePart? frame = null, float denoised = 0f)
     {
         if (a.ToneRows() is { } tone)
             Parallel.For(0, img.Height, y => tone(img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span));
@@ -287,7 +287,7 @@ public sealed partial record PhotoAdjust
         if (a.Defringe > 0f) Fringe.Remove(img, a.Defringe / 100f, longSide);
         if (a.Texture != 0f) AddTexture(img, a.Texture / 100f, longSide);
         if (a.Clarity != 0f) AddClarity(img, a.Clarity / 100f, longSide, origin);
-        if (a.Sharpness > 0f) Sharpen(img, a.Sharpness / 100f, photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height));
+        if (a.Sharpness > 0f) Sharpen(img, a.Sharpness / 100f, photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height), denoised);
         LightEffects.Apply(img, a.Glow / 100f, a.Halation / 100f, frame);
         a.FinishInPlace(img, photoLongSide, frame);
     }
@@ -359,15 +359,15 @@ public sealed partial record PhotoAdjust
         });
     }
 
-    internal static void Sharpen(Image<Rgb24> img, float amount, int photoLongSide) =>
-        Unsharp(img, SharpenSigma(photoLongSide), amount * SharpenGain, midtones: false, noiseSafe: true);
+    internal static void Sharpen(Image<Rgb24> img, float amount, int photoLongSide, float denoised = 0f) =>
+        Unsharp(img, SharpenSigma(photoLongSide), amount * SharpenGain, midtones: false, coring: SharpenCoring(denoised));
 
-    // Sharpening works on brightness only and ignores differences below this many levels, so it does not amplify colour speckle and fine noise.
-    private const float SharpenCoring = 2f;
+    // Sharpening ignores brightness differences below this many levels so it does not amplify noise; a denoised photo has less to ignore.
+    internal static float SharpenCoring(float denoised) => 2f - 1.5f * Math.Clamp(denoised, 0f, 1f);
 
     private static float Core(float d, float t) => d > t ? d - t : d < -t ? d + t : 0f;
 
-    private static void Unsharp(Image<Rgb24> img, float sigma, float amount, bool midtones, bool noiseSafe = false)
+    private static void Unsharp(Image<Rgb24> img, float sigma, float amount, bool midtones, float? coring = null)
     {
         using var blur = img.Clone(x => x.GaussianBlur(sigma));
         Parallel.For(0, img.Height, y =>
@@ -383,9 +383,9 @@ public sealed partial record PhotoAdjust
                     float luma = ToneMath.Luma(new System.Numerics.Vector3(p.R, p.G, p.B)) / 255f;
                     k *= MidtoneWeight(luma);
                 }
-                if (noiseSafe)
+                if (coring is { } core)
                 {
-                    float d = Core(0.299f * (p.R - b.R) + 0.587f * (p.G - b.G) + 0.114f * (p.B - b.B), SharpenCoring) * k;
+                    float d = Core(0.299f * (p.R - b.R) + 0.587f * (p.G - b.G) + 0.114f * (p.B - b.B), core) * k;
                     row[x] = new Rgb24(ToneMath.ToByte((p.R + d) / 255f), ToneMath.ToByte((p.G + d) / 255f), ToneMath.ToByte((p.B + d) / 255f));
                     continue;
                 }

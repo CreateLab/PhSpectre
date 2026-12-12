@@ -12,6 +12,7 @@ using PhSpectre.ColorGrading;
 using PhSpectre.Masking;
 using PhSpectre.Rendering;
 using PhSpectre.Services;
+using PhSpectre.Services.Raw;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.PixelFormats;
@@ -98,6 +99,8 @@ public partial class ProcessViewModel
         bool png = ExportFormatIndex == 1;
         var watermark = _settings.Watermark;
         bool toSrgb = _settings.ExportSrgb;
+        var current = Capture();
+        var note = NoteTemplate(png, quality, preset, half);
         IsExporting = true;
         using var cancel = new CancellationTokenSource();
         _exportCancel = cancel;
@@ -127,6 +130,7 @@ public partial class ProcessViewModel
                 bool ai = AiStrength(plan.Adjust, plan.Stack) > 0f && AiDenoiser.Current != null;
                 if (ai) awake ??= ScreenAwake.Hold();
                 int number = Math.Max(0, all.IndexOf(f));
+                var fileNote = note == null ? null : NoteFor(note, f.FullPath, Edits.Get(keys[at]) ?? current, plan.Adjust, plan.Stack, plan.Masks);
                 try
                 {
                     await Task.Run(() =>
@@ -137,7 +141,7 @@ public partial class ProcessViewModel
                             plan.Masks, progress, cancel.Token);
                         ApplyOutputSize(final, preset, half);
                         WatermarkRenderer.Apply(final, watermark);
-                        PhSpectre.Services.ExportMetadata.Carry(f.FullPath, final, toSrgb);
+                        PhSpectre.Services.ExportMetadata.Carry(f.FullPath, final, toSrgb, AfterRender(fileNote));
                         if (png) final.SaveAsPng(dest);
                         else final.SaveAsJpeg(dest, new JpegEncoder { Quality = quality });
                     });
@@ -173,6 +177,36 @@ public partial class ProcessViewModel
         }
         finally { awake?.Dispose(); _exportCancel = null; HasExportProgress = false; IsExporting = false; }
     }
+
+    private ExportSettingsNote? NoteTemplate(bool png, int quality, PhSpectre.Rendering.ExportPreset preset, bool half) =>
+        !_settings.WriteExportSettings ? null : new ExportSettingsNote(AppVersionInfo.DisplayVersion,
+            OperatingSystem.IsAndroid() ? "Android" : OperatingSystem.IsWindows() ? "Windows" : OperatingSystem.IsMacOS() ? "macOS" : "Linux",
+            new PhotoAdjust(), [], null, false, 0, png ? "PNG" : "JPEG", png ? null : quality, half ? "Half" : preset.ToString());
+
+    private ExportSettingsNote NoteFor(ExportSettingsNote template, string path, PhotoEdit edit, PhotoAdjust adjust,
+        GradeStack stack, MaskSet? masks)
+    {
+        var looks = new List<ExportedLook>();
+        foreach (var (id, on, strength) in new[]
+                 {
+                     (edit.SavedId, edit.SavedOn, edit.SavedStrength),
+                     (edit.PresetId, edit.PresetOn, edit.PresetStrength),
+                     (edit.LutId, edit.LutOn, edit.LutStrength),
+                 })
+            if (on && id != null && Grades.Entries.FirstOrDefault(e => e.Id == id) is { } entry)
+                looks.Add(new ExportedLook(entry.Name, strength));
+        return template with
+        {
+            Adjust = adjust with { AiDenoise = AiStrength(adjust, stack) },
+            Looks = looks,
+            RawDevelop = RawImageFormat.IsRawPath(path) ? RawDevelopment.Enabled && RawDevelopment.IsAvailable : null,
+            Masks = masks?.Items.Count(m => m.IsActive) ?? 0,
+        };
+    }
+
+    // Asked after rendering: the denoiser can drop out during the export.
+    private static ExportSettingsNote? AfterRender(ExportSettingsNote? note) =>
+        note == null ? null : note with { AiDenoised = note.Adjust.AiDenoise > 0f && AiDenoiser.Current?.State == AiDenoiseState.Available };
 
     private (GradeStack Stack, PhotoFrame? Frame, PhotoAdjust Adjust, MaskSet? Masks) PlanFor(PhotoEdit edit) =>
         (StackOf(edit), edit.FrameOn ? edit.Frame : null, edit.Adjust, edit.Masks);
@@ -256,14 +290,18 @@ public partial class ProcessViewModel
         bool half = size?.Half ?? (_settings.HalfSize && !_settings.IsMobile);
         var watermark = _settings.Watermark;
         bool toSrgb = _settings.ExportSrgb;
+        bool png = Path.GetExtension(outPath).Equals(".png", StringComparison.OrdinalIgnoreCase);
+        var note = NoteTemplate(png, quality, preset, half) is { } template
+            ? NoteFor(template, src, Capture(), CurrentAdjustSettings(), stack, masks)
+            : null;
         return new ExportPlan((progress, ct) =>
         {
             var img = Services.FastDecode.LoadUpright(src);
             using var final = RenderAll(img, stack, frame, film, adjust, masks, progress, ct);
             ApplyOutputSize(final, preset, half);
             WatermarkRenderer.Apply(final, watermark);
-            PhSpectre.Services.ExportMetadata.Carry(src, final, toSrgb);
-            if (Path.GetExtension(outPath).Equals(".png", StringComparison.OrdinalIgnoreCase))
+            PhSpectre.Services.ExportMetadata.Carry(src, final, toSrgb, AfterRender(note));
+            if (png)
                 final.SaveAsPng(outPath);
             else
                 final.SaveAsJpeg(outPath, new JpegEncoder { Quality = quality });

@@ -7,7 +7,7 @@ namespace PhSpectre.Services;
 
 public static class ExportMetadata
 {
-    public static void Carry(string sourcePath, Image target, bool toSrgb = false)
+    public static void Carry(string sourcePath, Image target, bool toSrgb = false, ExportSettingsNote? note = null)
     {
         ArgumentNullException.ThrowIfNull(target);
         ExifProfile? exif = null;
@@ -29,7 +29,7 @@ public static class ExportMetadata
         target.Metadata.ExifProfile = exif;
         if (toSrgb && icc != null && target is Image<Rgb24> rgb && IccToSrgb.TryConvert(rgb, icc)) icc = null;
         target.Metadata.IccProfile = icc?.Header.DataColorSpace == IccColorSpaceType.Rgb ? icc : null;
-        target.Metadata.XmpProfile = null;
+        target.Metadata.XmpProfile = note?.ToXmp();
         target.Metadata.IptcProfile = null;
     }
 

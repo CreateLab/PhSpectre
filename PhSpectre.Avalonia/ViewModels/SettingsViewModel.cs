@@ -124,6 +124,7 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private OutputFormat   _outputFormat   = OutputFormat.Jpeg;
     [ObservableProperty] private ExportPreset   _exportPreset   = ExportPreset.Original;
     [ObservableProperty] private bool           _exportSrgb     = true;
+    [ObservableProperty] private bool           _writeExportSettings = true;
     [ObservableProperty] private string         _watermarkText  = "";
     [ObservableProperty] private int            _watermarkCornerIndex;
     [ObservableProperty] private double         _watermarkSize  = 3;

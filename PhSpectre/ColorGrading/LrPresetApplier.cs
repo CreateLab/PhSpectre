@@ -35,7 +35,7 @@ public static class LrPresetApplier
 
     public static void Apply(Image<Rgb24> image, LrPreset preset, float strength = 1f, bool vignetteAndGrain = true,
         bool detail = true, int photoLongSide = 0, NoiseReduction.NoiseProfile? noise = null, SkinMask? skin = null,
-        bool clean = true, FramePart? frame = null)
+        bool clean = true, FramePart? frame = null, float denoised = 0f)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(preset);
@@ -46,7 +46,7 @@ public static class LrPresetApplier
         if (detail && clean) Clean(image, preset, strength, noise, skin);
         LutApplier.Apply(image, Baked.GetValue(preset, Bake), strength);
         float sharpen = Math.Clamp(preset.Get("Sharpness") / 150f, 0f, 1f) * strength;
-        if (detail && sharpen > 0f) PhotoAdjust.Sharpen(image, sharpen, photoLongSide);
+        if (detail && sharpen > 0f) PhotoAdjust.Sharpen(image, sharpen, photoLongSide, denoised);
         if (vignetteAndGrain) ApplyVignetteAndGrain(image, preset, strength, photoLongSide, frame);
     }
 
