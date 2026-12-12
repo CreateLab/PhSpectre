@@ -4,7 +4,7 @@ using SixLabors.ImageSharp.PixelFormats;
 
 namespace PhSpectre.Rendering;
 
-public sealed class LensWarp
+public sealed class LensWarp : IEquatable<LensWarp>
 {
     public const float MaxDistortion = 100f;
     public const float MaxKeystone = 100f;
@@ -32,6 +32,33 @@ public sealed class LensWarp
         var warp = new LensWarp(width, height, -a.Distortion / 100.0 * RadialRange, a.KeystoneH / 100.0 * KeystoneRange,
             a.KeystoneV / 100.0 * KeystoneRange, 1);
         return new LensWarp(width, height, warp._k, warp._horizontal, warp._vertical, warp.FitScale());
+    }
+
+    public bool Equals(LensWarp? other) => other is not null && (_width, _height, _k, _horizontal, _vertical, _scale)
+        == (other._width, other._height, other._k, other._horizontal, other._vertical, other._scale);
+
+    public override bool Equals(object? obj) => Equals(obj as LensWarp);
+
+    public override int GetHashCode() => HashCode.Combine(_width, _height, _k, _horizontal, _vertical, _scale);
+
+    // The smallest corrected-space box that holds a source-space box; the edges bend, so they are walked, not just the corners.
+    public RectangleF ToCorrected(RectangleF source)
+    {
+        if (IsIdentity || source.IsEmpty) return source;
+        double left = double.MaxValue, top = double.MaxValue, right = double.MinValue, bottom = double.MinValue;
+        for (int i = 0; i <= EdgeSamples; i++)
+        {
+            double t = (double)i / EdgeSamples;
+            foreach (var (u, v) in new[] { (source.Left + t * source.Width, (double)source.Top), (source.Left + t * source.Width, (double)source.Bottom),
+                         ((double)source.Left, source.Top + t * source.Height), ((double)source.Right, source.Top + t * source.Height) })
+            {
+                var (cu, cv) = ToCorrected(u, v);
+                (left, right) = (Math.Min(left, cu), Math.Max(right, cu));
+                (top, bottom) = (Math.Min(top, cv), Math.Max(bottom, cv));
+            }
+        }
+        const double pad = 0.002;
+        return RectangleF.FromLTRB((float)(left - pad), (float)(top - pad), (float)(right + pad), (float)(bottom + pad));
     }
 
     public (double U, double V) ToSource(double u, double v)

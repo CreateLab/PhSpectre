@@ -167,11 +167,14 @@ public sealed partial record PhotoAdjust
             alsoClean?.Invoke(img);
             if (a.HasLens)
             {
-                var warped = LensWarp.For(a, img.Width, img.Height).Apply(img);
+                // One resampling for lens and geometry together, as the zoomed view does: two in a row soften the export.
+                var map = GeometryMap.For(a, img.Width, img.Height);
+                var warped = PhotoPart.Resample(img, Point.Empty, map, LensWarp.For(a, img.Width, img.Height),
+                    new Rectangle(0, 0, map.Width, map.Height), smooth: true);
                 img.Dispose();
                 img = warped;
             }
-            if (a.HasGeometry)
+            else if (a.HasGeometry)
             {
                 var plan = GeometryPlan.For(a, img.Width, img.Height);
                 if (a.Quarter != 0)
@@ -203,6 +206,17 @@ public sealed partial record PhotoAdjust
             return img;
         }
         catch { img.Dispose(); throw; }
+    }
+
+    // Vignette and grain go on after the masks: a local exposure or sharpening must not brighten or sharpen the grain.
+    public PhotoAdjust WithoutFinish() => this with { Vignette = 0, Grain = 0 };
+
+    public void FinishInPlace(Image<Rgb24> img, int photoLongSide, FramePart? frame = null)
+    {
+        var a = Normalized();
+        if (a.Vignette != 0f || a.Grain > 0f)
+            ApplyVignetteGrain(img, a.Vignette / 100f, a.Grain / 100f,
+                FilmGrain.CellSize(photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height)), frame);
     }
 
     internal void ToneInPlace(Image<Rgb24> img, bool wholeFrameEffects, int photoLongSide, FramePart? frame = null)
@@ -259,29 +273,29 @@ public sealed partial record PhotoAdjust
         a.Replace?.Apply(img);
         a.Grade?.Apply(img);
         int longSide = photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height);
-        if (a.Dehaze != 0f) AddDehaze(img, a.Dehaze / 100f, longSide);
+        var origin = frame is { Records: false } ? frame.Area.Location : Point.Empty;
+        if (a.Dehaze != 0f) AddDehaze(img, a.Dehaze / 100f, longSide, origin);
         if (a.Defringe > 0f) Fringe.Remove(img, a.Defringe / 100f, longSide);
         if (a.Texture != 0f) AddTexture(img, a.Texture / 100f, longSide);
-        if (a.Clarity != 0f) AddClarity(img, a.Clarity / 100f, photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height));
+        if (a.Clarity != 0f) AddClarity(img, a.Clarity / 100f, longSide, origin);
         if (a.Sharpness > 0f) Sharpen(img, a.Sharpness / 100f, photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height));
         LightEffects.Apply(img, a.Glow / 100f, a.Halation / 100f, frame);
-        if (a.Vignette != 0f || a.Grain > 0f)
-            ApplyVignetteGrain(img, a.Vignette / 100f, a.Grain / 100f,
-                FilmGrain.CellSize(photoLongSide > 0 ? photoLongSide : Math.Max(img.Width, img.Height)), frame);
+        a.FinishInPlace(img, photoLongSide, frame);
     }
 
     private const float ClarityMinSigma = 2f, ClarityLongSideShare = 200f;
-    private const float SharpenMinSigma = 0.6f, SharpenLongSideShare = 2200f, SharpenGain = 1.5f;
+    private const float SharpenMinSigma = 0.6f, SharpenMaxSigma = 1f, SharpenLongSideShare = 2200f, SharpenGain = 1.5f;
     private const float VignetteStart = 0.2f, VignetteStartSpan = 0.6f, VignetteStrength = 0.8f, GrainStrength = 0.6f;
 
     internal static float ClaritySigma(int photoLongSide) => Math.Max(ClarityMinSigma, photoLongSide / ClarityLongSideShare);
 
-    internal static float SharpenSigma(int photoLongSide) => Math.Max(SharpenMinSigma, photoLongSide / SharpenLongSideShare);
+    internal static float SharpenSigma(int photoLongSide) => Math.Clamp(photoLongSide / SharpenLongSideShare, SharpenMinSigma, SharpenMaxSigma);
 
     private static float MidtoneWeight(float luma) => 4f * luma * (1f - luma);
 
     private const float TextureMinSigma = 0.8f, TextureLongSideShare = 800f, TextureGain = 0.8f;
     private const float DehazeMinSigma = 8f, DehazeLongSideShare = 60f, DehazeLightest = 0.3f, DehazeAir = 0.88f;
+    private const float DehazeEdgeEps = 1e-2f, ClarityRadiusShare = 1.2f, ClarityEdgeEps = 1e-2f, ClarityGain = 1.5f;
 
     internal static float TextureSigma(int photoLongSide) => Math.Max(TextureMinSigma, photoLongSide / TextureLongSideShare);
 
@@ -290,28 +304,22 @@ public sealed partial record PhotoAdjust
     internal static void AddTexture(Image<Rgb24> img, float amount, int photoLongSide) =>
         Unsharp(img, TextureSigma(photoLongSide), amount * TextureGain, midtones: true);
 
-    internal static void AddDehaze(Image<Rgb24> img, float amount, int photoLongSide)
+    internal static void AddDehaze(Image<Rgb24> img, float amount, int photoLongSide, Point origin = default)
     {
-        using var dark = new Image<L8>(img.Width, img.Height);
-        Parallel.For(0, img.Height, y =>
-        {
-            var row = img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
-            var d = dark.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
-            for (int x = 0; x < row.Length; x++) d[x] = new L8(Math.Min(row[x].R, Math.Min(row[x].G, row[x].B)));
-        });
-        dark.Mutate(x => x.GaussianBlur(DehazeSigma(photoLongSide)));
+        // The guided filter keeps the veil from spilling across edges, which is what drew halos along skylines.
+        var veil = amount > 0f
+            ? GuidedGrid.Fit(img, GuidedGrid.Darkest, Math.Max(1, (int)DehazeSigma(photoLongSide)), DehazeEdgeEps, origin)
+            : null;
         float omega = 0.85f * Math.Abs(amount);
         Parallel.For(0, img.Height, y =>
         {
             var row = img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
-            var d = dark.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
             for (int x = 0; x < row.Length; x++)
             {
-                float veil = d[x].PackedValue / 255f;
                 var c = new System.Numerics.Vector3(row[x].R, row[x].G, row[x].B) / 255f;
-                if (amount > 0f)
+                if (veil != null)
                 {
-                    float t = Math.Max(1f - omega * veil, DehazeLightest);
+                    float t = Math.Max(1f - omega * Math.Clamp(veil.Smooth(x, y, GuidedGrid.Luma(row[x]), origin), 0f, 1f), DehazeLightest);
                     c = (c - System.Numerics.Vector3.One) / t + System.Numerics.Vector3.One;
                 }
                 else
@@ -324,8 +332,23 @@ public sealed partial record PhotoAdjust
         });
     }
 
-    internal static void AddClarity(Image<Rgb24> img, float amount, int photoLongSide) =>
-        Unsharp(img, ClaritySigma(photoLongSide), amount, midtones: true);
+    internal static void AddClarity(Image<Rgb24> img, float amount, int photoLongSide, Point origin = default)
+    {
+        // An edge-aware base keeps strong edges out of the boosted detail, so they get no bright and dark rims.
+        int radius = Math.Max(1, (int)(ClaritySigma(photoLongSide) * ClarityRadiusShare));
+        var grid = GuidedGrid.Fit(img, GuidedGrid.Luma, radius, ClarityEdgeEps, origin);
+        Parallel.For(0, img.Height, y =>
+        {
+            var row = img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span;
+            for (int x = 0; x < row.Length; x++)
+            {
+                var p = row[x];
+                float l = GuidedGrid.Luma(p);
+                float detail = (l - grid.Smooth(x, y, l, origin)) * 255f * amount * ClarityGain * MidtoneWeight(l);
+                row[x] = new Rgb24(ToneMath.ToByte((p.R + detail) / 255f), ToneMath.ToByte((p.G + detail) / 255f), ToneMath.ToByte((p.B + detail) / 255f));
+            }
+        });
+    }
 
     internal static void Sharpen(Image<Rgb24> img, float amount, int photoLongSide) =>
         Unsharp(img, SharpenSigma(photoLongSide), amount * SharpenGain, midtones: false, noiseSafe: true);
@@ -357,7 +380,8 @@ public sealed partial record PhotoAdjust
                     row[x] = new Rgb24(ToneMath.ToByte((p.R + d) / 255f), ToneMath.ToByte((p.G + d) / 255f), ToneMath.ToByte((p.B + d) / 255f));
                     continue;
                 }
-                row[x] = new Rgb24(ToneMath.ToByte((p.R + (p.R - b.R) * k) / 255f), ToneMath.ToByte((p.G + (p.G - b.G) * k) / 255f), ToneMath.ToByte((p.B + (p.B - b.B) * k) / 255f));
+                float detail = (0.299f * (p.R - b.R) + 0.587f * (p.G - b.G) + 0.114f * (p.B - b.B)) * k;
+                row[x] = new Rgb24(ToneMath.ToByte((p.R + detail) / 255f), ToneMath.ToByte((p.G + detail) / 255f), ToneMath.ToByte((p.B + detail) / 255f));
             }
         });
     }
@@ -397,7 +421,7 @@ public sealed partial record PhotoAdjust
         float gain = MathF.Pow(2f, stops);
         for (int i = 0; i < 256; i++)
         {
-            float lin = ToneMath.SrgbToLinear(i / 255f) * gain;
+            float lin = ToneMath.Shoulder(ToneMath.Decode[i] * gain, gain);
             table[i] = (byte)Math.Clamp((int)MathF.Round(ToneMath.LinearToSrgb(Math.Min(lin, 1f)) * 255f), 0, 255);
         }
         return row =>

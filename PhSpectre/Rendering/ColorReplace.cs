@@ -8,6 +8,7 @@ namespace PhSpectre.Rendering;
 public sealed record ColorReplace
 {
     public const float MinWidth = 5f, MaxWidth = 90f;
+    private const float MinEdge = 3f;
 
     public float Center { get; init; }
     public float Width { get; init; } = 30f;
@@ -50,7 +51,8 @@ public sealed record ColorReplace
 
     private readonly struct Plan(ColorReplace c)
     {
-        private readonly float _center = Wrap(c.Center), _width = c.Width, _inner = c.Width * (1f - c.Softness / 100f * 0.95f);
+        private readonly float _center = Wrap(c.Center), _width = c.Width,
+            _inner = MathF.Min(c.Width * (1f - c.Softness / 100f * 0.95f), c.Width - MinEdge);
         private readonly float _hue = c.Hue, _sat = c.Saturation / 100f, _lum = c.Luminance / 100f;
 
         public Rgb24 Pixel(Rgb24 p)
@@ -66,10 +68,12 @@ public sealed record ColorReplace
             if (!(weight > 0f)) return p;
 
             float s = chroma / max, v = max;
-            h = Wrap(h + _hue * weight);
-            s = Math.Clamp(s * (1f + _sat * weight), 0f, 1f);
-            v = _lum >= 0f ? v + (1f - v) * _lum * weight : v * (1f + _lum * weight);
-            return FromHsv(h, s, Math.Clamp(v, 0f, 1f));
+            h = Wrap(h + _hue);
+            s = Math.Clamp(s * (1f + _sat), 0f, 1f);
+            v = _lum >= 0f ? v + (1f - v) * _lum : v * (1f + _lum);
+            var changed = FromHsv(h, s, Math.Clamp(v, 0f, 1f));
+            // Blend the colours, not the hue angle: a partly selected pixel must not pass through the hues in between.
+            return new Rgb24(ToneMath.Lerp(p.R, changed.R, weight), ToneMath.Lerp(p.G, changed.G, weight), ToneMath.Lerp(p.B, changed.B, weight));
         }
 
         private static float Hue(float r, float g, float b, float max, float chroma)

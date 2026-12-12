@@ -21,6 +21,7 @@ public sealed class MaskSources : IMaskMaps
     private readonly object _gate = new(), _work = new();
     private SkinMask? _skin;
     private bool _segmented;
+    private Exception? _failure;
 
     public MaskSources(Image<Rgb24> photo, SkinMask? skin = null)
     {
@@ -77,6 +78,16 @@ public sealed class MaskSources : IMaskMaps
 
     public bool IsPending(MaskSet set) => Missing(set).Any();
 
+    public Exception? TakeFailure()
+    {
+        lock (_gate)
+        {
+            var failure = _failure;
+            _failure = null;
+            return failure;
+        }
+    }
+
     // Blocking; returns whether any map was added.
     public bool Prepare(MaskSet set, Image<Rgb24>? photo = null, CancellationToken ct = default)
     {
@@ -88,7 +99,14 @@ public sealed class MaskSources : IMaskMaps
             {
                 var key = Key(component);
                 lock (_gate) if (_rasters.ContainsKey(key)) continue;
-                var raster = Make(key, photo);
+                SourceRaster? raster;
+                try { raster = Make(key, photo); }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // Kept as unavailable, so a failing model is not run again on every render of this photo.
+                    raster = null;
+                    lock (_gate) _failure = ex;
+                }
                 lock (_gate)
                 {
                     _rasters[key] = raster;

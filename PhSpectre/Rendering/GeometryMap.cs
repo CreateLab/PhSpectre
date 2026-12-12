@@ -107,6 +107,11 @@ public readonly record struct GeometryMap
     public int SourceWidth { get; }
     public int SourceHeight { get; }
 
+    private readonly LensWarp? _lens;
+
+    // ToSource gives lens-corrected positions; this turns them into positions in the photo as decoded.
+    public LensWarp Lens { get => _lens ?? LensWarp.None; private init => _lens = value; }
+
     public static GeometryMap Identity(int width, int height) =>
         new(width, height, width, height, 1.0 / width, 0, 0, 0, 1.0 / height, 0);
 
@@ -114,7 +119,8 @@ public readonly record struct GeometryMap
     {
         ArgumentNullException.ThrowIfNull(adjust);
         var a = adjust.Normalized();
-        if (!a.HasGeometry) return Identity(sourceW, sourceH);
+        var lens = LensWarp.For(a, sourceW, sourceH);
+        if (!a.HasGeometry) return Identity(sourceW, sourceH) with { Lens = lens };
         var plan = GeometryPlan.For(a, sourceW, sourceH);
 
         var input = plan.Region ?? new Rectangle(0, 0, plan.Width, plan.Height);
@@ -137,7 +143,7 @@ public readonly record struct GeometryMap
             3 => new(crop.Width, crop.Height, sourceW, sourceH, -yx / h, -yy / h, 1 - y0 / h, xx / w, xy / w, x0 / w),
             _ => new(crop.Width, crop.Height, sourceW, sourceH, xx / w, xy / w, x0 / w, yx / h, yy / h, y0 / h)
         };
-        return map.Mirrored(a.FlipHorizontal, a.FlipVertical);
+        return map.Mirrored(a.FlipHorizontal, a.FlipVertical) with { Lens = lens };
     }
 
     private GeometryMap Mirrored(bool horizontal, bool vertical)
@@ -158,6 +164,6 @@ public readonly record struct GeometryMap
     public GeometryMap Part(Rectangle output)
     {
         var (u0, v0) = ToSource(output.X, output.Y);
-        return new(output.Width, output.Height, SourceWidth, SourceHeight, _ux, _uy, u0, _vx, _vy, v0);
+        return new GeometryMap(output.Width, output.Height, SourceWidth, SourceHeight, _ux, _uy, u0, _vx, _vy, v0) { Lens = Lens };
     }
 }

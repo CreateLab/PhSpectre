@@ -144,7 +144,7 @@ public static class SkinRetouch
         cb = (b - y) * 0.564f + 0.5f;
     }
 
-    private static (float[] A, float[] B) Coefficients(float[] guide, float[] source, int w, int h, int radius, float eps)
+    internal static (float[] A, float[] B) Coefficients(float[] guide, float[] source, int w, int h, int radius, float eps)
     {
         var product = new float[guide.Length];
         var square = new float[guide.Length];

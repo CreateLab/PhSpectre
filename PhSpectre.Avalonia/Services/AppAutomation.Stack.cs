@@ -47,7 +47,8 @@ public sealed partial class AppAutomation
             (from, to) = await OnUi(() =>
             {
                 main.SortByName();
-                var picked = StackFrameRange.Auto(main.Files.Select(f => f.Quality?.Sharpness).ToList(), from ?? 1, to ?? count, keep ?? 0.6);
+                var measured = main.Files.Select(f => StackFrameRange.IsResultName(f.FullPath) ? null : f.Quality?.Sharpness).ToList();
+                var picked = StackFrameRange.Auto(measured, from ?? 1, to ?? count, keep ?? 0.6);
                 return picked.From == picked.To ? (from, to) : ((int?)picked.From, (int?)picked.To);
             });
         }
@@ -57,10 +58,8 @@ public sealed partial class AppAutomation
             EnsureEditing();
             if (main.Files.Count == 0) throw new InvalidOperationException("No folder is open. Use open_folder first.");
             if (_stack is { State: "running" }) throw new InvalidOperationException("A focus stack is already running. Poll get_stack_status or call cancel_focus_stack.");
-            var picked = StackFrameRange.Pick(main.Files.Count, from, to).Select(i => main.Files[i].FullPath).ToList();
-            if (from == null && to == null && picked.Count(p => !StackFrameRange.IsResultName(p)) >= 2)
-                picked = picked.Where(p => !StackFrameRange.IsResultName(p)).ToList();
-            var result = Path.Combine(Path.GetDirectoryName(picked[0])!, Path.GetFileNameWithoutExtension(picked[0]) + "_stack.jpg");
+            var picked = StackFrameRange.WithoutResults(StackFrameRange.Pick(main.Files.Count, from, to).Select(i => main.Files[i].FullPath).ToList());
+            var result = StackFrameRange.ResultPath(picked[0]);
             _stack = new StackJob(picked.Count, new CancellationTokenSource()) { From = from ?? 1, To = to ?? main.Files.Count };
             return (picked, result);
         });
@@ -96,6 +95,7 @@ public sealed partial class AppAutomation
             finally
             {
                 job.Clock.Stop();
+                job.Cts.Dispose();
             }
         });
         return Status(job);
@@ -107,7 +107,7 @@ public sealed partial class AppAutomation
     public AutomationStackStatus CancelFocusStack()
     {
         if (_stack is not { State: "running" } job) throw new InvalidOperationException("No focus stack is running.");
-        job.Cts.Cancel();
+        try { job.Cts.Cancel(); } catch (ObjectDisposedException) { }
         return Status(job);
     }
 

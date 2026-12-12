@@ -7,21 +7,48 @@ namespace PhSpectre.Rendering;
 
 public sealed record FocusStackOptions(int MaxDimension = 8000, int Strength = 24, int Radius = 3, bool Align = true);
 
-public readonly record struct FrameAlignment(float Scale, float ShiftX, float ShiftY)
+public readonly record struct FrameAlignment(float Scale, float ShiftX, float ShiftY, float Angle = 0f)
 {
     public static FrameAlignment Identity => new(1f, 0f, 0f);
 
-    public bool IsIdentity => MathF.Abs(Scale - 1f) < 1e-5f && MathF.Abs(ShiftX) < 1e-5f && MathF.Abs(ShiftY) < 1e-5f;
+    public bool IsIdentity => MathF.Abs(Scale - 1f) < 1e-5f && MathF.Abs(ShiftX) < 1e-5f && MathF.Abs(ShiftY) < 1e-5f && MathF.Abs(Angle) < 1e-6f;
+
+    internal Mapper For(int width, int height) => new(this, width, height);
+
+    // Output pixel to frame pixel; rotation is done in pixels so it stays a rotation on non-square frames.
+    internal readonly struct Mapper
+    {
+        private readonly float _a, _b, _ox, _oy, _halfW, _halfH;
+
+        public Mapper(FrameAlignment m, int width, int height)
+        {
+            (_halfW, _halfH) = (width / 2f, height / 2f);
+            _a = m.Scale * MathF.Cos(m.Angle);
+            _b = m.Scale * MathF.Sin(m.Angle);
+            _ox = m.ShiftX * width + _halfW - 0.5f;
+            _oy = m.ShiftY * height + _halfH - 0.5f;
+        }
+
+        public (float X, float Y) Map(int x, int y)
+        {
+            float cx = x + 0.5f - _halfW, cy = y + 0.5f - _halfH;
+            return (_a * cx - _b * cy + _ox, _b * cx + _a * cy + _oy);
+        }
+    }
 }
 
 public static class FocusStacker
 {
     private const float Epsilon = 0.01f;
+    private const float MinNoiseFloor = 0.015f;
     private const float MaxScale = 1.3f;
     private const float MinScale = 1f / MaxScale;
     private const float MaxShift = 0.1f;
     private const float ScanStep = 0.01f;
     private const int ScanSteps = 26;
+    private const float MaxAngle = 0.0524f;
+    private const float AngleScanStep = 0.0087f;
+    private const int AngleScanSteps = 6;
     private static readonly int[] AlignSides = [256, 800, 2000];
 
     public static Image<Rgb24> Stack(
@@ -141,8 +168,13 @@ public static class FocusStacker
                 int left = Math.Max(x - 1, 0), right = Math.Min(x + 1, width - 1);
                 float c = gray[y * width + x];
                 float lap = 4f * c - gray[y * width + left] - gray[y * width + right] - gray[up * width + x] - gray[down * width + x];
-                scratch[y * width + x] = MathF.Max(MathF.Abs(lap) * (1f / 255f) - 0.015f, 0f);
+                scratch[y * width + x] = MathF.Abs(lap) * (1f / 255f);
             }
+        });
+        float floor = NoiseFloor(scratch);
+        Parallel.For(0, height, y =>
+        {
+            for (int i = y * width; i < (y + 1) * width; i++) scratch[i] = MathF.Max(scratch[i] - floor, 0f);
         });
 
         BoxBlur(scratch, weight, blurTemp, width, height, radius);
@@ -153,6 +185,20 @@ public static class FocusStacker
             for (int i = y * width; i < (y + 1) * width; i++)
                 weight[i] = scratch[i] + Epsilon;
         });
+    }
+
+    // Noise in the frame sets how much Laplacian counts as detail; otherwise noise wins flat areas and is never averaged out.
+    private static float NoiseFloor(float[] laplacian)
+    {
+        const int Bins = 1024, Stride = 7;
+        var histogram = new int[Bins];
+        int count = 0;
+        for (int i = 0; i < laplacian.Length; i += Stride, count++)
+            histogram[Math.Min((int)(laplacian[i] * 4 * Bins), Bins - 1)]++;
+        int quarter = count / 4, seen = 0, bin = 0;
+        while (bin < Bins - 1 && (seen += histogram[bin]) < quarter) bin++;
+        float lower = (bin + 0.5f) / (4 * Bins);
+        return MathF.Max(MinNoiseFloor, lower / 0.3186f);
     }
 
     private static float IntPow(float value, int power)
@@ -207,18 +253,17 @@ public static class FocusStacker
     private static void Accumulate(Rgb24[] source, float[] weight, float[] peak, int power, float[] accumulated, float[] weightSum, int width, int height, FrameAlignment mapping)
     {
         bool identity = mapping.IsIdentity;
+        var map = mapping.For(width, height);
         Parallel.For(0, height, y =>
         {
-            float v = (y + 0.5f) / height - 0.5f;
-            bool rowInside = identity || MathF.Abs(mapping.Scale * v + mapping.ShiftY) <= 0.5f;
             for (int x = 0; x < width; x++)
             {
                 int i = y * width + x;
                 float s = weight[i];
                 if (!identity)
                 {
-                    float u = (x + 0.5f) / width - 0.5f;
-                    if (!rowInside || MathF.Abs(mapping.Scale * u + mapping.ShiftX) > 0.5f) continue;
+                    var (fx, fy) = map.Map(x, y);
+                    if (fx < -0.5f || fy < -0.5f || fx > width - 0.5f || fy > height - 0.5f) continue;
                 }
                 float w;
                 float best = peak[i];
@@ -244,41 +289,60 @@ public static class FocusStacker
 
     internal static void Warp(Rgb24[] source, Rgb24[] destination, int width, int height, FrameAlignment mapping)
     {
+        var map = mapping.For(width, height);
         Parallel.For(0, height, y =>
         {
-            float v = mapping.Scale * ((y + 0.5f) / height - 0.5f) + mapping.ShiftY;
-            float fy = (v + 0.5f) * height - 0.5f;
             for (int x = 0; x < width; x++)
             {
-                float u = mapping.Scale * ((x + 0.5f) / width - 0.5f) + mapping.ShiftX;
-                float fx = (u + 0.5f) * width - 0.5f;
+                var (fx, fy) = map.Map(x, y);
                 destination[y * width + x] = SampleRgb(source, width, height, fx, fy);
             }
         });
     }
 
+    // Lanczos-3: softer kernels blur every shifted frame, and the stack can only be as sharp as its warped frames.
     private static Rgb24 SampleRgb(Rgb24[] source, int width, int height, float x, float y)
     {
         x = Math.Clamp(x, 0f, width - 1f);
         y = Math.Clamp(y, 0f, height - 1f);
-        int x0 = (int)x, y0 = (int)y;
-        int x1 = Math.Min(x0 + 1, width - 1), y1 = Math.Min(y0 + 1, height - 1);
-        float tx = x - x0, ty = y - y0;
-        var a = source[y0 * width + x0];
-        var b = source[y0 * width + x1];
-        var c = source[y1 * width + x0];
-        var d = source[y1 * width + x1];
-        return new Rgb24(
-            Bilinear(a.R, b.R, c.R, d.R, tx, ty),
-            Bilinear(a.G, b.G, c.G, d.G, tx, ty),
-            Bilinear(a.B, b.B, c.B, d.B, tx, ty));
-    }
+        int ix = (int)x, iy = (int)y;
+        Span<float> across = stackalloc float[6], down = stackalloc float[6];
+        Weights(x - ix, across);
+        Weights(y - iy, down);
+        float r = 0, g = 0, b = 0;
+        for (int j = 0; j < 6; j++)
+        {
+            int row = Math.Clamp(iy + j - 2, 0, height - 1) * width;
+            float rr = 0, gg = 0, bb = 0;
+            for (int i = 0; i < 6; i++)
+            {
+                var p = source[row + Math.Clamp(ix + i - 2, 0, width - 1)];
+                float w = across[i];
+                rr += p.R * w; gg += p.G * w; bb += p.B * w;
+            }
+            r += rr * down[j]; g += gg * down[j]; b += bb * down[j];
+        }
+        return new Rgb24(ToByte(r), ToByte(g), ToByte(b));
 
-    private static byte Bilinear(byte a, byte b, byte c, byte d, float tx, float ty)
-    {
-        float top = a + (b - a) * tx;
-        float bottom = c + (d - c) * tx;
-        return ToByte(top + (bottom - top) * ty);
+        static void Weights(float t, Span<float> w)
+        {
+            float sum = 0;
+            for (int i = 0; i < 6; i++)
+            {
+                float d = i - 2 - t;
+                w[i] = Lanczos(d);
+                sum += w[i];
+            }
+            for (int i = 0; i < 6; i++) w[i] /= sum;
+        }
+
+        static float Lanczos(float d)
+        {
+            if (MathF.Abs(d) < 1e-5f) return 1f;
+            if (MathF.Abs(d) >= 3f) return 0f;
+            float pd = MathF.PI * d;
+            return 3f * MathF.Sin(pd) * MathF.Sin(pd / 3f) / (pd * pd);
+        }
     }
 
     private static byte ToByte(float value) => (byte)Math.Clamp((int)(value + 0.5f), 0, 255);
@@ -330,12 +394,32 @@ public static class FocusStacker
 
         internal static FrameAlignment Estimate(Level[] reference, Level[] frame, CancellationToken cancellationToken = default)
         {
+            var coarse = reference[0];
             var current = FrameAlignment.Identity;
-            double bestCost = double.MaxValue;
-            for (int k = -ScanSteps; k <= ScanSteps; k++)
+            double bestCost = Cost(coarse, frame[0], current);
+            int reachX = (int)(MaxShift * coarse.Width), reachY = (int)(MaxShift * coarse.Height);
+            for (int dy = -reachY; dy <= reachY; dy += 2)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var candidate = new FrameAlignment(MathF.Exp(k * ScanStep), 0f, 0f);
+                for (int dx = -reachX; dx <= reachX; dx += 2)
+                {
+                    var candidate = new FrameAlignment(1f, (float)dx / coarse.Width, (float)dy / coarse.Height);
+                    double cost = Cost(coarse, frame[0], candidate);
+                    if (cost < bestCost)
+                    {
+                        bestCost = cost;
+                        current = candidate;
+                    }
+                }
+            }
+            // A shift found at scale 1 is wrong when the frame breathes a lot, so the scan starts from both.
+            FrameAlignment[] starts = current.IsIdentity ? [current] : [FrameAlignment.Identity, current];
+            foreach (var start in starts)
+            for (int k = -ScanSteps; k <= ScanSteps; k++)
+            for (int a = -AngleScanSteps; a <= AngleScanSteps; a++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var candidate = start with { Scale = MathF.Exp(k * ScanStep), Angle = a * AngleScanStep };
                 double cost = Cost(reference[0], frame[0], candidate);
                 if (cost < bestCost)
                 {
@@ -343,19 +427,20 @@ public static class FocusStacker
                     current = candidate;
                 }
             }
-            float scaleStep = 0.008f, shiftStep = 0.01f;
+            float scaleStep = 0.008f, shiftStep = 0.01f, angleStep = 0.004f;
             for (int i = 0; i < Math.Min(reference.Length, frame.Length); i++)
             {
                 int side = Math.Max(reference[i].Width, reference[i].Height);
                 float minScale = 0.5f / side, minShift = 0.1f / side;
-                current = Refine(reference[i], frame[i], current, scaleStep, shiftStep, minScale, minShift, cancellationToken);
+                current = Refine(reference[i], frame[i], current, scaleStep, shiftStep, angleStep, minScale, minShift, cancellationToken);
                 scaleStep = Math.Max(scaleStep / 4f, minScale * 4f);
                 shiftStep = Math.Max(shiftStep / 4f, minShift * 4f);
+                angleStep = Math.Max(angleStep / 4f, minScale * 4f);
             }
             return current;
         }
 
-        private static FrameAlignment Refine(Level reference, Level frame, FrameAlignment start, float scaleStep, float shiftStep, float minScale, float minShift, CancellationToken cancellationToken)
+        private static FrameAlignment Refine(Level reference, Level frame, FrameAlignment start, float scaleStep, float shiftStep, float angleStep, float minScale, float minShift, CancellationToken cancellationToken)
         {
             var current = start;
             double best = Cost(reference, frame, current);
@@ -363,7 +448,7 @@ public static class FocusStacker
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 FrameAlignment? next = null;
-                foreach (var candidate in Neighbours(current, scaleStep, shiftStep))
+                foreach (var candidate in Neighbours(current, scaleStep, shiftStep, angleStep))
                 {
                     double cost = Cost(reference, frame, candidate);
                     if (cost < best - 1e-9)
@@ -377,13 +462,16 @@ public static class FocusStacker
                 {
                     scaleStep /= 2f;
                     shiftStep /= 2f;
+                    angleStep /= 2f;
                 }
             }
             return current;
         }
 
-        private static IEnumerable<FrameAlignment> Neighbours(FrameAlignment c, float scaleStep, float shiftStep)
+        private static IEnumerable<FrameAlignment> Neighbours(FrameAlignment c, float scaleStep, float shiftStep, float angleStep)
         {
+            yield return c with { Angle = Math.Clamp(c.Angle + angleStep, -MaxAngle, MaxAngle) };
+            yield return c with { Angle = Math.Clamp(c.Angle - angleStep, -MaxAngle, MaxAngle) };
             yield return c with { Scale = Math.Clamp(c.Scale + scaleStep, MinScale, MaxScale) };
             yield return c with { Scale = Math.Clamp(c.Scale - scaleStep, MinScale, MaxScale) };
             yield return c with { ShiftX = Math.Clamp(c.ShiftX + shiftStep, -MaxShift, MaxShift) };
@@ -399,18 +487,15 @@ public static class FocusStacker
             var rowSum = new double[h];
             var rowSquares = new double[h];
             var rowCount = new int[h];
+            var map = m.For(w, h);
             Parallel.For(y0, y1, y =>
             {
-                float v = m.Scale * ((y + 0.5f) / h - 0.5f) + m.ShiftY;
-                if (MathF.Abs(v) > 0.5f) return;
-                float fy = (v + 0.5f) * h - 0.5f;
                 double sum = 0, squares = 0;
                 int n = 0;
                 for (int x = x0; x < x1; x++)
                 {
-                    float u = m.Scale * ((x + 0.5f) / w - 0.5f) + m.ShiftX;
-                    if (MathF.Abs(u) > 0.5f) continue;
-                    float fx = (u + 0.5f) * w - 0.5f;
+                    var (fx, fy) = map.Map(x, y);
+                    if (fx < -0.5f || fy < -0.5f || fx > w - 0.5f || fy > h - 0.5f) continue;
                     float d = SampleGray(frame, fx, fy) - reference.Data[y * w + x];
                     sum += d;
                     squares += d * d;

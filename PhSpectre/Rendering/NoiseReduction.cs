@@ -8,6 +8,7 @@ public static partial class NoiseReduction
 {
     public const int DefaultTile = 384;
     internal static bool ScalarOnly;
+    private const float WienerFloor = 0.5f;
     public const int Context = 80;
     public const int Align = 16;
     private const int Levels = 4;
@@ -228,11 +229,13 @@ public static partial class NoiseReduction
                     for (int r = 0; r < Block; r++) Y.AsSpan((by + r) * w + bx, Block).CopyTo(block.Slice(r * Block, Block));
                     Dct.Forward(block);
                     float t = k * profile.LumaSigma(block[0] / Block);
+                    float floor = MathF.Max(t * t * WienerFloor, 1e-12f);
                     int kept = 1;
                     for (int i = 1; i < block.Length; i++)
                     {
-                        if (MathF.Abs(block[i]) < t) block[i] = 0f;
-                        else kept++;
+                        float c2 = block[i] * block[i];
+                        block[i] *= c2 / (c2 + floor);
+                        if (c2 > floor) kept++;
                     }
                     Dct.Inverse(block);
                     float weight = 1f / kept;

@@ -168,7 +168,7 @@ public partial class StackViewModel : ObservableObject
         var token = _cts.Token;
         try
         {
-            var paths = Frames.Select(f => f.FullPath).ToList();
+            var paths = StackFrameRange.WithoutResults(Frames.Select(f => f.FullPath).ToList());
             bool measure = AutoSelect && paths.Count >= 4;
             if (measure) paths = await PickSharpFramesAsync(paths, token);
             var resultPath = ResultPathFor(paths);

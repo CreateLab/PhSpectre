@@ -76,6 +76,36 @@ public sealed class MaskSourcesTests : IDisposable
     private static float At(MaskSources sources, MaskComponent component, int x, int y) =>
         sources.Raster(component)!.At((x + 0.5) / W, (y + 0.5) / H);
 
+    private sealed class Broken : ISubjectSegmenter
+    {
+        public int Runs;
+
+        public SubjectMap Segment(Image<Rgb24> photo)
+        {
+            Runs++;
+            throw new InvalidOperationException("model failed");
+        }
+    }
+
+    [Fact]
+    public void A_failing_model_is_tried_once_per_photo_and_reported()
+    {
+        var broken = new Broken();
+        SubjectSegmentation.Current = broken;
+        using var photo = Photo();
+        var sources = new MaskSources(photo);
+        var set = Set(new SubjectComponent());
+
+        sources.Prepare(set);
+        Assert.False(sources.IsPending(set));
+        sources.Prepare(set);
+
+        Assert.Equal(1, broken.Runs);
+        Assert.Equal(AiStatus.Unavailable, sources.Status(new SubjectComponent()));
+        Assert.IsType<InvalidOperationException>(sources.TakeFailure());
+        Assert.Null(sources.TakeFailure());
+    }
+
     [Fact]
     public void PersonAndSkin_ShareOneRun_AndFollowTheirParts()
     {

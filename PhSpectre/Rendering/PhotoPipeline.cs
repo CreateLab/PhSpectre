@@ -42,8 +42,13 @@ public static class PhotoPipeline
                     maps = sources;
                 }
             }
-            if (!settings.IsNoOp || lookCleaning != null) img = settings.RenderOwned(img, skin, lookCleaning, noise);
-            if (local != null) MaskRenderer.Apply(img, local, map, maps, ct: ct);
+            var developed = local != null ? settings.WithoutFinish() : settings;
+            if (!developed.IsNoOp || lookCleaning != null) img = developed.RenderOwned(img, skin, lookCleaning, noise);
+            if (local != null)
+            {
+                MaskRenderer.Apply(img, local, map, maps, ct: ct);
+                settings.FinishInPlace(img, 0);
+            }
             look?.Apply(img, clean: false);
             return img;
         }

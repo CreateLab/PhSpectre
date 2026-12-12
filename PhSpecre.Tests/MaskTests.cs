@@ -63,6 +63,69 @@ public class MaskTests
                 .SequenceEqual(b.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span), $"Row {y} differs.");
     }
 
+    [Fact]
+    public void A_sharpening_mask_leaves_the_grain_as_it_is_elsewhere()
+    {
+        using var grey = new Image<Rgb24>(600, 400, new Rgb24(128, 128, 128));
+        var mask = new PhotoMask
+        {
+            Adjust = new LocalAdjust { Sharpness = 100, Clarity = 100 },
+            Components = [new RadialComponent { Cx = 0.25f, Cy = 0.5f, Rx = 0.2f, Ry = 0.3f, Feather = 0 }]
+        };
+        using var result = PhotoPipeline.Develop(grey.Clone(), new PhotoAdjust { Grain = 60 }, null, masks: new MaskSet([mask]));
+
+        double Spread(int x0)
+        {
+            double sum = 0, squares = 0;
+            int n = 0;
+            for (int y = 150; y < 250; y++)
+                for (int x = x0; x < x0 + 100; x++)
+                {
+                    double v = result[x, y].G;
+                    sum += v; squares += v * v; n++;
+                }
+            return Math.Sqrt(squares / n - sum / n * (sum / n));
+        }
+
+        double inside = Spread(100), outside = Spread(420);
+        Assert.True(outside > 2, "the grain is missing");
+        Assert.InRange(inside / outside, 0.85, 1.15);
+    }
+
+    private sealed class Fixed(SourceRaster raster) : IMaskMaps
+    {
+        public SourceRaster? Raster(MaskComponent component) => raster;
+    }
+
+    [Fact]
+    public void An_ai_mask_follows_the_picture_through_a_lens_correction()
+    {
+        const int w = 400, h = 300;
+        var values = new byte[w * h];
+        using var drawn = new Image<Rgb24>(w, h);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                if ((x - 330) * (x - 330) + (y - 50) * (y - 50) <= 15 * 15)
+                {
+                    values[y * w + x] = 255;
+                    drawn[x, y] = new Rgb24(255, 255, 255);
+                }
+        var adjust = new PhotoAdjust { Distortion = 70, KeystoneV = 40 };
+        using var warped = LensWarp.For(adjust, w, h).Apply(drawn);
+        var mask = new PhotoMask { Components = [new SubjectComponent()] };
+        var plane = new MaskCache().Plane(mask, GeometryMap.For(adjust, w, h), new Fixed(new SourceRaster(values, w, h)))!;
+        double expected = 0, got = 0, miss = 0;
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                expected += warped[x, y].R;
+                got += plane.At(x, y);
+                miss += Math.Abs(warped[x, y].R - plane.At(x, y));
+            }
+        Assert.True(miss < expected * 0.15, $"mask off the picture: {miss / expected:P0} of the area differs");
+        Assert.InRange(got / expected, 0.9, 1.1);
+    }
+
     private sealed class Halves(float first, float second) : IMaskMaps
     {
         public SourceRaster? Raster(MaskComponent component)

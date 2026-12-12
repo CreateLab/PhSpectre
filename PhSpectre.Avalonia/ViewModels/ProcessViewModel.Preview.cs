@@ -122,6 +122,11 @@ public partial class ProcessViewModel
             }
         }
         catch (ObjectDisposedException) { }
+        catch (Exception ex)
+        {
+            // Thrown out of here it would end the pump and drop the render queued meanwhile.
+            Services.AppLogger.LogError("Preview render failed", ex);
+        }
         finally { if (_pendingRender == null) IsRendering = false; }
     }
 
@@ -179,11 +184,11 @@ public partial class ProcessViewModel
             else
             {
                 // Kept so that moving a mask or its sliders does not tone the whole frame again.
-                var key = (basis, tone ?? new PhotoAdjust());
+                var key = (basis, (tone ?? new PhotoAdjust()).WithoutFinish());
                 if (_tonedImg == null || _tonedKey is not { } kept || !ReferenceEquals(kept.Basis, basis) || kept.Tone != key.Item2)
                 {
                     var log = new LightLog();
-                    var toned = tone is { HasTone: true } ? tone.Render(basis, frame: FramePart.Whole(log)) : basis.Clone();
+                    var toned = key.Item2.HasTone ? key.Item2.Render(basis, frame: FramePart.Whole(log)) : basis.Clone();
                     _tonedImg?.Dispose();
                     (_tonedImg, _tonedKey, _tonedLights) = (toned, key, log);
                 }
@@ -194,7 +199,10 @@ public partial class ProcessViewModel
         try
         {
             if (masks != null)
+            {
                 MaskRenderer.Apply(developed, masks, GeometryMap.For(geometry, src.Width, src.Height), SourcesFor(src), _maskCache);
+                tone?.FinishInPlace(developed, 0, FramePart.Whole(lights));
+            }
             stack.Apply(developed, clean: false, frame: FramePart.Whole(lights));
             measure?.Invoke(developed);
             if (film == null && frame is not { IsNoOp: false }) return developed;

@@ -119,6 +119,7 @@ public partial class ProcessViewModel
             var sources = SourcesFor(src);
             Masks.Refresh();
             added = await Task.Run(() => sources.Prepare(set));
+            if (sources.TakeFailure() is { } failure) Services.AppLogger.LogError("Mask analysis failed", failure);
         }
         catch (Exception ex)
         {

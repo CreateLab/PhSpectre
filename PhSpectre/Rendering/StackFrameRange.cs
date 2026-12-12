@@ -1,6 +1,8 @@
+using System.Text.RegularExpressions;
+
 namespace PhSpectre.Rendering;
 
-public static class StackFrameRange
+public static partial class StackFrameRange
 {
     public static (int From, int To) Auto(IReadOnlyList<int?> measured, int first, int last, double fraction, int smooth = 3)
     {
@@ -26,8 +28,26 @@ public static class StackFrameRange
         return (from, to);
     }
 
-    public static bool IsResultName(string path) =>
-        Path.GetFileNameWithoutExtension(path).EndsWith("_stack", StringComparison.OrdinalIgnoreCase);
+    public static bool IsResultName(string path) => ResultSuffix().IsMatch(Path.GetFileNameWithoutExtension(path));
+
+    // Next to the first frame, never over an earlier result.
+    public static string ResultPath(string firstFrame)
+    {
+        var folder = Path.GetDirectoryName(firstFrame) ?? "";
+        var stem = Path.GetFileNameWithoutExtension(firstFrame) + "_stack";
+        var path = Path.Combine(folder, stem + ".jpg");
+        for (int n = 2; File.Exists(path); n++) path = Path.Combine(folder, $"{stem}-{n}.jpg");
+        return path;
+    }
+
+    public static List<string> WithoutResults(IReadOnlyList<string> paths)
+    {
+        var frames = paths.Where(p => !IsResultName(p)).ToList();
+        return frames.Count >= 2 ? frames : paths.ToList();
+    }
+
+    [GeneratedRegex(@"_stack(-\d+)?$", RegexOptions.IgnoreCase)]
+    private static partial Regex ResultSuffix();
 
     public static IReadOnlyList<int> Pick(int count, int? from, int? to)
     {

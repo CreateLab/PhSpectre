@@ -23,9 +23,12 @@ public partial class ProcessViewModel
         if (src == null) return false;
         StraightenStatus = "";
         var lens = Adjust.Value;
+        // Copied here: opening another photo disposes _source on this thread while the detector would still read it.
+        var own = src.Clone();
         var found = await Task.Run(() =>
         {
-            using var copy = lens.HasLens ? LensWarp.For(lens, src.Width, src.Height).Apply(src) : src.Clone();
+            using var copy = lens.HasLens ? LensWarp.For(lens, own.Width, own.Height).Apply(own) : own;
+            if (!ReferenceEquals(copy, own)) own.Dispose();
             return HorizonDetector.Detect(copy, PhotoAdjust.MaxStraighten);
         });
         if (!ReferenceEquals(src, _source)) return false;

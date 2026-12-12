@@ -292,7 +292,7 @@ public partial class ProcessViewModel
         (PhSpectre.Rendering.ExportPreset Preset, bool Half, int? Quality)? size = null)
     {
         var src = _loadedPath;
-        if (src == null) return;
+        if (src == null || IsExporting) return;
         if (string.Equals(Path.GetFullPath(outPath), Path.GetFullPath(src), StringComparison.OrdinalIgnoreCase))
         {
             ExportStatus = Loc.T("Pick a different file name: the original is never overwritten.");
@@ -337,9 +337,10 @@ public partial class ProcessViewModel
             ExportStatus = Loc.F("Couldn't save: {0}", Loc.T("AI denoise failed."));
             OnPropertyChanged(nameof(ShowAiDenoise));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UnknownImageFormatException
-                                       or InvalidImageContentException || gallery != null)
+        catch (Exception ex)
         {
+            if (ex is not (IOException or UnauthorizedAccessException or UnknownImageFormatException or InvalidImageContentException))
+                AppLogger.LogError("Export failed", ex);
             ExportStatus = Loc.F("Couldn't save: {0}", ex.Message);
         }
         finally { _exportCancel = null; HasExportProgress = false; IsExporting = false; }

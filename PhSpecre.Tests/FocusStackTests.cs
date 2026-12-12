@@ -114,6 +114,9 @@ public class FocusStackTests
     [InlineData(1.0f, 0.0f, 0.0f)]
     [InlineData(1.2f, 0.01f, -0.008f)]
     [InlineData(0.8f, -0.02f, 0.01f)]
+    [InlineData(1.0f, 0.06f, 0.0f)]
+    [InlineData(1.0f, -0.08f, 0.07f)]
+    [InlineData(1.05f, 0.09f, -0.09f)]
     public void EstimateAlignment_RecoversScaleAndShift(float scale, float shiftX, float shiftY)
     {
         using var sharp = Texture();
@@ -126,6 +129,22 @@ public class FocusStackTests
 
         Assert.InRange(estimated.Scale, 1 / scale - 0.002f, 1 / scale + 0.002f);
         Assert.InRange(Math.Abs(estimated.ShiftX) * Width, 0, Math.Abs(shiftX) * Width * 1.2f + 1.5f);
+    }
+
+    [Theory]
+    [InlineData(0.02f)]
+    [InlineData(-0.035f)]
+    public void EstimateAlignment_RecoversATurnedFrame(float angle)
+    {
+        using var sharp = Texture();
+        var reference = new Rgb24[Width * Height];
+        sharp.CopyPixelDataTo(reference);
+        var turned = new Rgb24[reference.Length];
+        FocusStacker.Warp(reference, turned, Width, Height, new FrameAlignment(1.004f, 0.003f, -0.002f, angle));
+
+        var estimated = FocusStacker.EstimateAlignment(reference, turned, Width, Height);
+
+        Assert.InRange(estimated.Angle, -angle - 0.001f, -angle + 0.001f);
     }
 
     [Fact]

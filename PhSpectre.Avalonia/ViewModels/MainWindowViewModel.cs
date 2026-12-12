@@ -297,8 +297,7 @@ public partial class MainWindowViewModel : ViewModelBase
         PropertyChanged += (_, e) => { if (e.PropertyName is nameof(ShowSaveAllButton) or nameof(IdleButtonText)) SyncCardExport(); };
         SyncCardExport();
 
-        Settings.Stack.ResultPathFor = frames => Path.Combine(Path.GetDirectoryName(frames[0])!,
-            Path.GetFileNameWithoutExtension(frames[0]) + "_stack.jpg");
+        Settings.Stack.ResultPathFor = frames => StackFrameRange.ResultPath(frames[0]);
         Settings.Stack.OpenResultAsync = path =>
         {
             LoadFolder(Path.GetDirectoryName(path)!);

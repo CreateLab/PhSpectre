@@ -75,7 +75,7 @@ internal static class MaskRaster
                 RadialComponent r => new RadialField(r, map.SourceWidth, map.SourceHeight),
                 LinearComponent l => new LinearField(l, map.SourceWidth, map.SourceHeight),
                 BrushComponent b => new BrushField(brushes.For(b, map.SourceWidth, map.SourceHeight)),
-                _ => maps?.Raster(component) is { } raster ? new RasterField(raster) : null
+                _ => maps?.Raster(component) is { } raster ? new RasterField(raster, map.Lens) : null
             };
             if (field == null) return null;
             fields[i] = field;
@@ -205,7 +205,7 @@ public static class MaskRenderer
     private const int BandHeight = 256;
 
     public static void Apply(Image<Rgb24> toned, MaskSet set, GeometryMap map, IMaskMaps? maps = null, MaskCache? cache = null,
-        int photoLongSide = 0, CancellationToken ct = default)
+        int photoLongSide = 0, CancellationToken ct = default, Point origin = default)
     {
         ArgumentNullException.ThrowIfNull(toned);
         ArgumentNullException.ThrowIfNull(set);
@@ -220,7 +220,7 @@ public static class MaskRenderer
             var plane = cache.Plane(mask, map, maps, ct);
             if (plane == null || plane.IsEmpty) continue;
             var local = mask.Adjust.ToPhotoAdjust();
-            if (local.Sharpness > 0f || local.Clarity != 0f) Sharpened(toned, plane, local, mask.Amount, longSide, ct);
+            if (local.Sharpness > 0f || local.Clarity != 0f) Sharpened(toned, plane, local, mask.Amount, longSide, origin, ct);
             else if (local.ToneRows() is { } tone) Toned(toned, plane, tone, mask.Amount, ct);
         }
     }
@@ -244,7 +244,7 @@ public static class MaskRenderer
         });
     }
 
-    private static void Sharpened(Image<Rgb24> img, MaskPlane plane, PhotoAdjust local, float amount, int longSide, CancellationToken ct)
+    private static void Sharpened(Image<Rgb24> img, MaskPlane plane, PhotoAdjust local, float amount, int longSide, Point origin, CancellationToken ct)
     {
         var bounds = plane.Bounds;
         int context = (local.Clarity != 0f ? ClarityContext(longSide) : 0) + (local.Sharpness > 0f ? SharpenContext(longSide) : 0);
@@ -265,7 +265,7 @@ public static class MaskRenderer
                 else img.Frames.RootFrame.DangerousGetPixelRowMemory(y).Span[left..right].CopyTo(target);
                 tone?.Invoke(target);
             });
-            if (local.Clarity != 0f) PhotoAdjust.AddClarity(band, local.Clarity / 100f, longSide);
+            if (local.Clarity != 0f) PhotoAdjust.AddClarity(band, local.Clarity / 100f, longSide, new Point(origin.X + left, origin.Y + from));
             if (local.Sharpness > 0f) PhotoAdjust.Sharpen(band, local.Sharpness / 100f, longSide);
 
             above.Clear();

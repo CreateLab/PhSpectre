@@ -60,9 +60,7 @@ public class ZoomTests
     {
         using var photo = Photo();
         var lights = new LightLog();
-        using var whole = adjust.Render(photo, frame: null);
-        if (masks != null) MaskRenderer.Apply(whole, masks, GeometryMap.For(adjust, photo.Width, photo.Height));
-        look?.Apply(whole, clean: false);
+        using var whole = PhotoPipeline.Develop(photo.Clone(), adjust, look, masks: masks);
         using var recording = adjust.Render(photo, frame: FramePart.Whole(lights));
         var size = whole.Size;
         foreach (var at in new[]
@@ -108,8 +106,8 @@ public class ZoomTests
     [Fact]
     public void Part_MatchesTheWholeRender_WithLensAndStraighten()
     {
-        var adjust = new PhotoAdjust { Distortion = -35, KeystoneV = 25, Straighten = 3f, Aspect = 1.0 };
-        AssertPartsMatch(adjust, null, null, 3.0, 40);
+        var adjust = new PhotoAdjust { Distortion = -35, KeystoneV = 25, Straighten = 3f, Aspect = 1.0, Quarter = 1, FlipHorizontal = true };
+        AssertPartsMatch(adjust, null, null, 0.05, 2);
     }
 
     [Fact]
@@ -126,6 +124,30 @@ public class ZoomTests
         using var part = PhotoPart.Render(photo, at, new PartJob(new PhotoAdjust { Contrast = 10 }, look));
         var difference = Difference(whole, part, at);
         Assert.True(difference.Worst <= 2, $"worst {difference.Worst}");
+    }
+
+    [Fact]
+    public void Part_MatchesTheWholeRender_WithClarityAndDehaze()
+    {
+        var adjust = new PhotoAdjust { Clarity = 70, Dehaze = 60, Texture = 30 };
+        var masks = new MaskSet([
+            new PhotoMask
+            {
+                Adjust = new LocalAdjust { Clarity = 80 },
+                Components = [new RadialComponent { Cx = 0.4f, Cy = 0.45f, Rx = 0.35f, Ry = 0.3f }]
+            }
+        ]);
+        AssertPartsMatch(adjust, null, masks, 0.05, 2);
+    }
+
+    [Fact]
+    public void Part_MatchesTheWholeRender_WithASavedLookFullOfDetail()
+    {
+        var look = new GradeStack
+        {
+            Saved = new SavedLook { Name = "Crisp", Adjust = new PhotoAdjust { Clarity = 60, Texture = 50, Defringe = 60, Dehaze = 40, Sharpness = 40 } }
+        };
+        AssertPartsMatch(new PhotoAdjust { Dehaze = 50, Clarity = 40 }, look, null, 0.05, 2);
     }
 
     [Fact]

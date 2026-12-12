@@ -60,8 +60,8 @@ public sealed record HealSet(HealSpot[] Items)
             foreach (var s in Items)
             {
                 var (x, y, r, dx, dy) = InPixels(s, fullW, fullH);
-                var target = Rectangle.Intersect(whole, Outer(Bounds(x, y, r)));
-                if (!target.IntersectsWith(area)) continue;
+                if (!Rectangle.Intersect(whole, Outer(Bounds(x, y, r))).IntersectsWith(area)) continue;
+                var target = Rectangle.Intersect(whole, Outer(Bounds(x, y, r * RingTo / Feather)));
                 var donor = Rectangle.Intersect(whole, Outer(Bounds(x + dx, y + dy, r * RingTo / Feather)));
                 var next = Rectangle.Union(Rectangle.Union(area, target), donor);
                 if (next != area) { area = next; grew = true; }
@@ -93,8 +93,7 @@ public sealed record HealSet(HealSpot[] Items)
         float sx = cx + dx, sy = cy + dy;
         if (sx - outer < 0 || sy - outer < 0 || sx + outer > img.Width - 1 || sy + outer > img.Height - 1) return;
 
-        var offset = Vector3.Zero;
-        if (!clone) offset = RingMean(img, cx, cy, r) - RingMean(img, sx, sy, r);
+        var (offset, slopeX, slopeY) = clone ? (Vector3.Zero, Vector3.Zero, Vector3.Zero) : RingDifference(img, cx, cy, sx, sy, r);
 
         int w = x1 - x0 + 1, h = y1 - y0 + 1;
         var patch = new Vector3[w * h];
@@ -111,7 +110,7 @@ public sealed record HealSet(HealSpot[] Items)
                 float weight = 1f - ToneMath.Smooth(Solid, Feather, d);
                 if (weight <= 0f) continue;
                 var from = new Vector3(row[x].R, row[x].G, row[x].B);
-                var to = patch[(y - y0) * w + (x - x0)] + offset;
+                var to = patch[(y - y0) * w + (x - x0)] + offset + slopeX * (x - cx) + slopeY * (y - cy);
                 var mixed = from + (to - from) * weight;
                 row[x] = new Rgb24(ToByte(mixed.X), ToByte(mixed.Y), ToByte(mixed.Z));
             }
@@ -135,6 +134,36 @@ public sealed record HealSet(HealSpot[] Items)
         var p = Row(img, y)[x];
         return new Vector3(p.R, p.G, p.B);
     }
+
+    // A plane fitted to the colour difference around the spot, so a patch from a gradient matches on every side.
+    private static (Vector3 Mean, Vector3 SlopeX, Vector3 SlopeY) RingDifference(Image<Rgb24> img, float cx, float cy, float sx, float sy, float r)
+    {
+        Vector3 sum = Vector3.Zero, sumX = Vector3.Zero, sumY = Vector3.Zero;
+        float xx = 0f, yy = 0f, xy = 0f, mx = 0f, my = 0f;
+        int n = 0;
+        foreach (float ring in new[] { RingFrom, (RingFrom + RingTo) / 2f, RingTo })
+            for (int k = 0; k < 16; k++)
+            {
+                double a = k * Math.PI / 8;
+                float ox = (float)Math.Cos(a) * r * ring, oy = (float)Math.Sin(a) * r * ring;
+                if (!Inside(img, cx + ox, cy + oy) || !Inside(img, sx + ox, sy + oy)) continue;
+                var d = Sample(img, cx + ox, cy + oy) - Sample(img, sx + ox, sy + oy);
+                sum += d; sumX += d * ox; sumY += d * oy;
+                xx += ox * ox; yy += oy * oy; xy += ox * oy; mx += ox; my += oy;
+                n++;
+            }
+        if (n == 0) return (Vector3.Zero, Vector3.Zero, Vector3.Zero);
+        var mean = sum / n;
+        float cxx = xx - mx * mx / n, cyy = yy - my * my / n, cxy = xy - mx * my / n, det = cxx * cyy - cxy * cxy;
+        if (n < 12 || det < 1e-3f * cxx * cyy) return (mean, Vector3.Zero, Vector3.Zero);
+        var bx = sumX - sum * (mx / n);
+        var by = sumY - sum * (my / n);
+        var gx = (bx * cyy - by * cxy) / det;
+        var gy = (by * cxx - bx * cxy) / det;
+        return (mean - gx * (mx / n) - gy * (my / n), gx, gy);
+    }
+
+    private static bool Inside(Image<Rgb24> img, float x, float y) => x >= 0 && y >= 0 && x <= img.Width - 2 && y <= img.Height - 2;
 
     private static Vector3 RingMean(Image<Rgb24> img, float cx, float cy, float r)
     {

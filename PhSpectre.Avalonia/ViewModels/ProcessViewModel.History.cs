@@ -36,6 +36,11 @@ public partial class ProcessViewModel
 
     private void OnCommitTick(object? s, EventArgs e) { _commitTimer?.Stop(); CommitNow(); }
 
+    internal void CommitPending()
+    {
+        if (_commitTimer is { IsEnabled: true }) CommitNow();
+    }
+
     private void CommitNow()
     {
         _commitTimer?.Stop();
@@ -62,6 +67,7 @@ public partial class ProcessViewModel
     [RelayCommand(CanExecute = nameof(CanRedo))]
     private void Redo()
     {
+        CommitNow();
         if (_redo.Count == 0) return;
         _undo.Add(_committed);
         Restore(_redo[^1]);

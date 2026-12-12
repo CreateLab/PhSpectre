@@ -25,7 +25,37 @@ internal static partial class ToneMath
     public static float SrgbToLinear(float v) => v <= 0.04045f ? v / 12.92f : MathF.Pow((v + 0.055f) / 1.055f, 2.4f);
     public static float LinearToSrgb(float v) => v <= 0.0031308f ? v * 12.92f : 1.055f * MathF.Pow(v, 1f / 2.4f) - 0.055f;
 
-    public static float Encode(float linear) => EncodeTable[(int)(Math.Clamp(linear, 0f, 1f) * (EncodeSize - 1) + 0.5f)];
+    public static float Encode(float linear)
+    {
+        float at = Math.Clamp(linear, 0f, 1f) * (EncodeSize - 1);
+        int i = Math.Min((int)at, EncodeSize - 2);
+        return EncodeTable[i] + (EncodeTable[i + 1] - EncodeTable[i]) * (at - i);
+    }
+
+    private const float ShoulderKnee = 0.9f;
+
+    // A gain pushes values past white: roll them off towards it instead of clipping, so highlights keep their steps.
+    public static float Shoulder(float linear, float gain)
+    {
+        if (gain <= 1f || linear <= ShoulderKnee) return linear;
+        float over = linear - ShoulderKnee;
+        float bend = 1f / (1f - ShoulderKnee) - 1f / (gain - ShoulderKnee);
+        return ShoulderKnee + over / (1f + over * bend);
+    }
+
+    public static float[] GainTable(Vector3 gain)
+    {
+        var t = new float[768];
+        for (int i = 0; i < 256; i++)
+        {
+            t[i] = Gained(i, gain.X);
+            t[256 + i] = Gained(i, gain.Y);
+            t[512 + i] = Gained(i, gain.Z);
+        }
+        return t;
+
+        static float Gained(int v, float g) => Math.Clamp(LinearToSrgb(Math.Clamp(Shoulder(Decode[v] * g, g), 0f, 1f)), 0f, 1f);
+    }
 
     public static float Luma(Vector3 c) => 0.2126f * c.X + 0.7152f * c.Y + 0.0722f * c.Z;
 
@@ -55,8 +85,7 @@ internal static partial class ToneMath
         if (contrast > 0) n += (Smooth(0f, 1f, n) - n) * contrast;
         else if (contrast < 0) n = 0.5f + (n - 0.5f) * (1f + contrast * 0.5f);
         n = Math.Clamp(n, 0f, 1f);
-        if (l <= 1e-4f) return c + new Vector3(n - l);
-        var scaled = c * MathF.Min(n / l, 4f);
+        var scaled = c * MathF.Min(n / MathF.Max(l, 1e-4f), 4f);
         float top = MathF.Max(scaled.X, MathF.Max(scaled.Y, scaled.Z));
         return top <= 1f ? scaled : scaled + (new Vector3(n) - scaled) * ((top - 1f) / (top - n));
     }

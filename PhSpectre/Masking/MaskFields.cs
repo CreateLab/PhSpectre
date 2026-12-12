@@ -128,13 +128,23 @@ internal sealed class LinearField(LinearComponent c, int sourceW, int sourceH) :
     }
 }
 
-internal sealed class RasterField(SourceRaster raster) : MaskField
+// AI rasters are made from the photo as decoded, while masks are placed on the lens-corrected picture.
+internal sealed class RasterField(SourceRaster raster, Rendering.LensWarp lens) : MaskField
 {
-    public override RectangleF Bounds => raster.Bounds;
+    public override RectangleF Bounds { get; } = lens.ToCorrected(raster.Bounds);
 
     public override void Row(double u, double v, double du, double dv, Span<float> into)
     {
-        for (int i = 0; i < into.Length; i++, u += du, v += dv) into[i] = raster.At(u, v);
+        if (lens.IsIdentity)
+        {
+            for (int i = 0; i < into.Length; i++, u += du, v += dv) into[i] = raster.At(u, v);
+            return;
+        }
+        for (int i = 0; i < into.Length; i++, u += du, v += dv)
+        {
+            var (su, sv) = lens.ToSource(u, v);
+            into[i] = raster.At(su, sv);
+        }
     }
 }
 

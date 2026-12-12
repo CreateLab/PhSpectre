@@ -9,6 +9,8 @@ namespace PhSpectre.Avalonia.ViewModels;
 public partial class SettingsViewModel
 {
     private ProcessViewModel? _process;
+
+    public void CommitPendingEdit() => _process?.CommitPending();
     public ProcessViewModel Process
     {
         get

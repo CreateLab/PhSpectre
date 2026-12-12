@@ -23,41 +23,49 @@ public partial class App : Application
         Views.SliderTapToSeek.Register();
     }
 
+    private SettingsViewModel? _settings;
+
     public override void OnFrameworkInitializationCompleted()
     {
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            AppLogger.LogError("Unhandled exception", e.ExceptionObject as Exception);
+        System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            AppLogger.LogError("Unobserved task exception", e.Exception);
+            e.SetObserved();
+        };
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             ApplyColorScheme(SettingsStorage.Load().ColorScheme);
 
-            AppDomain.CurrentDomain.UnhandledException += (_, e) =>
-                AppLogger.LogError("Unhandled exception", e.ExceptionObject as Exception);
-            System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, e) =>
-            {
-                AppLogger.LogError("Unobserved task exception", e.Exception);
-                e.SetObserved();
-            };
-
-            desktop.MainWindow = new MainWindow
-            {
-                DataContext = new MainWindowViewModel()
-            };
+            var vm = new MainWindowViewModel();
+            _settings = vm.Settings;
+            desktop.MainWindow = new MainWindow { DataContext = vm };
+            desktop.Exit += (_, _) => _settings?.CommitPendingEdit();
         }
         else if (ApplicationLifetime is IActivityApplicationLifetime singleViewFactoryApplicationLifetime)
         {
             ApplyColorScheme(SettingsStorage.Load().ColorScheme);
 
-            singleViewFactoryApplicationLifetime.MainViewFactory =
-                () => new MainView { DataContext = new MainViewModel() };
+            singleViewFactoryApplicationLifetime.MainViewFactory = () =>
+            {
+                var vm = new MainViewModel();
+                _settings = vm.Settings;
+                return new MainView { DataContext = vm };
+            };
         }
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleViewPlatform)
         {
             ApplyColorScheme(SettingsStorage.Load().ColorScheme);
 
-            singleViewPlatform.MainView = new MainView
-            {
-                DataContext = new MainViewModel()
-            };
+            var vm = new MainViewModel();
+            _settings = vm.Settings;
+            singleViewPlatform.MainView = new MainView { DataContext = vm };
         }
+        // Android may kill the app in the background, so the last half second of slider work is saved when it leaves.
+        if (this.TryGetFeature<IActivatableLifetime>() is { } activatable)
+            activatable.Deactivated += (_, _) => _settings?.CommitPendingEdit();
 
         base.OnFrameworkInitializationCompleted();
 

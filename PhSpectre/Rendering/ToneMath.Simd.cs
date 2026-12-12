@@ -8,21 +8,20 @@ internal static partial class ToneMath
 {
     public readonly record struct ToneSettings(Vector3 Gain, bool Linear, bool Light, bool Colour,
         float Contrast, float Highlights, float Shadows, float Whites, float Blacks, float Saturation, float Vibrance,
-        bool Portable = false);
+        bool Portable = false)
+    {
+        public float[] Gained { get; } = Linear ? GainTable(Gain) : [];
+    }
 
     public static void ToneRow(Span<Rgb24> row, in ToneSettings s)
     {
         int done = Vector.IsHardwareAccelerated && !s.Portable ? ToneVectors(row, s) : 0;
-        var decode = Decode;
+        var gained = s.Gained;
         for (int x = done; x < row.Length; x++)
         {
             ref var px = ref row[x];
             Vector3 c;
-            if (s.Linear)
-            {
-                var l = new Vector3(decode[px.R], decode[px.G], decode[px.B]) * s.Gain;
-                c = new Vector3(Encode(l.X), Encode(l.Y), Encode(l.Z));
-            }
+            if (s.Linear) c = new Vector3(gained[px.R], gained[256 + px.G], gained[512 + px.B]);
             else c = new Vector3(px.R, px.G, px.B) / 255f;
             if (s.Light) c = Tone(c, s.Contrast, s.Highlights, s.Shadows, s.Whites, s.Blacks);
             if (s.Colour) c = VibranceSaturation(c, s.Saturation, s.Vibrance);
@@ -33,7 +32,7 @@ internal static partial class ToneMath
     private static int ToneVectors(Span<Rgb24> row, in ToneSettings s)
     {
         int n = Vector<float>.Count;
-        var decode = Decode;
+        var gained = s.Gained;
         Span<float> red = stackalloc float[n], green = stackalloc float[n], blue = stackalloc float[n];
         var one = Vector<float>.One;
         var zero = Vector<float>.Zero;
@@ -49,9 +48,9 @@ internal static partial class ToneMath
                 var p = row[x + i];
                 if (s.Linear)
                 {
-                    red[i] = Encode(decode[p.R] * s.Gain.X);
-                    green[i] = Encode(decode[p.G] * s.Gain.Y);
-                    blue[i] = Encode(decode[p.B] * s.Gain.Z);
+                    red[i] = gained[p.R];
+                    green[i] = gained[256 + p.G];
+                    blue[i] = gained[512 + p.B];
                 }
                 else
                 {
@@ -72,15 +71,13 @@ internal static partial class ToneMath
                 if (s.Contrast > 0) v += (Smooth(0f, 1f, v) - v) * s.Contrast;
                 else if (s.Contrast < 0) v = new Vector<float>(0.5f) + (v - new Vector<float>(0.5f)) * (1f + s.Contrast * 0.5f);
                 v = Vector.Min(Vector.Max(v, zero), one);
-                var some = Vector.GreaterThan(l, new Vector<float>(1e-4f));
                 var k = Vector.Min(v / Vector.Max(l, new Vector<float>(1e-4f)), new Vector<float>(4f));
-                var lift = v - l;
                 var sr = r * k; var sg = g * k; var sb = b * k;
                 var top = Vector.Max(sr, Vector.Max(sg, sb));
                 var fit = Vector.ConditionalSelect(Vector.GreaterThan(top, one), (top - one) / (top - v), zero);
-                r = Vector.ConditionalSelect(some, sr + (v - sr) * fit, r + lift);
-                g = Vector.ConditionalSelect(some, sg + (v - sg) * fit, g + lift);
-                b = Vector.ConditionalSelect(some, sb + (v - sb) * fit, b + lift);
+                r = sr + (v - sr) * fit;
+                g = sg + (v - sg) * fit;
+                b = sb + (v - sb) * fit;
             }
             if (s.Colour)
             {

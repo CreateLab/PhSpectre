@@ -37,6 +37,28 @@ public class HealTests
     }
 
     [Fact]
+    public void A_patch_from_a_differently_lit_place_takes_on_the_shading_around_the_spot()
+    {
+        using var photo = new Image<Rgb24>(600, 400);
+        for (int y = 0; y < 400; y++)
+            for (int x = 0; x < 600; x++)
+            {
+                int v = (int)(60 + 0.004 * (x - 300) * (x - 300) + 0.3 * y);
+                photo[x, y] = new Rgb24((byte)v, (byte)v, (byte)v);
+            }
+        using var clean = photo.Clone();
+        for (int y = 193; y <= 207; y++)
+            for (int x = 293; x <= 307; x++)
+                if ((x - 300) * (x - 300) + (y - 200) * (y - 200) <= 49) photo[x, y] = new Rgb24(5, 5, 5);
+        var spot = new HealSet([new HealSpot(0.5f, 0.5f, 14f / 600, 70f / 600, 0)]);
+        using var healed = new PhotoAdjust { Spots = spot }.Render(photo);
+        int worst = 0;
+        for (int y = 190; y <= 210; y++)
+            for (int x = 290; x <= 310; x++) worst = Math.Max(worst, Math.Abs(healed[x, y].R - clean[x, y].R));
+        Assert.True(worst <= 3, $"worst {worst}");
+    }
+
+    [Fact]
     public void A_tile_of_the_zoomed_view_matches_the_whole_render()
     {
         using var photo = Dusty();

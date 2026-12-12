@@ -73,9 +73,13 @@ public static class PhotoPart
             result = Resample(piece, from.Location, map, lens, padded, adjust.Straighten != 0f || !lens.IsIdentity);
             var lights = job.Lights ?? new LightLog();
             var part = FramePart.Of(padded, frame.Size, lights);
-            adjust.ToneInPlace(result, true, longSide, part);
-            if (job.Masks is { HasActive: true } masks)
-                MaskRenderer.Apply(result, masks, map.Part(padded), job.Maps, job.MaskCache, longSide, ct);
+            bool masked = job.Masks is { HasActive: true };
+            (masked ? adjust.WithoutFinish() : adjust).ToneInPlace(result, true, longSide, part);
+            if (masked)
+            {
+                MaskRenderer.Apply(result, job.Masks!, map.Part(padded), job.Maps, job.MaskCache, longSide, ct, padded.Location);
+                adjust.FinishInPlace(result, longSide, part);
+            }
             look?.Apply(result, photoLongSide: longSide, noise: noise, skin: skin, clean: false, frame: part);
             if (padded != output)
                 result.Mutate(c => c.Crop(new Rectangle(output.X - padded.X, output.Y - padded.Y, output.Width, output.Height)));
@@ -113,7 +117,7 @@ public static class PhotoPart
         return new Rectangle(x0, y0, x1 - x0, y1 - y0);
     }
 
-    private static Image<Rgb24> Resample(Image<Rgb24> piece, Point at, GeometryMap map, LensWarp lens, Rectangle area, bool smooth)
+    internal static Image<Rgb24> Resample(Image<Rgb24> piece, Point at, GeometryMap map, LensWarp lens, Rectangle area, bool smooth)
     {
         var result = new Image<Rgb24>(area.Width, area.Height);
         Parallel.For(0, area.Height, y =>

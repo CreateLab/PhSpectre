@@ -136,16 +136,17 @@ public static partial class NoiseReduction
                     }
                     SimdDct.Forward(ref v);
                     float dc = v.GetElement(0);
-                    var t = Vector128.Create(k * profile.LumaSigma(dc / Block));
+                    float t = k * profile.LumaSigma(dc / Block);
+                    var floor = Vector128.Create(MathF.Max(t * t * WienerFloor, 1e-12f));
                     var count = Vector128<float>.Zero;
                     for (int i = 0; i < 2 * Block; i++)
                     {
                         ref var c = ref Unsafe.Add(ref v, i);
-                        var keep = Vector128.GreaterThanOrEqual(Vector128.Abs(c), t);
-                        c &= keep;
-                        count += one & keep;
+                        var c2 = c * c;
+                        c *= c2 / (c2 + floor);
+                        count += one & Vector128.GreaterThan(c2, floor);
                     }
-                    float kept = Vector128.Sum(count) + (MathF.Abs(dc) >= t.ToScalar() ? 0f : 1f);
+                    float kept = Vector128.Sum(count) + (dc * dc > floor.ToScalar() ? 0f : 1f);
                     v = v.WithElement(0, dc);
                     SimdDct.Inverse(ref v);
                     var weight = Vector128.Create(1f / kept);
