@@ -398,9 +398,11 @@ public partial class ProcessViewModel : ViewModelBase
         OnPropertyChanged(nameof(SuggestedExportName)); OnPropertyChanged(nameof(CanSaveLook));
         bool live = geometry && LookIsCrop;
         if (!live) LookChanged?.Invoke();
-        if (_restoring) { if (!live) ScheduleRender(); return; }
+        // The crop view lays rotation, zoom and pan over CropBase itself; anything baked into CropBase needs a new render.
+        bool render = !live || CropBaseAdjust() != _cropBaked;
+        if (_restoring) { if (render) ScheduleRender(); return; }
         if (commit) CommitNow(); else CommitSoon();
-        if (!live) ScheduleRender();
+        if (render) ScheduleRender();
     }
 
 }

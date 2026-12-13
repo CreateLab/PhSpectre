@@ -47,6 +47,18 @@ public partial class ProcessViewModel
         finally { _renderPumping = false; }
     }
 
+    private PhotoAdjust? _cropBaked;
+
+    private PhotoAdjust CropBaseAdjust()
+    {
+        var settings = CurrentAdjustSettings();
+        return settings.ToneOnly() with
+        {
+            Sharpness = 0, Clarity = 0, Texture = 0, Dehaze = 0, Defringe = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0,
+            Distortion = settings.Distortion, KeystoneV = settings.KeystoneV, KeystoneH = settings.KeystoneH, Profile = settings.Profile
+        };
+    }
+
     private void ScheduleRender()
     {
         var src = _source;
@@ -61,12 +73,7 @@ public partial class ProcessViewModel
         PrepareMasks();
         if (LookIsCrop)
         {
-            var settings = CurrentAdjustSettings();
-            var tone = settings.ToneOnly() with
-            {
-                Sharpness = 0, Clarity = 0, Texture = 0, Dehaze = 0, Defringe = 0, Vignette = 0, Grain = 0, Glow = 0, Halation = 0,
-                Distortion = settings.Distortion, KeystoneV = settings.KeystoneV, KeystoneH = settings.KeystoneH, Profile = settings.Profile
-            };
+            var tone = _cropBaked = CropBaseAdjust();
             if (stack.IsEmpty && !tone.HasTone && !tone.HasLens && !tone.HasLensProfile) { _renderEpoch++; _pendingRender = null; CropBase = Original; IsRendering = false; return; }
             IsRendering = true;
             int ep = _renderEpoch;

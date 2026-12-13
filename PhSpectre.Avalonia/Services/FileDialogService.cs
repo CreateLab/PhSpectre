@@ -80,21 +80,6 @@ public static class FileDialogService
         return files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
     }
 
-    public static async Task<(Stream Stream, string FileName)?> PickImageAsync(TopLevel topLevel)
-    {
-        var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = Loc.T("Select a photo"),
-            AllowMultiple = false,
-            FileTypeFilter = [PhotoPickerFileType()]
-        });
-        if (files.Count == 0) return null;
-
-        var file = files[0];
-        var stream = await file.OpenReadAsync();
-        return (stream, file.Name);
-    }
-
     public static async Task<IReadOnlyList<(Stream Stream, string FileName)>> PickImagesAsync(TopLevel topLevel, string? title = null)
     {
         var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions

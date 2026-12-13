@@ -59,7 +59,7 @@ public partial class MainViewModel : ViewModelBase
 
     public string RegenerateButtonLabel => IsCollageMode && PaletteBitmap == null ? Loc.T("Generate") : Loc.T("Regenerate");
 
-    public Func<Task<(Stream Stream, string FileName)?>>?              PickImageAsync  { get; set; }
+    public Func<Task<IReadOnlyList<(Stream Stream, string FileName)>>>? PickPhotosAsync { get; set; }
     public Func<Task<IReadOnlyList<(Stream Stream, string FileName)>>>? PickImagesAsync { get; set; }
     public Func<string, string, Task<bool>>?                            SavePngAsync    { get; set; }
 
@@ -461,11 +461,17 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private async Task PickPhotoAsync()
     {
-        if (IsCollageMode || PickImageAsync == null) return;
-        var picked = await PickImageAsync();
-        if (picked == null) return;
+        if (IsCollageMode || PickPhotosAsync == null) return;
+        var picked = await PickPhotosAsync();
+        if (picked.Count == 0) return;
 
-        await IngestNewPhotoAsync(picked.Value.Stream, picked.Value.FileName);
+        foreach (var (stream, _) in picked.Skip(MaxRecentPhotos))
+            await stream.DisposeAsync();
+        // Added back to front, so the strip keeps the picked order once the first one is opened.
+        foreach (var (stream, fileName) in picked.Take(MaxRecentPhotos).Skip(1).Reverse())
+            AddRecent(await CopyToTempAsync(stream, fileName), fileName);
+
+        await IngestNewPhotoAsync(picked[0].Stream, picked[0].FileName);
     }
 
     private static async Task<FileEntry> BuildCollageEntryAsync(string tempPath, string fileName)
@@ -762,15 +768,17 @@ public partial class MainViewModel : ViewModelBase
     private bool CanSavePng() =>
         (IsCollageMode ? CollageItems.Count > 0 : PaletteBitmap != null) && !IsGenerating;
 
-    private async Task IngestNewPhotoAsync(Stream sourceStream, string fileName)
+    private static async Task<string> CopyToTempAsync(Stream sourceStream, string fileName)
     {
-        var newSourcePath = PhotoTempFiles.New(fileName);
-        await using (var fs = File.Create(newSourcePath))
+        var path = PhotoTempFiles.New(fileName);
+        await using (var fs = File.Create(path))
             await sourceStream.CopyToAsync(fs);
         await sourceStream.DisposeAsync();
-
-        await IngestFromStablePathAsync(newSourcePath, fileName, addToRecent: true);
+        return path;
     }
+
+    private async Task IngestNewPhotoAsync(Stream sourceStream, string fileName) =>
+        await IngestFromStablePathAsync(await CopyToTempAsync(sourceStream, fileName), fileName, addToRecent: true);
 
     [RelayCommand]
     private async Task SelectRecentPhotoAsync(FileEntry entry)
@@ -784,6 +792,28 @@ public partial class MainViewModel : ViewModelBase
         var idx = RecentPhotos.IndexOf(entry);
         if (idx > 0) RecentPhotos.Move(idx, 0);
         await IngestFromStablePathAsync(entry.FullPath, entry.FileName, addToRecent: false);
+    }
+
+    private FileEntry AddRecent(string path, string fileName)
+    {
+        long len = 0;
+        try { len = new FileInfo(path).Length; } catch { }
+        foreach (var dup in RecentPhotos
+                     .Where(r => (r.FullPath == path || (r.FileName == fileName && SameLength(r.FullPath, len)))).ToList())
+            RecentPhotos.Remove(dup);
+
+        var entry = new FileEntry(fileName, path);
+        RecentPhotos.Insert(0, entry);
+        _ = LoadRecentThumbnailAsync(entry);
+
+        while (RecentPhotos.Count > MaxRecentPhotos)
+        {
+            var evicted = RecentPhotos[^1];
+            RecentPhotos.RemoveAt(RecentPhotos.Count - 1);
+            if (evicted.FullPath != _currentSourcePath && CollageItems.All(c => c.FullPath != evicted.FullPath))
+                DeleteCopy(evicted.FullPath);
+        }
+        return entry;
     }
 
     private static bool SameLength(string path, long len)
@@ -801,27 +831,7 @@ public partial class MainViewModel : ViewModelBase
         foreach (var r in RecentPhotos) r.IsCurrent = false;
         if (!addToRecent) RecentPhotos.FirstOrDefault(r => r.FullPath == path)?.IsCurrent = true;
 
-        if (addToRecent)
-        {
-            long len = 0;
-            try { len = new FileInfo(path).Length; } catch { }
-            foreach (var dup in RecentPhotos
-                         .Where(r => (r.FullPath == path || (r.FileName == fileName && SameLength(r.FullPath, len)))).ToList())
-                RecentPhotos.Remove(dup);
-
-            var entry = new FileEntry(fileName, path);
-            entry.IsCurrent = true;
-            RecentPhotos.Insert(0, entry);
-            _ = LoadRecentThumbnailAsync(entry);
-
-            while (RecentPhotos.Count > MaxRecentPhotos)
-            {
-                var evicted = RecentPhotos[^1];
-                RecentPhotos.RemoveAt(RecentPhotos.Count - 1);
-                if (evicted.FullPath != _currentSourcePath && CollageItems.All(c => c.FullPath != evicted.FullPath))
-                    DeleteCopy(evicted.FullPath);
-            }
-        }
+        if (addToRecent) AddRecent(path, fileName).IsCurrent = true;
 
         var metaPath = _currentSourcePath;
         var (metaRead, recipeRead) = await Task.Run(() => (PaletteImageRenderer.ReadMetadata(metaPath), RecipeReader.Read(metaPath)));

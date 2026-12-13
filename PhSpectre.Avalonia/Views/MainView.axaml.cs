@@ -114,7 +114,7 @@ public partial class MainView : UserControl
         };
 
         // Resolved per call: on Android there is no TopLevel yet when the DataContext is set.
-        vm.PickImageAsync  = () => FileDialogService.PickImageAsync(RequireTopLevel());
+        vm.PickPhotosAsync = () => FileDialogService.PickImagesAsync(RequireTopLevel(), Loc.T("Open photos"));
         vm.PickImagesAsync = () => FileDialogService.PickImagesAsync(RequireTopLevel());
         vm.Settings.Stack.PickFramesAsync = async () =>
         {
