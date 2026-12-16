@@ -5,7 +5,7 @@ namespace PhSpectre.Denoise;
 
 public sealed class OnnxDenoiseEngine(string key, Func<byte[]> model, Func<int, SessionOptions> options) : IAiDenoiseEngine
 {
-    public const string ModelVersion = "denoiser-1";
+    public const string ModelVersion = "denoiser-2";
 
     public string Key => $"{ModelVersion}|{key}";
     public int Candidates { get; init; } = 1;

@@ -1,3 +1,4 @@
+using PhSpectre.Rendering;
 using PhSpectre.Services.Raw;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
@@ -6,6 +7,9 @@ namespace PhSpectre.Raw;
 
 public sealed unsafe class LibRawDeveloper(LibRawOptions? options = null) : IRawDeveloper
 {
+    // Raw development leaves two to three times the colour noise of the camera JPEG and the AI denoiser does not touch it.
+    private const float ColorCleaning = 50f;
+
     private readonly LibRawOptions options = options ?? new LibRawOptions();
 
     public Size? Identify(Stream stream)
@@ -46,7 +50,8 @@ public sealed unsafe class LibRawDeveloper(LibRawOptions? options = null) : IRaw
 
             try
             {
-                return ToRgb24(LibRawNative.Pixels(handle), LibRawNative.Width(handle), LibRawNative.Height(handle));
+                using var developed = ToRgb24(LibRawNative.Pixels(handle), LibRawNative.Width(handle), LibRawNative.Height(handle));
+                return NoiseReduction.Apply(developed, 0f, ColorCleaning);
             }
             finally
             {

@@ -402,7 +402,11 @@ public partial class ProcessViewModel : ViewModelBase
         bool render = !live || CropBaseAdjust() != _cropBaked;
         if (_restoring) { if (render) ScheduleRender(); return; }
         if (commit) CommitNow(); else CommitSoon();
-        if (render) ScheduleRender();
+        if (render)
+        {
+            if (live) StartCropDraft();
+            ScheduleRender();
+        }
     }
 
 }

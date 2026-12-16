@@ -7,9 +7,7 @@ internal readonly record struct GeometryPlan(int Width, int Height, int CropWidt
     float Angle, Rectangle? Region)
 {
     private const int RegionPad = 4;
-    private const double LevelSlack = 1e-6;
     private const double RotatedMargin = 1;
-    private const int BisectSteps = 24;
 
     public static GeometryPlan For(PhotoAdjust a, int sourceW, int sourceH)
     {
@@ -60,23 +58,14 @@ internal readonly record struct GeometryPlan(int Width, int Height, int CropWidt
     {
         if (dx == 0 && dy == 0) return (0, 0);
         var (cos, sin) = Turn(degrees);
-        double tolerance = degrees == 0f ? LevelSlack : -RotatedMargin;
-        bool Fits(double x, double y)
-        {
-            double ex = Math.Abs(x * cos + y * sin) + cw / 2.0 * Math.Abs(cos) + ch / 2.0 * Math.Abs(sin);
-            double ey = Math.Abs(-x * sin + y * cos) + cw / 2.0 * Math.Abs(sin) + ch / 2.0 * Math.Abs(cos);
-            return ex <= w / 2.0 + tolerance && ey <= h / 2.0 + tolerance;
-        }
-        double Reach(double x, double y)
-        {
-            if (Fits(x, y)) return 1;
-            double lo = 0, hi = 1;
-            for (int i = 0; i < BisectSteps; i++) { double mid = (lo + hi) / 2; if (Fits(x * mid, y * mid)) lo = mid; else hi = mid; }
-            return lo;
-        }
-        double px = dx * Reach(dx, 0), py = dy * Reach(0, dy);
-        double both = Reach(px, py);
-        return (px * both + 0.0, py * both + 0.0);
+        double tolerance = degrees == 0f ? 0 : -RotatedMargin;
+        double slackX = Math.Max(0, w / 2.0 + tolerance - (cw * Math.Abs(cos) + ch * Math.Abs(sin)) / 2);
+        double slackY = Math.Max(0, h / 2.0 + tolerance - (cw * Math.Abs(sin) + ch * Math.Abs(cos)) / 2);
+        // Clamp along the photo's axes: clamping dx and dy on their own loses the pan of a tilted frame that has no room across.
+        double u = dx * cos + dy * sin, v = dy * cos - dx * sin;
+        double cu = Math.Clamp(u, -slackX, slackX), cv = Math.Clamp(v, -slackY, slackY);
+        if (cu == u && cv == v) return (dx, dy);
+        return (cu * cos - cv * sin + 0.0, cu * sin + cv * cos + 0.0);
     }
 
     public static (int, int) CropSize(int w, int h, PhotoAdjust a)

@@ -6,6 +6,7 @@ using PhSpectre.Masking;
 using PhSpectre.Rendering;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
+using SixLabors.ImageSharp.Processing;
 
 namespace PhSpectre.Avalonia.ViewModels;
 
@@ -49,6 +50,42 @@ public partial class ProcessViewModel
 
     private PhotoAdjust? _cropBaked;
 
+    private const int CropDraftLongSide = 640;
+    private bool _cropDraft;
+    private Image<Rgb24>? _draftSource, _draftOf;
+    private global::Avalonia.Threading.DispatcherTimer? _cropRefine;
+
+    private Image<Rgb24> DraftSource(Image<Rgb24> src)
+    {
+        if (Math.Max(src.Width, src.Height) <= CropDraftLongSide) return src;
+        if (!ReferenceEquals(_draftOf, src) || _draftSource == null)
+        {
+            double k = (double)CropDraftLongSide / Math.Max(src.Width, src.Height);
+            _draftSource = src.Clone(x => x.Resize(Math.Max(1, (int)(src.Width * k)), Math.Max(1, (int)(src.Height * k))));
+            _draftOf = src;
+        }
+        return _draftSource;
+    }
+
+    private void StartCropDraft()
+    {
+        _cropDraft = true;
+        if (_cropRefine == null)
+        {
+            _cropRefine = new global::Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+            _cropRefine.Tick += RefineCrop;
+        }
+        _cropRefine.Stop();
+        _cropRefine.Start();
+    }
+
+    private void RefineCrop(object? sender, EventArgs e)
+    {
+        _cropRefine?.Stop();
+        _cropDraft = false;
+        if (LookIsCrop) ScheduleRender();
+    }
+
     private PhotoAdjust CropBaseAdjust()
     {
         var settings = CurrentAdjustSettings();
@@ -77,7 +114,8 @@ public partial class ProcessViewModel
             if (stack.IsEmpty && !tone.HasTone && !tone.HasLens && !tone.HasLensProfile) { _renderEpoch++; _pendingRender = null; CropBase = Original; IsRendering = false; return; }
             IsRendering = true;
             int ep = _renderEpoch;
-            EnqueueRender(() => RenderAsync(src, stack, null, null, tone, ep, forCrop: true));
+            var basis = _cropDraft ? DraftSource(src) : src;
+            EnqueueRender(() => RenderAsync(basis, stack, null, null, tone, ep, forCrop: true));
             return;
         }
         if (stack.IsEmpty && (frame == null || frame.IsNoOp) && film == null && adjust == null && masks == null && tinted == null)
@@ -113,7 +151,7 @@ public partial class ProcessViewModel
                 }
                 return Services.Bitmaps.From(graded);
             });
-            if (epoch != _renderEpoch || !ReferenceEquals(src, _source)) { shown.Dispose(); tint?.Dispose(); return; }
+            if (epoch != _renderEpoch || !(ReferenceEquals(src, _source) || ReferenceEquals(src, _draftSource))) { shown.Dispose(); tint?.Dispose(); return; }
             if (!forCrop && TintedMask() != null) MaskTint = tint;
             else
             {

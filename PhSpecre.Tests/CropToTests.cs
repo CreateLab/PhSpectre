@@ -18,6 +18,14 @@ public class CropToTests
     }
 
     [Fact]
+    public void TiltedFrameAtFullHeight_StillMovesSideways()
+    {
+        var kept = new PhotoAdjust { Straighten = -2.5f }.Keeping(7728, 5152, 0.135, 0, 0.69, 1, "4:5").KeptArea(7728, 5152);
+
+        Assert.InRange(kept.Left, 0.13, 0.15);
+    }
+
+    [Fact]
     public void GivenRatio_IsUsed()
     {
         var cropped = new PhotoAdjust().Keeping(1200, 800, 0.25, 0.1, 0.65, 0.9, "4:5");
