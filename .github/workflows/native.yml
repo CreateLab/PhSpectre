@@ -37,6 +37,7 @@ jobs:
         with:
           name: phraw-win-x64
           path: artifacts/phraw/win-x64
+          retention-days: 1
 
   linux:
     if: ${{ inputs.platform == 'all' || inputs.platform == 'linux' || inputs.platform == '' }}
@@ -58,6 +59,7 @@ jobs:
         with:
           name: phraw-linux-x64
           path: artifacts/phraw/linux-x64
+          retention-days: 1
 
   macos:
     if: ${{ inputs.platform == 'all' || inputs.platform == 'macos' || inputs.platform == '' }}
@@ -79,6 +81,7 @@ jobs:
         with:
           name: phraw-osx-arm64
           path: artifacts/phraw/osx-arm64
+          retention-days: 1
 
   android:
     if: ${{ inputs.platform == 'all' || inputs.platform == 'android' || inputs.platform == '' }}
@@ -107,3 +110,4 @@ jobs:
         with:
           name: phraw-android
           path: artifacts/phraw/android-*
+          retention-days: 1

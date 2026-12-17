@@ -49,4 +49,4 @@ jobs:
         with:
           name: PhSpectre-windows-x64
           path: PhSpectre-windows-x64.zip
-          retention-days: 7
+          retention-days: 1

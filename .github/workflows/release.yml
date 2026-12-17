@@ -60,6 +60,7 @@ jobs:
         with:
           name: windows
           path: PhSpectre-${{ env.VERSION }}-windows-x64.zip
+          retention-days: 1
 
   linux:
     needs: [version, native]
@@ -104,6 +105,7 @@ jobs:
         with:
           name: linux
           path: PhSpectre-${{ env.VERSION }}-linux-x64.tar.gz
+          retention-days: 1
 
   macos:
     needs: [version, native]
@@ -199,6 +201,7 @@ jobs:
         with:
           name: macos
           path: PhSpectre-${{ env.VERSION }}-macos-arm64.zip
+          retention-days: 1
 
   android:
     needs: [version, native]
@@ -228,12 +231,6 @@ jobs:
       - name: Install Android workload
         run: dotnet workload install android
 
-      - name: Cache ONNX Android libraries
-        uses: actions/cache@v4
-        with:
-          path: artifacts/onnx-android
-          key: onnx-android-${{ hashFiles('PhSpectre.Android/OnnxNative.targets') }}
-
       - name: Restore
         run: dotnet restore PhSpectre.Android/PhSpectre.Android.csproj
 
@@ -261,6 +258,7 @@ jobs:
         with:
           name: android
           path: PhSpectre-${{ env.VERSION }}-android.apk
+          retention-days: 1
 
   release:
     needs: [version, windows, linux, macos, android]
